@@ -1,0 +1,375 @@
+# -*- coding: utf-8 -*-
+r"""AAL 品牌图标概念稿生成器（v0.2.0 品牌项）。
+
+首轮三套 AAL 字母并列概念，同一份几何定义同时输出 SVG 与 PNG：
+    A 原色字组：纸底，朱红 A ／靛蓝 A ／墨黑 L
+    B 墨底原色：墨底，纸白 A ／朱红 A ／明黄 L ＋靛蓝基线
+    C 圆场构成：纸底，明黄圆场 ＋ 墨黑 A ／朱红 A ／靛蓝 L ＋ 墨线
+
+第二轮「共享横线」（用户 2026-12-17 草图）：L 的横脚同时充当两个 A 的短横，
+一条连续横线贯穿三字母；A 只保留∨形两腿，短横由 L 提供。同一结构试三种风格：
+    D1 纸底共享横线：纸底，朱红 A ／靛蓝 A ／墨黑 L
+    D2 墨底共享横线：墨底，纸白 A ／朱红 A ／明黄 L
+    D3 圆场共享横线：纸底，明黄圆场 ＋ 墨黑 A ／朱红 A ／靛蓝 L
+
+配色取 style-atlas「包豪斯几何」主题（Bauhaus）：
+    paper #F5F0E5 ／ ink #161616 ／ red #E63B2E ／ blue #1E55A5 ／ yellow #F2C230
+    来源：https://github.com/weepwood/style-atlas `src/data/extraStyles.ts`（2026-12-17 查）
+    仅借用配色与几何构成方法；图标为 AAL 自绘。
+
+用法：
+    python scripts\生成品牌图标.py
+输出：assets\brand\concepts\ 下各概念的 .svg|png、
+      对比预览.png（首轮三选一）、对比预览-共享横线.png（共享横线三风格）
+"""
+import os
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUTDIR = os.path.join(ROOT, "assets", "brand", "concepts")
+
+SIZE = 1024
+SS = 4
+PAPER = "#F5F0E5"
+INK = "#161616"
+RED = "#E63B2E"
+BLUE = "#1E55A5"
+YELLOW = "#F2C230"
+
+
+def _rgba(hex_color):
+    h = hex_color.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
+
+
+def _num(v):
+    s = "%.2f" % float(v)
+    return s.rstrip("0").rstrip(".")
+
+
+# ------------------------------------------------------------------ 字形几何 --
+def a_shapes(x, top, h):
+    """几何大写 A：梯形外廓挖去上部字怀与下部开口，笔画平头、无曲线。"""
+    w = 0.74 * h
+    a_top = 0.135 * h
+    leg_t = 0.11 * h
+    u_apex = h * (1 - (leg_t - a_top / 2) / (w / 2 - a_top / 2))
+    u_cb = 0.28 * h          # 横笔下缘（距底）
+    u_ct = 0.42 * h          # 横笔上缘（距底）
+    cx = x + w / 2
+
+    def outer_half(u):
+        return a_top / 2 + (w / 2 - a_top / 2) * (h - u) / h
+
+    def inner_half(u):
+        return outer_half(u) - leg_t
+
+    y = lambda u: top + h - u                               # noqa: E731
+    outer = [(cx - a_top / 2, top), (cx + a_top / 2, top),
+             (x + w, top + h), (x, top + h)]
+    counter = [(cx, y(u_apex)), (cx + inner_half(u_ct), y(u_ct)),
+               (cx - inner_half(u_ct), y(u_ct))]
+    aperture = [(cx - inner_half(u_cb), y(u_cb)), (cx + inner_half(u_cb), y(u_cb)),
+                (cx + inner_half(0), y(0)), (cx - inner_half(0), y(0))]
+    return {"add": [outer], "cut": [counter, aperture]}
+
+
+def l_shapes(x, top, h):
+    """几何大写 L：竖笔与横脚为两个垂直矩形。"""
+    w = 0.56 * h
+    stem = 0.155 * h
+    foot = 0.145 * h
+    return {"add": [
+        [(x, top), (x + stem, top), (x + stem, top + h), (x, top + h)],
+        [(x, top + h - foot), (x + w, top + h - foot), (x + w, top + h), (x, top + h)],
+    ], "cut": []}
+
+
+def a_legs_shapes(x, top, h, w=340.0, top_w=64.0, leg_t=66.0):
+    """共享横线用的 A：只有两腿，无自带短横；短横由 L 的横脚提供。
+
+    外廓为平顶梯形；挖去底边向上的内三角，剩余左右两条斜腿。
+    top_w 顶点平宽，leg_t 腿的水平厚度（均 px，以 1024 画布计）。
+    """
+    cx = x + w / 2
+    outer = [(cx - top_w / 2, top), (cx + top_w / 2, top),
+             (x + w, top + h), (x, top + h)]
+    p_apex = (leg_t - top_w / 2) / ((w - top_w) / 2)
+    inner = [(cx, top + p_apex * h),
+             (x + leg_t, top + h), (x + w - leg_t, top + h)]
+    return {"add": [outer], "cut": [inner]}
+
+
+def l_shared_shapes(stem_x, stem_top, stem_w, bar_top, bar_bottom, bar_right):
+    """共享横线用的 L：竖笔＋横脚；横脚从竖笔左边起，向右穿过两个 A。"""
+    return {"add": [
+        [(stem_x, stem_top), (stem_x + stem_w, stem_top),
+         (stem_x + stem_w, bar_bottom), (stem_x, bar_bottom)],
+        [(stem_x, bar_top), (bar_right, bar_top), (bar_right, bar_bottom),
+         (stem_x, bar_bottom)],
+    ], "cut": []}
+
+
+def _layout(h=410.0, top=None, gap=0.10):
+    w_a = 0.74 * h
+    w_l = 0.56 * h
+    g = gap * h
+    total = 2 * w_a + w_l + 2 * g
+    x0 = (SIZE - total) / 2
+    if top is None:
+        top = (SIZE - h) / 2
+    return x0, top, h, g
+
+
+# ------------------------------------------------------------------ 场景定义 --
+def scene_a():
+    x0, top, h, g = _layout()
+    w_a = 0.74 * h
+    return PAPER, [
+        ("glyph", a_shapes(x0, top, h), RED),
+        ("glyph", a_shapes(x0 + w_a + g, top, h), BLUE),
+        ("glyph", l_shapes(x0 + 2 * (w_a + g), top, h), INK),
+    ]
+
+
+def scene_b():
+    x0, top, h, g = _layout()
+    w_a, w_l = 0.74 * h, 0.56 * h
+    rule_y = top + h + 0.095 * h
+    return INK, [
+        ("rect", x0, rule_y, x0 + 2 * w_a + w_l + 2 * g, rule_y + 0.035 * h, BLUE),
+        ("glyph", a_shapes(x0, top, h), PAPER),
+        ("glyph", a_shapes(x0 + w_a + g, top, h), RED),
+        ("glyph", l_shapes(x0 + 2 * (w_a + g), top, h), YELLOW),
+    ]
+
+
+def scene_c():
+    x0, top, h, g = _layout(h=392.0, gap=0.105)
+    w_a, w_l = 0.74 * h, 0.56 * h
+    cx = x0 + w_a + g + w_a / 2
+    return PAPER, [
+        ("circle", cx + 0.05 * h, top + 0.12 * h, 0.62 * h, YELLOW),
+        ("glyph", a_shapes(x0, top, h), INK),
+        ("glyph", a_shapes(x0 + w_a + g, top, h), RED),
+        ("glyph", l_shapes(x0 + 2 * (w_a + g), top, h), BLUE),
+        ("rect", x0, top + h + 0.06 * h, x0 + 2 * w_a + w_l + 2 * g,
+         top + h + 0.06 * h + 0.012 * h, INK),
+    ]
+
+
+# 共享横线几何：两个 A 并排，L 竖笔在左，横脚一条贯穿并压在 A 腿之上
+SHARED_H = 520.0
+SHARED_TOP = 298.0
+SHARED_C1 = 370.0
+SHARED_SEP = 374.0
+SHARED_W = 340.0
+BAR_TOP = 620.0
+BAR_BOTTOM = 694.0
+STEM_X = 106.0
+STEM_W = 74.0
+STEM_TOP = 212.0
+BAR_RIGHT = 920.0
+
+
+def _shared_l():
+    return l_shared_shapes(STEM_X, STEM_TOP, STEM_W, BAR_TOP, BAR_BOTTOM, BAR_RIGHT)
+
+
+def _shared_a1():
+    return a_legs_shapes(SHARED_C1 - SHARED_W / 2, SHARED_TOP, SHARED_H, SHARED_W)
+
+
+def _shared_a2():
+    return a_legs_shapes(SHARED_C1 + SHARED_SEP - SHARED_W / 2, SHARED_TOP, SHARED_H, SHARED_W)
+
+
+def scene_d1():
+    return PAPER, [
+        ("glyph", _shared_a1(), RED),
+        ("glyph", _shared_a2(), BLUE),
+        ("glyph", _shared_l(), INK),
+    ]
+
+
+def scene_d2():
+    return INK, [
+        ("glyph", _shared_a1(), PAPER),
+        ("glyph", _shared_a2(), RED),
+        ("glyph", _shared_l(), YELLOW),
+    ]
+
+
+def scene_d3():
+    return PAPER, [
+        ("circle", 760.0, 430.0, 250.0, YELLOW),
+        ("glyph", _shared_a1(), INK),
+        ("glyph", _shared_a2(), RED),
+        ("glyph", _shared_l(), BLUE),
+    ]
+
+
+CONCEPTS = [
+    ("A_原色字组", "A · 原色字组", "纸底｜朱红 · 靛蓝 · 墨黑", scene_a),
+    ("B_墨底原色", "B · 墨底原色", "墨底｜纸白 · 朱红 · 明黄 · 靛蓝线", scene_b),
+    ("C_圆场构成", "C · 圆场构成", "纸底｜明黄圆场 · 墨黑 A · 朱红 A · 靛蓝 L", scene_c),
+]
+
+SHARED_CONCEPTS = [
+    ("D1_纸底共享横线", "D1 · 纸底共享横线", "纸底｜朱红 A · 靛蓝 A · 墨黑 L", scene_d1),
+    ("D2_墨底共享横线", "D2 · 墨底共享横线", "墨底｜纸白 A · 朱红 A · 明黄 L", scene_d2),
+    ("D3_圆场共享横线", "D3 · 圆场共享横线", "纸底｜明黄圆 · 墨 A · 朱红 A · 靛蓝 L", scene_d3),
+]
+
+
+# ------------------------------------------------------------------ 光栅输出 --
+class Tile:
+    def __init__(self, bg):
+        self.im = Image.new("RGBA", (SIZE * SS, SIZE * SS), _rgba(bg))
+
+    def _p(self, pts):
+        return [(int(round(x * SS)), int(round(y * SS))) for x, y in pts]
+
+    def poly(self, pts, color):
+        ImageDraw.Draw(self.im).polygon(self._p(pts), fill=_rgba(color))
+
+    def rect(self, x0, y0, x1, y1, color):
+        self.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], color)
+
+    def circle(self, cx, cy, r, color):
+        ImageDraw.Draw(self.im).ellipse(
+            [int((cx - r) * SS), int((cy - r) * SS),
+             int((cx + r) * SS), int((cy + r) * SS)], fill=_rgba(color))
+
+    def glyph(self, shapes, color):
+        mask = Image.new("L", self.im.size, 0)
+        md = ImageDraw.Draw(mask)
+        for pts in shapes["add"]:
+            md.polygon(self._p(pts), fill=255)
+        for pts in shapes["cut"]:
+            md.polygon(self._p(pts), fill=0)
+        self.im.paste(Image.new("RGBA", self.im.size, _rgba(color)), (0, 0), mask)
+
+
+def draw_raster(bg, ops):
+    tile = Tile(bg)
+    for op in ops:
+        kind = op[0]
+        if kind == "rect":
+            tile.rect(*op[1:])
+        elif kind == "circle":
+            tile.circle(*op[1:])
+        elif kind == "glyph":
+            tile.glyph(op[1], op[2])
+    return tile.im.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+
+
+# -------------------------------------------------------------------- SVG 输出 --
+def _poly_d(pts):
+    return "M " + " L ".join("%s,%s" % (_num(x), _num(y)) for x, y in pts) + " Z"
+
+
+def draw_svg(bg, ops):
+    lines = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">'
+        % (SIZE, SIZE, SIZE, SIZE),
+        '  <title>AAL icon concept</title>',
+        '  <rect width="%d" height="%d" fill="%s"/>' % (SIZE, SIZE, bg),
+    ]
+    for op in ops:
+        kind = op[0]
+        if kind == "rect":
+            x0, y0, x1, y1, color = op[1:]
+            lines.append('  <rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>'
+                         % (_num(x0), _num(y0), _num(x1 - x0), _num(y1 - y0), color))
+        elif kind == "circle":
+            cx, cy, r, color = op[1:]
+            lines.append('  <circle cx="%s" cy="%s" r="%s" fill="%s"/>'
+                         % (_num(cx), _num(cy), _num(r), color))
+        elif kind == "glyph":
+            shapes, color = op[1], op[2]
+            if shapes["cut"]:
+                d = " ".join(_poly_d(p) for p in shapes["add"] + shapes["cut"])
+                lines.append('  <path d="%s" fill="%s" fill-rule="evenodd"/>' % (d, color))
+            else:
+                for pts in shapes["add"]:
+                    lines.append('  <path d="%s" fill="%s"/>' % (_poly_d(pts), color))
+    lines.append("</svg>")
+    return "\n".join(lines) + "\n"
+
+
+# ------------------------------------------------------------------ 对比预览 --
+def _font(path, size):
+    try:
+        return ImageFont.truetype(path, size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def contact_sheet(rendered, filename="对比预览.png", title="AAL 图标概念稿",
+                  meta="三选一｜包豪斯几何 · AAL 字母组合｜2026-12-17"):
+    """rendered: [(key, title, desc, RGBA main)] -> path."""
+    width, pad, gap = 1600, 56, 24
+    col_w = (width - 2 * pad - 2 * gap) // 3
+    height = 986
+    sheet = Image.new("RGBA", (width, height), (232, 227, 214, 255))
+    d = ImageDraw.Draw(sheet)
+    bold = r"C:\Windows\Fonts\msyhbd.ttc"
+    regular = r"C:\Windows\Fonts\msyh.ttc"
+    f_title = _font(bold, 44)
+    f_meta = _font(regular, 23)
+    f_label = _font(bold, 31)
+    f_desc = _font(regular, 22)
+    f_small = _font(regular, 20)
+    d.text((pad, 42), title, font=f_title, fill=(22, 22, 22, 255))
+    tw = d.textlength(meta, font=f_meta)
+    d.text((width - pad - tw, 58), meta, font=f_meta, fill=(95, 90, 81, 255))
+    icon_y = 128
+    sizes = (128, 64, 48, 32, 24, 16)
+    for i, (_key, title, desc, main) in enumerate(rendered):
+        x = pad + i * (col_w + gap)
+        main_resized = main.resize((col_w, col_w), Image.Resampling.LANCZOS)
+        sheet.alpha_composite(main_resized, (x, icon_y))
+        d = ImageDraw.Draw(sheet)
+        d.text((x + 2, icon_y + col_w + 20), title, font=f_label, fill=(22, 22, 22, 255))
+        d.text((x + 2, icon_y + col_w + 64), desc, font=f_desc, fill=(95, 90, 81, 255))
+        strip_y = icon_y + col_w + 116
+        d.text((x + 2, strip_y), "小尺寸检验 128 → 16 px", font=f_small,
+               fill=(95, 90, 81, 255))
+        gap_small = 12
+        total = sum(sizes) + gap_small * (len(sizes) - 1)
+        sx = x + (col_w - total) // 2
+        for sz in sizes:
+            small = main.resize((sz, sz), Image.Resampling.LANCZOS)
+            sheet.alpha_composite(small, (sx, strip_y + 40 + (128 - sz)))
+            sx += sz + gap_small
+    out = os.path.join(OUTDIR, filename)
+    sheet.convert("RGB").save(out)
+    return out
+
+
+def main():
+    os.makedirs(OUTDIR, exist_ok=True)
+    for group, filename, title, meta in (
+        (CONCEPTS, "对比预览.png", "AAL 图标概念稿 · 首轮",
+         "三选一｜包豪斯几何 · AAL 字母组合｜2026-12-17"),
+        (SHARED_CONCEPTS, "对比预览-共享横线.png", "AAL 图标 · 共享横线",
+         "用户草图演化｜L 横脚兼作两 A 短横 · 三种风格｜2026-12-17"),
+    ):
+        rendered = []
+        for key, label, desc, scene_fn in group:
+            bg, ops = scene_fn()
+            with open(os.path.join(OUTDIR, key + ".svg"), "w", encoding="utf-8",
+                      newline="\n") as f:
+                f.write(draw_svg(bg, ops))
+            im = draw_raster(bg, ops)
+            im.save(os.path.join(OUTDIR, key + ".png"))
+            rendered.append((key, label, desc, im))
+            print("生成", key + ".svg / .png")
+        print("生成", contact_sheet(rendered, filename, title, meta))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

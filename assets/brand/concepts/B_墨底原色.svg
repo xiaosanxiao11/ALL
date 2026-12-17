@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>AAL icon concept</title>
+  <rect width="1024" height="1024" fill="#161616"/>
+  <rect x="52.8" y="755.95" width="918.4" height="14.35" fill="#1E55A5"/>
+  <path d="M 176.82,307 L 232.18,307 L 356.2,717 L 52.8,717 Z M 204.5,364.6 L 259.01,544.8 L 149.99,544.8 Z M 132.63,602.2 L 276.37,602.2 L 311.1,717 L 97.9,717 Z" fill="#F5F0E5" fill-rule="evenodd"/>
+  <path d="M 521.23,307 L 576.57,307 L 700.6,717 L 397.2,717 Z M 548.9,364.6 L 603.41,544.8 L 494.39,544.8 Z M 477.03,602.2 L 620.77,602.2 L 655.5,717 L 442.3,717 Z" fill="#E63B2E" fill-rule="evenodd"/>
+  <path d="M 741.6,307 L 805.15,307 L 805.15,717 L 741.6,717 Z" fill="#F2C230"/>
+  <path d="M 741.6,657.55 L 971.2,657.55 L 971.2,717 L 741.6,717 Z" fill="#F2C230"/>
+</svg>

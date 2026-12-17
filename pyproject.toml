@@ -1,0 +1,27 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["outputs", "references", "inputs", ".vscode"]
+
+[tool.ruff.lint]
+# 先只开能发现真实缺陷的规则，避免一次引入 269 条风格告警
+select = [
+    "F",      # pyflakes：未用导入、未定义名
+    "W605",   # 非法转义序列（Windows 路径 docstring 易犯）
+    "E9",     # 语法错误
+    "B",      # bugbear：可变默认参数、误用等
+    "RUF013", # 隐式 Optional
+]
+ignore = [
+    "BLE001", # 脚本入口需要兜底捕获，单独评估
+    "B905",   # 批注写回用 zip 对比前后版本，长度不等时按短截断是既定行为
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]   # 脚本需先 sys.path 再 import
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["src", "scripts"]
+addopts = "-q"

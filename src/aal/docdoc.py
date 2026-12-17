@@ -1,0 +1,309 @@
+# -*- coding: utf-8 -*-
+"""版式系统（M1.5）：文档级页型随项目生成。
+
+生成对象（由「项目条件 ＋ 目录大纲」推导，不写死样本值）：
+    母版族      「正文母版」：每页左上角标（节号／节名／章名）+ 页脚页码；
+                「章隔页」「目录页」：各自母版；无页眉线（规则 04 §二.9）
+    章隔页      每章一页：章号、章名、主色横线；一类页面范式
+    目录页      由目录大纲 md 生成一级章＋二级节条目；两栏；不标页码（M4 回填）
+    页脚        页码居中 14pt，位置引用版心
+
+几何与字号全部引用 theme 令牌；页对象带 page_type/master，块带 role，供一致性
+校验与后续 InDesign 母版映射使用。
+"""
+import re
+
+from . import theme
+
+
+# ----------------------------------------------------------------- 目录大纲 ----
+def parse_outline(path):
+    """读 01/02 级目录：返回 {chapters:[{no,name,sections:[{no,name}]}]}。"""
+    chapters, sections = [], []
+    zone = None
+    with open(path, encoding="utf-8") as f:
+        for raw in f:
+            line = raw.strip()
+            if line.startswith("## "):
+                if "一级目录" in line:
+                    zone = "ch"
+                elif "二级目录" in line:
+                    zone = "sec"
+                else:
+                    zone = None
+                continue
+            if not line or zone not in ("ch", "sec"):
+                continue
+            if line.startswith(("|", ">", "**", "#")):
+                continue
+            m = re.match(r"^(\d+)[\u3000\s]+(.+)$", line)
+            if zone == "ch" and m:
+                chapters.append({"no": int(m.group(1)), "name": m.group(2).strip()})
+            m = re.match(r"^(\d+)\.(\d+)[\u3000\s]+(.+)$", line)
+            if zone == "sec" and m:
+                sections.append({"no": "%s.%s" % (m.group(1), m.group(2)),
+                                 "chapter": int(m.group(1)),
+                                 "name": m.group(3).strip()})
+    out = []
+    for ch in chapters:
+        out.append({"no": ch["no"], "name": ch["name"],
+                    "sections": [s for s in sections if s["chapter"] == ch["no"]]})
+    return {"chapters": out}
+
+
+CN_NUM = "一二三四五六七八九十"
+
+
+def _cn(n):
+    """1～40 的中文数字（用于「第N章」）。"""
+    if n <= 10:
+        return CN_NUM[n - 1]
+    if n < 20:
+        return "十" + (CN_NUM[n - 11] if n > 10 else "")
+    tens, ones = divmod(n, 10)
+    return CN_NUM[tens - 1] + "十" + (CN_NUM[ones - 1] if ones else "")
+
+
+def _box(role, text, box, style, **extra):
+    b = {"role": role, "text": text, "type": role,
+         "box": [round(v, 2) for v in box], "style": style}
+    b.update(extra)
+    return b
+
+
+def _st(size_key, font_key, color_key):
+    return {"size": theme.SIZE[size_key], "font": theme.FONT[font_key],
+            "color": theme.COLOR[color_key]["hex"]}
+
+
+# ----------------------------------------------------------------- 页面范式 ----
+def chapter_page(ch, seq):
+    """章隔页：章号大字、章名、主色横线；落版心左半。"""
+    live = theme.live_area()
+    x0, x1 = live["x0"], live["x1"]
+    y = live["y0"]
+    blocks = [
+        _box("chapter_no", "%02d" % ch["no"],
+             [x0, y + 22, x1, y + 82],
+             _st("chapter_no", "latin_bold", "primary")),
+        _box("chapter_title", ch["name"],
+             [x0, y + 84, x1, y + 104],
+             _st("chapter_title", "title", "ink")),
+        _box("chapter_rule", "",
+             [x0, y + 112, x1, y + 112],
+             {"stroke": theme.COLOR["primary"]["hex"], "pt": theme.HAIRLINE_PT}),
+    ]
+    return {"id": "C%02d" % ch["no"], "page_type": "chapter_page", "master": "章隔页",
+            "seq": seq, "chapter": ch["no"], "blocks": blocks}
+
+
+def toc_page(outline, seq, page_numbers=None):
+    """目录页：一级章 ＋ 二级节，按高度均衡分 3 栏。
+
+    page_numbers: {节号: 页序}，M4 起回填真实页序；传 None 时不标页码。
+    """
+    live = theme.live_area()
+    blocks = [
+        _box("toc_title", "目　录",
+             [live["x0"], live["y0"], live["x1"], live["y0"] + 20],
+             _st("toc_title", "title", "primary")),
+    ]
+    chapters = outline["chapters"]
+    cols = 3
+    gutter = theme.GRID["col_gutter"]
+    col_w = (live["w"] - gutter * (cols - 1)) / cols
+    top = live["y0"] + 28
+    bottom = live["y1"]
+    # 高度：章行 8.6、节行 6.2、章后空 2.4
+    # 行高按字号算：18pt×1.2≈7.6mm、14pt×1.2≈5.9mm，再留余量，避免裁字
+    h_ch = round(theme.SIZE["toc_chapter"] * 0.3528 * 1.25 + 0.6, 1)   # ≈10.6
+    h_sec = round(theme.SIZE["toc_section"] * 0.3528 * 1.25 + 0.4, 1)  # ≈7.6
+    h_gap = 2.0
+
+    groups = []
+    total = 0.0
+    for ch in chapters:
+        h = h_ch + len(ch["sections"]) * h_sec + h_gap
+        total += h
+        groups.append((ch, h))
+    target = total / cols
+    col_groups, cur, acc = [], [], 0.0
+    for ch, h in groups:
+        if cur and acc + h > target and len(col_groups) < cols - 1:
+            col_groups.append(cur)
+            cur, acc = [], 0.0
+        cur.append(ch)
+        acc += h
+    col_groups.append(cur)
+
+    warns = []
+    for ci, group in enumerate(col_groups):
+        x0 = live["x0"] + ci * (col_w + gutter)
+        y = top
+        for ch in group:
+            blocks.append(_box("toc_chapter", "%02d　%s" % (ch["no"], ch["name"]),
+                               [x0, y, x0 + col_w, y + h_ch - 0.6],
+                               _st("toc_chapter", "title", "ink")))
+            y += h_ch
+            for s in ch["sections"]:
+                blocks.append(_box("toc_section", "%s　%s" % (s["no"], s["name"]),
+                                   [x0 + 7, y, x0 + col_w, y + h_sec - 0.4],
+                                   _st("toc_section", "body", "gray")))
+                if page_numbers is not None:
+                    pn = page_numbers.get(s["no"])
+                    blocks.append(_box("toc_page_no", "" if pn is None else str(pn),
+                                       [x0 + col_w - 12, y, x0 + col_w, y + h_sec - 0.4],
+                                       _st("toc_section", "latin_regular", "gray"),
+                                       align="right"))
+                y += h_sec
+            y += h_gap
+        if y > bottom + 0.5:
+            warns.append("目录第 %d 栏高 %.1f mm 超版心 %.1f mm：须减条目字号或增栏"
+                         % (ci + 1, y - top, bottom - top))
+    return {"id": "TOC", "page_type": "toc", "master": "目录页", "seq": seq,
+            "blocks": blocks, "warn": warns}
+
+
+def corner_of(section_no, section_name, chapter_no, chapter_name):
+    """正文母版角标：左上，无页眉线（规则 04 §二.9）。"""
+    live = theme.live_area()
+    x0, y0 = live["x0"], live["y0"]
+    return {
+        "section_no": _box("mark", section_no or "", [x0, y0, x0 + 16, y0 + 6],
+                           _st("mark", "latin_bold", "primary")),
+        "section_name": _box("section_name", section_name or "", [x0 + 18, y0, x0 + 78, y0 + 6],
+                             _st("mark", "title", "primary")),
+        "chapter_name": _box("chapter_name", "第%s章　%s" % (_cn(chapter_no), chapter_name or ""),
+                             [x0 + 80, y0, live["x1"], y0 + 6],
+                             _st("note", "body", "gray")),
+    }
+
+
+def footer(page_no):
+    """页脚页码：版心下方居中，14pt（无页眉，规则 04 §二.9）。"""
+    live = theme.live_area()
+    cx = (live["x0"] + live["x1"]) / 2.0
+    return {"type": "footer", "text": str(page_no),
+            "box": [cx - 12, live["y1"] + 3, cx + 12, live["y1"] + 9],
+            "style": _st("footer", "latin_regular", "gray")}
+
+
+def build(spec, outline, with_page_numbers=False):
+    """文档级版式：目录页 → 每章章隔页 → 章内页（页规格 sheets 按章落位）。
+
+    with_page_numbers=True 时，先在章内页顺序上算出「节号→页序」，回填到目录页。
+    """
+    by_chapter = {}
+    for sh in spec.get("sheets", []):
+        no = int(str(sh.get("section", "0")).split(".")[0])
+        by_chapter.setdefault(no, []).append(sh)
+
+    # 先排页面序列，确定节号→页序
+    seq = 2
+    page_numbers = {}
+    order = []
+    for ch in outline["chapters"]:
+        order.append(("chapter", ch, seq))
+        seq += 1
+        for sh in by_chapter.get(ch["no"], []):
+            order.append(("content", (ch, sh), seq))
+            page_numbers[sh.get("section")] = seq
+            seq += 1
+
+    pages = [toc_page(outline, 1, page_numbers if with_page_numbers else None)]
+    for kind, data, sq in order:
+        if kind == "chapter":
+            pages.append(chapter_page(data, sq))
+        else:
+            ch, sh = data
+            pg = dict(sh)
+            pg["seq"] = sq
+            pg["page_type"] = "content"
+            pg["master"] = "正文母版"
+            pg["corner"] = corner_of(sh.get("section"), sh.get("title"), ch["no"], ch["name"])
+            pg["footer"] = footer(sq)
+            pages.append(pg)
+    return {"page_size_mm": [theme.PAGE_W, theme.PAGE_H],
+            "margin_mm": dict(theme.MARGIN),
+            "masters": ["正文母版", "章隔页", "目录页"],
+            "pages": pages}
+
+
+# ------------------------------------------------------------------- 一致性 ----
+def _signature(el, pos=True):
+    """一致性签名。目录条目在不同栏，位置本来就不同，只比字号与色（pos=False）。"""
+    st = el.get("style", {})
+    if not pos:
+        return (st.get("size"), st.get("color"))
+    return (round(el["box"][0], 1), round(el["box"][2] - el["box"][0], 1),
+            round(el["box"][3] - el["box"][1], 1),
+            st.get("size"), st.get("color"))
+
+
+def audit(built, outline):
+    """一致性自检：同角色同几何/字号/色；页 id 唯一；目录条目与大纲一致。"""
+    fails = []
+    ids = set()
+    sig = {}
+    for pg in built["pages"]:
+        pid = pg["id"]
+        if pid in ids:
+            fails.append("页 id 重复：%s" % pid)
+        ids.add(pid)
+        els = []
+        if pg.get("page_type") == "content":
+            els = list(pg.get("corner", {}).values()) + [pg.get("footer")]
+        else:
+            els = pg.get("blocks", [])
+        for el in els:
+            if not el:
+                continue
+            key = el["type"]
+            is_toc = key in ("toc_chapter", "toc_section", "toc_page_no")
+            s = _signature(el, pos=not is_toc)
+            if key in sig and sig[key] != s:
+                fails.append("同角色 %s 几何/字号/色不一致：%s vs %s" % (key, sig[key], s))
+            sig.setdefault(key, s)
+
+    # 目录条目与大纲逐条核对
+    toc = [p for p in built["pages"] if p.get("page_type") == "toc"]
+    if not toc:
+        fails.append("缺目录页")
+    else:
+        want_ch = ["%02d　%s" % (c["no"], c["name"]) for c in outline["chapters"]]
+        got_ch = [b["text"] for b in toc[0]["blocks"] if b["role"] == "toc_chapter"]
+        if want_ch != got_ch:
+            fails.append("目录一级章与大纲不一致")
+        want_sec = ["%s　%s" % (s["no"], s["name"]) for c in outline["chapters"]
+                    for s in c["sections"]]
+        got_sec = [b["text"] for b in toc[0]["blocks"] if b["role"] == "toc_section"]
+        if want_sec != got_sec:
+            fails.append("目录二级节与大纲不一致（大纲 %d 条，目录 %d 条）"
+                         % (len(want_sec), len(got_sec)))
+        for w in toc[0].get("warn", []):
+            fails.append("目录页：" + w)
+
+    # 章隔页：每章恰一页、顺序与大纲一致
+    ch_pages = [p for p in built["pages"] if p.get("page_type") == "chapter_page"]
+    want_no = [c["no"] for c in outline["chapters"]]
+    got_no = [p.get("chapter") for p in ch_pages]
+    if want_no != got_no:
+        fails.append("章隔页章号与大纲不一致")
+    # 正文页节号唯一：页规格的 mark（独立预览用）在文档级渲染时被母版角标替换，
+    # 校验母版角标存在且节号与页规格一致（2026-12-15 修）
+    for p in built["pages"]:
+        if p.get("page_type") != "content":
+            continue
+        corner = p.get("corner") or {}
+        if not corner.get("section_no"):
+            fails.append("%s 缺母版节号角标" % p["id"])
+        spec_mark = None
+        for b in p.get("blocks", []):
+            for it in b.get("items", []):
+                if it.get("role") == "mark":
+                    spec_mark = it.get("text", "").strip()
+        if spec_mark is not None:
+            got = corner.get("section_no", {}).get("text", "").strip()
+            if spec_mark != got:
+                fails.append("%s 页规格节号 %r 与母版角标 %r 不一致" % (p["id"], spec_mark, got))
+    return {"ok": not fails, "fail": fails, "roles": {k: list(v) for k, v in sig.items()}}

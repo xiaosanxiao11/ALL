@@ -1,0 +1,69 @@
+# AAL
+
+本目录为 `D:\ZHULEIYANG\AAL`。
+
+> 建筑方案文本编排工具：页规格 → 预览 → 人工干预 → InDesign 原生出件 → 回读校验。文档以中文为主；目录按一般工程项目组织，不沿用强排脚本的 `00_`、`规则\`、`台账\` 约定。上级约定见 `..\AGENTS.md`，本区只做编排、不做正文创作。
+
+## 先读哪里
+
+| 要什么 | 读 |
+| :-- | :-- |
+| 项目总览（用户入口） | `README.md` |
+| 新会话开工第一步 | `docs\交接文档-2026-12-17.md` |
+| 现在做到哪、待定事项、待修项 | `docs\工作台账.md` |
+| 接手、范围、路线、结论 | `docs\交接文档.md` |
+| M0～M6 目标与验收方向 | `docs\目标清单.md` |
+| 外部产品、开源项目、工程案例 | `docs\方案与工程实例.md` |
+| 技术路线、页规格、预览与干预 | `docs\技术路线与可行性.md` |
+| Harness 讲义要点 | `docs\讲义要点.md` |
+| 变更与教训 | `CHANGELOG.md`、`docs\经验沉淀.md` |
+| 外部讲义原文 | `references\外部讲义\docs\zh\index.md` |
+
+## 目录
+
+| 路径 | 放什么 |
+| :-- | :-- |
+| `docs\` | 交接、目标、台账、路线、经验；项目自身文档 |
+| `references\` | 外部资料；`外部讲义\` 为只读快照 |
+| `scripts\` | 可复现的辅助脚本，如 `更新讲义.py` |
+| `src\aal\` | 编排核心（theme／pagespec／layout／preview／docdoc／annotate） |
+| `src\aal_ui\` | 图形工作台（index.html／app.css／app.js／server.py／启动工作台.py） |
+| `tests\` | 后续测试与校验脚本 |
+| `inputs\` | 项目输入，按项目代号分目录，只进不改 |
+| `outputs\` | 预览、页规格、产物、验收报告 |
+| `CHANGELOG.md` | 逐次变更记录 |
+| `README.md` | 用户入口与文档导航 |
+
+## 硬约束
+
+1. 主路线为页规格驱动的双后端：同一页规格先出 HTML／SVG 预览，人工审批后由 InDesign ExtendScript 出原生对象。
+2. CUA 不作主路线或验收前提：本机 Windows 10 LTSC 2019 build 17763，CUA 需要 19041；改用 COM／ExtendScript。
+3. 不在已打开的 `.indd` 上跑自动化，也不覆盖既有工作文件；一律在副本上操作，另存新件。
+4. 不让 AI 写正文、补造数据或伪造依据；正文与数据来自项目输入，AI 只编排、报缺口。
+5. 预览与最终 InDesign 共用同一份页规格与规则，不各写一套；差异按缺陷处理。
+6. PPT／PDF／Univer 置入只作底稿；最终交付必须是可编辑 `.indd`＋PDF＋校验报告。
+7. 输出到本区以外（项目 `05_文本文件\` 等）须经用户逐次明确同意。
+8. 未跑通不标「已验证」；以命令结果、回读记录、预览截图为准。
+9. 不手改 `references\外部讲义\`；用 `scripts\更新讲义.py` 整体更新。
+
+## 常用命令
+
+```powershell
+$py = "C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+& $py "AAL\scripts\更新讲义.py"           # 只查上游，有更新退出码 2
+& $py "AAL\scripts\更新讲义.py" --apply   # 有更新则整体替换快照
+
+# 图形工作台（须独立进程，挂 job 会随任务结束被杀）
+Start-Process -FilePath $py -ArgumentList @("-X","utf8","src\aal_ui\启动工作台.py")
+
+# 质量门
+& $py -X utf8 -m ruff check src scripts tests
+& $py -X utf8 -m pytest tests -q
+```
+
+## 工作方式
+
+1. 手动驱动：一次只推进一个目标，做完即停交验收单；不自动进入下一目标、不设定时任务、不自动重试。
+2. 改规则性文档前，先说明改哪几个文件、改什么，获准再动。
+3. 每次收尾：`CHANGELOG.md` 加一行、`docs\工作台账.md` 更新；长会话另存一份会话记录到 `docs\`。
+4. 结论先于依据；只报差异与异常；外部结论注出处与日期，未核实写「待核」。

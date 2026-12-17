@@ -1,0 +1,555 @@
+/* ============================================================
+   AAL 工作台前端 · Ant Design 风格
+   三段式：生成 → 修改 → 并入
+   ============================================================ */
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+/* 预览缩放上下限。上限必须低于 WebView2 接管整页缩放的阈值，
+   否则缩放会波及标题栏与左右面板（实测超过约 2.5 倍即失控）。 */
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 2.5;
+
+const S = {
+  spec: null,
+  notes: [],
+  metrics: null,
+  phase: 'generate',
+  zoom: 1,
+  fitMode: false,       // 适应宽度模式：窗口变化时自动重算
+  baseW: 0,             // 预览页 100% 时的像素宽
+  baseH: 0,
+  lastReport: '',
+};
+
+/* ---------------------------- 状态与提示 ---------------------------- */
+function status(msg, kind) {
+  $('#stMsg').textContent = msg;
+  const d = $('#stDot');
+  d.className = 'ft-dot' + (kind ? ' ' + kind : '');
+}
+
+function busy(on, text) {
+  $('#overlay').hidden = !on;
+  if (text) $('#overlayText').textContent = text;
+  if (on) status(text || '处理中…', 'busy');
+}
+
+function drawer(title, body) {
+  $('#drawerTitle').textContent = title;
+  $('#drawerBody').textContent = body || '(无输出)';
+  $('#drawer').hidden = false;
+  $('#logMask').hidden = false;
+}
+
+function closeDrawer() {
+  $('#drawer').hidden = true;
+  $('#logMask').hidden = true;
+}
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  const txt = await r.text();
+  let data;
+  try { data = JSON.parse(txt); } catch { data = { raw: txt }; }
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+}
+
+async function post(path, body) {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* ---------------------------- 阶段切换 ---------------------------- */
+function setPhase(p) {
+  S.phase = p;
+  $$('.step-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === p));
+  $$('.tb-group').forEach((g) => { g.hidden = g.dataset.panel !== p; });
+  $('#secSpec').hidden = p !== 'generate';
+  $('#secPages').hidden = p !== 'generate';
+  $('#secNotes').hidden = p !== 'modify';
+  $('#secResult').hidden = p !== 'merge';
+  $('#sideTitle').textContent = { generate: '属性', modify: '批注', merge: '结果' }[p];
+  if (p === 'modify') loadNotes();
+  if (p === 'merge') loadStatus();
+}
+
+$$('.step-item').forEach((b) => { b.onclick = () => setPhase(b.dataset.tab); });
+
+/* ============================ 缩放（核心修复） ============================
+   原实现：iframe 用 transform:scale() → 只视觉缩放，不改变布局尺寸，
+           滚动条与居中全错，且内容溢出容器。
+   现实现：iframe 内部用 WebView/Chromium 自带的缩放级别（zoom 属性），
+           容器尺寸随之变化，滚动与居中由外层负责。
+   ========================================================================= */
+function applyZoom(z, opts) {
+  const o = opts || {};
+  const f = $('#previewFrame');
+  if (!f) return;
+  // 上限 2.5、下限 0.25：超过上限时 WebView2 会接管整页缩放，
+  // 表现为整个界面（含标题栏、左右面板）一起变大，必须卡住。
+  S.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+  $('#zoomVal').textContent = Math.round(S.zoom * 100) + '%';
+
+  const stage = $('#previewStage');
+  const w = Math.round(S.baseW * S.zoom);
+  const h = Math.round(S.baseH * S.zoom);
+  stage.style.width = w + 'px';
+  stage.style.height = h + 'px';
+
+  // 关键：改 iframe 内部缩放，而不是外层 transform
+  try {
+    const d = f.contentDocument;
+    const win = f.contentWindow;
+    if (d && win) {
+      d.documentElement.style.zoom = S.zoom;
+      // zoom 后 documentElement 尺寸仍是 100%，需撑开 body 让滚动正确
+      d.body.style.width = S.baseW + 'px';
+      hookFrameWheel(d);
+    }
+  } catch (_) { /* iframe 未加载完成 */ }
+  if (!o.silent) status('缩放 ' + Math.round(S.zoom * 100) + '%');
+}
+
+/* 在 iframe 内部拦截 Ctrl+滚轮。
+   为什么必须这样：滚轮事件发生在 iframe 内部时不会冒泡到父窗口，
+   父窗口的 capture 监听收不到（实测 parent 命中 0 次）。若不拦，
+   WebView2 会接管并缩放整个界面。 */
+function hookFrameWheel(doc) {
+  if (!doc || doc.__aalWheelHooked) return;
+  doc.__aalWheelHooked = true;
+  doc.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    applyZoom(S.zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+  }, { passive: false, capture: true });
+  // 兜底：拦掉 iframe 内的整页缩放快捷键
+  doc.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (!['+', '=', '-', '_', '0'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === '0') applyZoom(1);
+    else applyZoom(S.zoom + (e.key === '-' || e.key === '_' ? -0.1 : 0.1));
+  }, { capture: true });
+}
+
+/* 量出预览页在 100% 下的自然尺寸（A4 横向 420mm ≈ 1587px @96dpi） */
+function measureBase() {
+  const f = $('#previewFrame');
+  try {
+    const d = f.contentDocument;
+    const pg = d && d.querySelector('.page');
+    if (pg) {
+      const r = pg.getBoundingClientRect();
+      // 清掉可能残留的 zoom 再量
+      const oldZoom = d.documentElement.style.zoom;
+      d.documentElement.style.zoom = '1';
+      const r2 = pg.getBoundingClientRect();
+      d.documentElement.style.zoom = oldZoom || '';
+      S.baseW = Math.round(r2.width);
+      S.baseH = Math.round(r2.height);
+      return true;
+    }
+  } catch (_) { /* ignore */ }
+  // 回退：按 A4 横向 420×297mm @96dpi 估算
+  S.baseW = Math.round(420 / 25.4 * 96);
+  S.baseH = Math.round(297 / 25.4 * 96);
+  return false;
+}
+
+function zoomFit() {
+  const area = $('#previewScroll');
+  if (!area || !S.baseW) return;
+  const avail = area.clientWidth - 40;   // 减去 padding
+  applyZoom(avail / S.baseW, { silent: true });
+  status('适应宽度 ' + Math.round(S.zoom * 100) + '%');
+}
+
+/* ============================ 页规格 ============================ */
+async function loadSpec() {
+  try {
+    S.spec = await api('/api/spec');
+    renderSpec();
+    renderTree();
+    status('已加载页规格 ' + (S.spec.meta?.['版本'] || ''), 'ok');
+  } catch (e) {
+    status('加载页规格失败：' + e.message, 'err');
+  }
+}
+
+function renderSpec() {
+  const m = (S.spec && S.spec.meta) || {};
+  const sheets = (S.spec && S.spec.sheets) || [];
+  const kv = [
+    ['项目', m['项目'] || '—'],
+    ['版本', m['版本'] || '—'],
+    ['页数', sheets.length + ' 页'],
+    ['开本', '420 × 297 mm'],
+  ];
+  $('#specInfo').innerHTML = '<dl class="kv">' + kv.map(
+    ([k, v]) => `<dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd>`).join('') + '</dl>';
+  $('#docName').textContent = m['版本'] ? m['版本'] + '.json' : 'spec.json';
+}
+
+function renderTree() {
+  const sheets = (S.spec && S.spec.sheets) || [];
+  const box = $('#treePages');
+  if (!sheets.length) {
+    box.innerHTML = '<div class="ant-empty-simple">尚未加载</div>';
+    return;
+  }
+  box.innerHTML = sheets.map((sh, i) => {
+    const blocks = (sh.blocks || []).map((b, bi) => {
+      const grid = b.role === 'figure'
+        ? `c${b.col}+${b.span}`
+        : `c${b.col}+${b.span} r${b.row}+${b.rows || 1}`;
+      return `<div class="tree-blk" data-page="${esc(sh.id)}" data-block="${bi}">
+        <span class="blk-role">${esc(b.role)}</span>
+        <span class="blk-meta">${esc(grid)}</span>
+      </div>`;
+    }).join('');
+    return `<div class="tree-page ${i === 0 ? 'open' : ''}" data-page="${esc(sh.id)}">
+      <div class="tree-head ${i === 0 ? 'sel' : ''}">
+        <span class="tree-caret">▶</span>
+        <span class="tree-pid">${esc(sh.id)}</span>
+        <span class="tree-ptitle">${esc(sh.section || '')} ${esc(sh.title || '')}</span>
+      </div>
+      <div class="tree-blocks">${blocks}</div>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('.tree-head').forEach((h) => {
+    h.onclick = () => {
+      const pg = h.parentElement;
+      pg.classList.toggle('open');
+      box.querySelectorAll('.tree-head').forEach((x) => x.classList.remove('sel'));
+      h.classList.add('sel');
+      scrollToPage(pg.dataset.page);
+    };
+  });
+  box.querySelectorAll('.tree-blk').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      box.querySelectorAll('.tree-blk').forEach((x) => x.classList.remove('sel'));
+      b.classList.add('sel');
+      scrollToPage(b.dataset.page, b.dataset.block);
+    };
+  });
+}
+
+function scrollToPage(pid, block) {
+  const f = $('#previewFrame');
+  if (!f || $('#previewScroll').hidden) return;
+  try {
+    const d = f.contentDocument;
+    if (!d) return;
+    const sel = block != null
+      ? `.blk[data-page="${pid}"][data-block="${block}"]`
+      : `.page[id="${pid}"]`;
+    const el = d.querySelector(sel);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      d.querySelectorAll('.aal-target').forEach((n) => n.classList.remove('aal-target'));
+      el.classList.add('aal-target');
+      setTimeout(() => el.classList.remove('aal-target'), 2000);
+    }
+  } catch (_) { /* ignore */ }
+}
+
+/* ============================ 生成：预览 ============================ */
+async function doPreview() {
+  busy(true, '正在生成预览…');
+  try {
+    const r = await post('/api/generate/preview', {});
+    S.metrics = r.metrics || { pages: [] };
+    if (!r.ok) {
+      drawer('预览失败', r.log);
+      status('预览失败，见日志', 'err');
+      return;
+    }
+    const f = $('#previewFrame');
+    $('#previewEmpty').hidden = true;
+    $('#previewScroll').hidden = false;
+
+    await new Promise((res) => {
+      f.onload = () => res();
+      f.src = '/api/preview-file?t=' + Date.now();
+      setTimeout(res, 4000);          // 兜底
+    });
+    measureBase();
+    // iframe 加载完成后立刻挂钩，避免首次滚轮漏拦
+    try { hookFrameWheel(f.contentDocument); } catch (_) { /* ignore */ }
+    applyZoom(1, { silent: true });
+    renderMetrics();
+    status('预览已生成 · ' + (S.metrics.pages || []).length + ' 页', 'ok');
+  } catch (e) {
+    status('预览失败：' + e.message, 'err');
+  } finally {
+    busy(false);
+  }
+}
+
+function renderMetrics() {
+  const pages = (S.metrics && S.metrics.pages) || [];
+  if (!pages.length) {
+    $('#metricsList').innerHTML = '<span class="muted">无指标</span>';
+    return;
+  }
+  $('#metricsList').innerHTML = pages.map((p) => {
+    const n = (p.warn || []).length;
+    return `<div class="metric-row">
+      <span class="mid">${esc(p.id)}</span>
+      <span class="mtitle" title="${esc(p.title || '')}">${esc(p.title || '')}</span>
+      ${n ? `<span class="warn-tag" title="${esc((p.warn || []).join('\n'))}">⚠${n}</span>` : ''}
+      <span class="mval">${p.blocks} 块</span>
+    </div>`;
+  }).join('');
+}
+
+/* ============================ 修改：批注 ============================ */
+async function loadNotes() {
+  try {
+    S.notes = await api('/api/notes');
+    renderNotes();
+  } catch (e) {
+    status('读取批注失败：' + e.message, 'err');
+  }
+}
+
+const ACT_NAME = { approve: '批准', note: '批注', set_text: '改文字', replace: '替换', move: '移位' };
+
+function renderNotes() {
+  $('#noteCount').textContent = S.notes.length ? `(${S.notes.length})` : '';
+  const box = $('#noteList');
+  if (!S.notes.length) {
+    box.innerHTML = '<span class="muted">暂无批注</span>';
+    return;
+  }
+  box.innerHTML = S.notes.map((n, i) => {
+    const isAp = n.action === 'approve';
+    let body;
+    if (isAp) body = '（批准通过）';
+    else if (n.action === 'replace') body = `${esc(n.old)} → ${esc(n.new)}`;
+    else body = esc(n.value || '');
+    const pos = [n.page, n.block != null ? '块' + n.block : '',
+                 n.item != null ? '项' + n.item : ''].filter(Boolean).join(' · ');
+    return `<div class="note-item ${isAp ? 'is-approve' : ''}">
+      <div class="note-meta">
+        <span class="note-tag">${esc(ACT_NAME[n.action] || n.action)}</span>
+        <span>${esc(pos)}</span>
+      </div>
+      <div class="note-txt">${body}</div>
+      <div class="note-ops">
+        <button class="ant-btn ant-btn-sm" data-op="jump" data-i="${i}">定位</button>
+        <button class="ant-btn ant-btn-sm ant-btn-dangerous" data-op="del" data-i="${i}">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('button').forEach((b) => {
+    b.onclick = async () => {
+      const i = Number(b.dataset.i);
+      if (b.dataset.op === 'del') {
+        S.notes.splice(i, 1);
+        await saveNotes();
+        renderNotes();
+      } else {
+        const n = S.notes[i];
+        scrollToPage(n.page, n.block);
+      }
+    };
+  });
+}
+
+async function saveNotes() {
+  try {
+    await post('/api/notes', S.notes);
+    status('批注已保存（' + S.notes.length + ' 条）', 'ok');
+  } catch (e) {
+    status('保存批注失败：' + e.message, 'err');
+  }
+}
+
+async function applyNotes() {
+  busy(true, '正在应用批注…');
+  try {
+    const r = await post('/api/notes/apply', {});
+    if (r.ok) {
+      drawer('批注已应用 · 差异', r.diff || '(无差异内容)');
+      status('批注已应用到规格副本', 'ok');
+    } else {
+      drawer('应用失败', r.log);
+      status('应用批注失败', 'err');
+    }
+  } catch (e) {
+    status('应用失败：' + e.message, 'err');
+  } finally {
+    busy(false);
+  }
+}
+
+/* ============================ 并入 ============================ */
+async function loadStatus() {
+  try {
+    const st = await api('/api/status');
+    $('#stWorkdir').textContent = st.workdir || '';
+    if (!S.lastReport && st.artifacts && st.artifacts.length) {
+      $('#verifyResult').innerHTML =
+        `<span class="muted">已有产物 ${st.artifacts.length} 个，尚未校验</span>`;
+    }
+  } catch (e) {
+    status('读取状态失败：' + e.message, 'err');
+  }
+}
+
+async function doBuild() {
+  busy(true, '正在出件（InDesign）…');
+  try {
+    const r = await post('/api/build', {});
+    if (r.ok) {
+      status('出件完成', 'ok');
+      drawer('出件日志', r.log);
+      await loadStatus();
+    } else {
+      status('出件失败（' + (r.stage || '') + '）', 'err');
+      drawer('出件失败', r.log);
+    }
+  } catch (e) {
+    status('出件失败：' + e.message, 'err');
+  } finally {
+    busy(false);
+  }
+}
+
+async function doVerify() {
+  busy(true, '正在校验…');
+  try {
+    const r = await post('/api/verify', {});
+    S.lastReport = r.report || '';
+    renderReport(r.report || '');
+    status(r.ok ? '校验通过' : '校验未通过', r.ok ? 'ok' : 'err');
+  } catch (e) {
+    status('校验失败：' + e.message, 'err');
+  } finally {
+    busy(false);
+  }
+}
+
+function renderReport(md) {
+  const box = $('#verifyResult');
+  if (!md) { box.innerHTML = '<span class="muted">无报告</span>'; return; }
+  const rows = [];
+  md.split('\n').forEach((line) => {
+    if (!line.startsWith('|')) return;
+    if (/^\|\s*:?-/.test(line)) return;
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+    if (!cells.length || cells[0] === '项') return;
+    rows.push(cells);
+  });
+  box.innerHTML = `<table class="vtable">
+    <tr><th>项</th><th>值</th><th>结果</th></tr>
+    ${rows.map((c) => {
+      const res = c[2] || '';
+      const cls = res.includes('ERR') ? 'vfail' : (res.includes('通过') ? 'vpass' : '');
+      return `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td>
+              <td class="${cls}">${esc(res)}</td></tr>`;
+    }).join('')}
+  </table>`;
+}
+
+/* ============================ 事件绑定 ============================ */
+$('#btnPreview').onclick = doPreview;
+$('#btnRefreshNotes').onclick = loadNotes;
+$('#btnApplyNotes').onclick = applyNotes;
+$('#btnClearNotes').onclick = async () => {
+  S.notes = [];
+  await saveNotes();
+  renderNotes();
+};
+$('#btnBuild').onclick = doBuild;
+$('#btnVerify').onclick = doVerify;
+$('#btnStatus').onclick = () => { loadSpec(); loadStatus(); };
+$('#btnOpenOut').onclick = () => drawer('产物目录', $('#stWorkdir').textContent);
+
+$('#btnZoomIn').onclick = () => applyZoom(S.zoom + 0.1);
+$('#btnZoomOut').onclick = () => applyZoom(S.zoom - 0.1);
+$('#btnZoomFit').onclick = zoomFit;
+$('#zoomVal').onclick = () => applyZoom(1);
+
+$('#drawerClose').onclick = closeDrawer;
+$('#logMask').onclick = closeDrawer;
+
+$('#btnOpenSpec').onclick = loadSpec;
+$('#btnNewSpec').onclick = () => drawer('新建页型',
+  '页规格模板位于 inputs\\页规格\\。\n复制 spec-ch2-B.json 后修改 sheets 即可。');
+
+/* 窗口标题栏与最小化/最大化/关闭一律用 Windows 原生控件，
+   页面不再自绘，也不处理拖动。 */
+
+/* ---------------------------------------------------------------
+   Ctrl+滚轮：必须拦在 window 的捕获阶段。
+   WebView2 的缩放是浏览器默认手势，只在 #previewScroll 上 preventDefault
+   挡不住——事件先被浏览器拿去缩放整页了。这里在捕获阶段吞掉，
+   再自己决定缩放预览还是忽略。
+   --------------------------------------------------------------- */
+window.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();          // 挡住 WebView2 整页缩放
+  e.stopPropagation();
+  const inPreview = $('#previewArea').contains(e.target);
+  if (inPreview && !$('#previewScroll').hidden) {
+    applyZoom(S.zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+  }
+}, { passive: false, capture: true });
+
+/* 兜底：部分输入法/触控板会发 ctrl+wheel 之外的组合键 */
+window.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  // 拦掉 WebView2 自带的整页缩放快捷键
+  if (['+', '=', '-', '_', '0'].includes(e.key)) {
+    const inPreview = $('#previewArea').contains(document.activeElement)
+      || document.activeElement === document.body;
+    if (!inPreview) return;                    // 不在预览区就不处理
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === '0') applyZoom(1);
+    else applyZoom(S.zoom + (e.key === '-' || e.key === '_' ? -0.1 : 0.1));
+  }
+}, { capture: true });
+
+/* Ctrl+S 保存批注（缩放的快捷键已在上方捕获阶段处理） */
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    saveNotes();
+  }
+});
+
+/* 窗口尺寸变化：适应宽度模式下自动重算 */
+let rzTimer = null;
+window.addEventListener('resize', () => {
+  if (!S.fitMode) return;
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(zoomFit, 120);
+});
+
+/* 启动 */
+(async function init() {
+  setPhase('generate');
+  status('就绪');
+  await loadSpec();
+  await loadStatus();
+})();

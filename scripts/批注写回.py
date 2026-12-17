@@ -1,0 +1,136 @@
+# -*- coding: utf-8 -*-
+"""批注写回：读批注 JSON → 改页规格 → 出差异 → 重生成预览。
+
+批注格式（人工编写或预览点击后记录）：
+[
+  {"page":"A-01","block":1,"item":1,"action":"set_text","value":"……"},
+  {"page":"A-01","block":1,"item":1,"action":"replace","old":"……","new":"……"},
+  {"page":"A-01","action":"approve"},
+  {"page":"A-01","block":2,"action":"move","col":4,"span":4},
+  {"page":"A-01","action":"note","value":"……"}
+]
+
+约定：
+    写回只改页规格副本（不覆盖输入件）；差异写 diff 文件；未识别的 action 报错不跳过。
+    行内定位：block 为 sheets[].blocks 下标，item 为 panel/band 内 items 下标
+    （非 panel 的块 item 可省或为 0）。
+
+用法：
+    python 批注写回.py <页规格.json> <批注.json> <输出规格.json> [差异.md]
+    产出规格后，再跑 生成预览.py 出图。
+"""
+import copy
+import json
+import os
+import sys
+
+
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def find_block(spec, page_id, block_idx):
+    for sh in spec["sheets"]:
+        if sh["id"] == page_id:
+            if block_idx is None:
+                return sh, None
+            if not (0 <= block_idx < len(sh["blocks"])):
+                raise IndexError("页 %s 无块 %s（共 %d）" % (page_id, block_idx, len(sh["blocks"])))
+            return sh, sh["blocks"][block_idx]
+    raise KeyError("无此页：%s" % page_id)
+
+
+def find_item(block, item_idx):
+    if "items" in block:
+        if item_idx is None or not (0 <= item_idx < len(block["items"])):
+            raise IndexError("块无项 %s（共 %d）" % (item_idx, len(block.get("items", []))))
+        return block["items"][item_idx]
+    if item_idx not in (None, 0):
+        raise IndexError("单文本块不接受 item=%s" % item_idx)
+    return block
+
+
+def apply(spec, notes):
+    log = []
+    for n in notes:
+        pid = n.get("page")
+        sh, blk = find_block(spec, pid, n.get("block"))
+        act = n.get("action")
+        if act == "approve":
+            sh["approved"] = True
+            log.append((pid, "批准页 %s" % pid, "approved=true"))
+        elif act == "note":
+            sh.setdefault("page_notes", []).append(n.get("value", ""))
+            log.append((pid, "页批注", n.get("value", "")))
+        elif act == "set_text":
+            it = find_item(blk, n.get("item"))
+            old = it.get("text", "")
+            it["text"] = n.get("value", "")
+            log.append((pid, "块%s 项%s 全文替换" % (n.get("block"), n.get("item")),
+                        "%s → %s" % (old[:40], it["text"][:40])))
+        elif act == "replace":
+            it = find_item(blk, n.get("item"))
+            old, new = n.get("old", ""), n.get("new", "")
+            if old not in it.get("text", ""):
+                raise ValueError("页 %s 块 %s：找不到待替换文字 %r"
+                                 % (pid, n.get("block"), old[:30]))
+            it["text"] = it["text"].replace(old, new, 1)
+            log.append((pid, "块%s 项%s 局部替换" % (n.get("block"), n.get("item")),
+                        "%s → %s" % (old[:30], new[:30])))
+        elif act == "move":
+            for k in ("col", "span", "row", "rows"):
+                if k in n:
+                    blk[k] = n[k]
+            log.append((pid, "块%s 移位" % n.get("block"), json.dumps(
+                {k: blk.get(k) for k in ("col", "span", "row", "rows")}, ensure_ascii=False)))
+        else:
+            raise ValueError("未识别 action：%r" % act)
+    return log
+
+
+def diff_lines(before, after):
+    lines = []
+    for sb, sa in zip(before["sheets"], after["sheets"]):
+        for bi, (bb, ba) in enumerate(zip(sb["blocks"], sa["blocks"])):
+            if bb.get("text") != ba.get("text"):
+                lines.append("| %s | 块%d | text | 改 | %s → %s |"
+                             % (sb["id"], bi, (bb.get("text") or "")[:24],
+                                (ba.get("text") or "")[:24]))
+            for ii, (ib, ia) in enumerate(zip(bb.get("items", []), ba.get("items", []))):
+                if ib.get("text") != ia.get("text"):
+                    lines.append("| %s | 块%d.项%d | text | 改 | %s → %s |"
+                                 % (sb["id"], bi, ii, ib.get("text", "")[:24],
+                                    ia.get("text", "")[:24]))
+            for k in ("col", "span", "row", "rows"):
+                if bb.get(k) != ba.get(k):
+                    lines.append("| %s | 块%d | %s | 改 | %s → %s |"
+                                 % (sb["id"], bi, k, bb.get(k), ba.get(k)))
+        if sb.get("approved") != sa.get("approved"):
+            lines.append("| %s | — | approved | 改 | %s → %s |"
+                         % (sb["id"], sb.get("approved"), sa.get("approved")))
+    return lines
+
+
+def main():
+    src, notes_path, out_spec = sys.argv[1], sys.argv[2], sys.argv[3]
+    diff_path = sys.argv[4] if len(sys.argv) > 4 else os.path.splitext(out_spec)[0] + ".diff.md"
+    spec = load(src)
+    before = copy.deepcopy(spec)
+    notes = load(notes_path)
+    log = apply(spec, notes)
+    with open(out_spec, "w", encoding="utf-8") as f:
+        json.dump(spec, f, ensure_ascii=False, indent=2)
+    lines = diff_lines(before, spec)
+    with open(diff_path, "w", encoding="utf-8") as f:
+        f.write("# 批注写回差异\n\n| 页 | 位置 | 字段 | 类 | 前 → 后 |\n| :-- | :-- | :-- | :-- | :-- |\n")
+        f.write("\n".join(lines) + "\n")
+    print("应用批注 %d 条，变更 %d 处" % (len(log), len(lines)))
+    for pid, what, detail in log:
+        print("  [%s] %s：%s" % (pid, what, detail))
+    print("规格:", out_spec)
+    print("差异:", diff_path)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,31 @@
+{
+  "python.defaultInterpreterPath": "C:\\Users\\Administrator\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+  "python.analysis.extraPaths": ["./src"],
+  "python.terminal.activateEnvironment": false,
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "[python]": {
+    "editor.formatOnSave": false,
+    "editor.rulers": [100]
+  },
+  "[json]": {
+    "editor.tabSize": 2
+  },
+  "[javascript]": {
+    "editor.tabSize": 4
+  },
+  "files.associations": {
+    "*.jsx": "javascript"
+  },
+  "search.exclude": {
+    "outputs/**": true,
+    "references/**": true,
+    "inputs/样本_滨海新区中试基地/*.idml": true
+  },
+  "files.watcherExclude": {
+    "**/outputs/**": true,
+    "**/references/**": true
+  }
+}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAL 工作台</title>
+<link rel="stylesheet" href="/static/vendor/antd.min.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ==================== 文档信息条（非标题栏）====================
+       窗口标题栏用 Windows 原生的，这里只放文档名与刷新，不可拖动。 -->
+  <div class="doc-bar" id="docBar">
+    <span class="db-doc" id="docName">—</span>
+    <span class="db-sp"></span>
+    <button class="ant-btn ant-btn-text ant-btn-sm" id="btnStatus" title="刷新规格与状态">
+      <span class="ico">⟳</span>
+    </button>
+  </div>
+
+  <!-- ==================== 主体 ==================== -->
+  <div class="app-body">
+
+    <!-- 左侧导航 -->
+    <aside class="app-sider">
+      <div class="sider-label">工作流</div>
+      <ul class="ant-menu ant-menu-light ant-menu-inline step-menu" id="stepMenu">
+        <li class="ant-menu-item step-item active" data-tab="generate">
+          <span class="step-no">1</span>
+          <span class="step-txt">生成</span>
+          <span class="step-desc">页规格 → 预览</span>
+        </li>
+        <li class="ant-menu-item step-item" data-tab="modify">
+          <span class="step-no">2</span>
+          <span class="step-txt">修改</span>
+          <span class="step-desc">批注 → 回写</span>
+        </li>
+        <li class="ant-menu-item step-item" data-tab="merge">
+          <span class="step-no">3</span>
+          <span class="step-txt">并入</span>
+          <span class="step-desc">出件 → 校验</span>
+        </li>
+      </ul>
+
+      <div class="sider-label">页面结构</div>
+      <div class="tree-wrap" id="treePages">
+        <div class="ant-empty-simple">尚未加载</div>
+      </div>
+    </aside>
+
+    <!-- 中间主区 -->
+    <main class="app-main">
+
+      <!-- 工具条 -->
+      <div class="toolbar">
+        <div class="tb-group" data-panel="generate">
+          <button class="ant-btn ant-btn-default" id="btnOpenSpec">
+            <span class="ico">📂</span> 打开规格</button>
+          <button class="ant-btn ant-btn-default" id="btnNewSpec">
+            <span class="ico">＋</span> 新建页型</button>
+          <button class="ant-btn ant-btn-primary" id="btnPreview">
+            <span class="ico">▶</span> 生成预览</button>
+        </div>
+        <div class="tb-group" data-panel="modify" hidden>
+          <button class="ant-btn ant-btn-default" id="btnRefreshNotes">
+            <span class="ico">⟳</span> 刷新批注</button>
+          <button class="ant-btn ant-btn-primary" id="btnApplyNotes">
+            <span class="ico">✓</span> 应用批注</button>
+          <button class="ant-btn ant-btn-default ant-btn-dangerous" id="btnClearNotes">
+            <span class="ico">🗑</span> 清空</button>
+        </div>
+        <div class="tb-group" data-panel="merge" hidden>
+          <button class="ant-btn ant-btn-primary" id="btnBuild">
+            <span class="ico">📄</span> 出件</button>
+          <button class="ant-btn ant-btn-default" id="btnVerify">
+            <span class="ico">🔍</span> 校验</button>
+          <button class="ant-btn ant-btn-default" id="btnOpenOut">
+            <span class="ico">📁</span> 产物</button>
+        </div>
+
+        <div class="tb-spacer"></div>
+
+        <!-- 缩放：只作用于预览，不影响整窗 -->
+        <div class="tb-zoom">
+          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomOut" title="缩小">−</button>
+          <button class="zoom-val" id="zoomVal" title="点击恢复 100%">100%</button>
+          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomIn" title="放大">＋</button>
+          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFit" title="适应宽度">⤢</button>
+        </div>
+      </div>
+
+      <!-- 预览区 -->
+      <div class="preview-area" id="previewArea">
+        <div class="preview-empty" id="previewEmpty">
+          <div class="pe-icon">▤</div>
+          <div class="pe-title">尚未生成预览</div>
+          <div class="pe-hint">点上方「生成预览」，版面会显示在这里</div>
+        </div>
+        <div class="preview-scroll" id="previewScroll" hidden>
+          <div class="preview-stage" id="previewStage">
+            <iframe id="previewFrame" title="版面预览"></iframe>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右侧面板 -->
+    <aside class="app-side">
+      <div class="side-head" id="sideTitle">属性</div>
+      <div class="side-body">
+
+        <div class="side-block" id="secSpec">
+          <div class="sb-title">页规格</div>
+          <div id="specInfo"><span class="muted">未加载</span></div>
+        </div>
+
+        <div class="side-block" id="secPages">
+          <div class="sb-title">排布指标</div>
+          <div id="metricsList"><span class="muted">生成预览后显示</span></div>
+        </div>
+
+        <div class="side-block" id="secNotes" hidden>
+          <div class="sb-title">批注清单 <span class="sb-cnt" id="noteCount"></span></div>
+          <div id="noteList"><span class="muted">暂无批注</span></div>
+        </div>
+
+        <div class="side-block" id="secResult" hidden>
+          <div class="sb-title">校验结果</div>
+          <div id="verifyResult"><span class="muted">尚未校验</span></div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== 状态栏 ==================== -->
+  <footer class="app-footer">
+    <span class="ft-dot" id="stDot"></span>
+    <span id="stMsg">就绪</span>
+    <span class="ft-sp"></span>
+    <span class="ft-path" id="stWorkdir"></span>
+  </footer>
+</div>
+
+<!-- 日志抽屉 -->
+<div class="log-mask" id="logMask" hidden></div>
+<div class="log-drawer" id="drawer" hidden>
+  <div class="log-head">
+    <span id="drawerTitle">运行日志</span>
+    <button class="ant-btn ant-btn-text ant-btn-sm" id="drawerClose">✕</button>
+  </div>
+  <pre class="log-body" id="drawerBody"></pre>
+</div>
+
+<!-- 加载遮罩 -->
+<div class="load-mask" id="overlay" hidden>
+  <div class="ant-spin"></div>
+  <div class="load-text" id="overlayText">处理中…</div>
+</div>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

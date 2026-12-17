@@ -1,0 +1,54 @@
+# AAL
+
+目录：`D:\ZHULEIYANG\AAL`。
+
+建筑方案文本自动编排工具：**页规格 → 预览 → 人工干预 → InDesign 原生出件 → 回读校验**。只做编排，不做正文内容创作；正文与数据来自项目输入。
+
+本目录是 D:\ZHULEIYANG 下的独立子项目，内部按一般工程项目组织：`docs\` 放中文文档，`references\` 放外部资料，`src\` 放源码，`scripts\` 放辅助脚本，`tests\` 放测试，`inputs\`／`outputs\` 放项目输入与产物。
+
+## 从这里开始
+
+| 想了解什么 | 打开 |
+| :-- | :-- |
+| **图形工作台（当前主要交付）** | 双击 `启动AAL工作台.cmd` |
+| 新会话开工第一步 | `docs\交接文档-2026-12-17.md` |
+| 当前进度、待定事项、待修项 | `docs\工作台账.md` |
+| 项目结论、范围、推荐路线 | `docs\交接文档.md` |
+| M0～M6 目标与推进规则 | `docs\目标清单.md` |
+| 外部产品、开源项目与工程实例 | `docs\方案与工程实例.md` |
+| 技术路线、页规格、预览与干预设计 | `docs\技术路线与可行性.md` |
+| Harness 讲义要点 | `docs\讲义要点.md` |
+| 变更记录与踩坑经验 | `CHANGELOG.md`、`docs\经验沉淀.md` |
+| 外部讲义原文（中文） | `references\外部讲义\docs\zh\index.md` |
+
+## 图形工作台
+
+独立桌面窗口（pywebview ＋ WebView2），Ant Design 界面，三段式：**生成 → 修改 → 并入**。
+
+| 项 | 内容 |
+| :-- | :-- |
+| 启动 | 双击 `启动AAL工作台.cmd`；或 `python src\aal_ui\启动工作台.py` |
+| 窗口 | Windows 原生标题栏（不采用无边框自绘） |
+| 后端 | `src\aal_ui\server.py`，只绑 `127.0.0.1`，路径限制在工作区内 |
+| 复用 | 生成预览、批注写回、`aal.py build`／`verify`，不重复实现排版逻辑 |
+| 源码 | `src\aal_ui\`（`index.html`／`app.css`／`app.js`／`server.py`／`启动工作台.py`） |
+
+## 项目边界
+
+- 最终交付必须是可编辑 `.indd` ＋ PDF ＋ 校验报告；PPT／PDF 置入只作底稿。
+- 预览与最终 InDesign 共用同一份页规格与规则，不各写一套。
+- 本机 CUA 不可用（Windows 10 LTSC 2019 build 17763 低于 19041 门槛），主路线用 InDesign COM／ExtendScript。
+- 不在已打开的 `.indd` 上跑自动化，也不覆盖既有工作文件。
+- 输出到本目录以外须经用户同意。
+
+以上仅为摘要；完整约束以 `AGENTS.md` 和 `docs\交接文档.md` 为准。
+
+## 讲义更新
+
+```powershell
+$py = "C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+& $py "AAL\scripts\更新讲义.py"           # 只查上游，有更新退出码 2
+& $py "AAL\scripts\更新讲义.py" --apply   # 有更新则整体替换快照
+```
+
+讲义快照放在 `references\外部讲义\`，只读，不手改。

@@ -1,0 +1,8 @@
+[
+  { "page": "A-01", "action": "approve" },
+  { "page": "A-01", "block": 2, "item": 1, "action": "replace",
+    "old": "重点培育 352 家", "new": "重点培育平台 352 家" },
+  { "page": "A-01", "action": "note", "value": "区块 2 数字口径与样本一致，已核。" },
+  { "page": "A-02", "block": 3, "item": 1, "action": "replace",
+    "old": "与中试线投产节奏匹配", "new": "分期投入与中试线投产节奏匹配" }
+]

@@ -1,0 +1,357 @@
+# -*- coding: utf-8 -*-
+r"""AAL 工作台后端：为独立窗口提供「生成 → 修改 → 并入」三段式接口。
+
+设计
+    只做编排，不重复实现排版逻辑：页规格解析、预览渲染、出件、校验全部复用
+    `src\aal\` 与 `scripts\` 的既有实现，本模块只做 HTTP 包装与状态管理。
+
+阶段与接口
+    生成  POST /api/generate/preview   页规格 → 预览 HTML＋排布指标
+          GET  /api/spec               读页规格
+          POST /api/spec               存页规格
+    修改  GET/POST /api/notes          批注读写
+          POST /api/notes/apply       批注应用到页规格（复用 批注写回.py）
+    并入  POST /api/build            出件（复用 aal.py build）
+          POST /api/verify           校验（复用 aal.py verify）
+          GET  /api/status           产物与日志状态
+
+安全
+    只绑 127.0.0.1；所有路径经 `_safe()` 限制在工作区内；不提供任意路径读写。
+"""
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+# 本文件位于 src\aal_ui\，向上两级才是工作区根（只上一级会得到 src）。
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+
+PY = sys.executable
+UI_DIR = os.path.join(ROOT, "src", "aal_ui")
+OUTPUTS = os.path.join(ROOT, "outputs")
+LOGS = os.path.join(OUTPUTS, "_运行日志")
+
+# 工作台状态：当前项目上下文（页规格、大纲、产物目录）
+STATE = {
+    "spec": os.path.join(ROOT, "inputs", "页规格", "spec-ch2-B.json"),
+    "outline": os.path.join(OUTPUTS, "M6通用性", "目录大纲-第2章.md"),
+    "workdir": os.path.join(OUTPUTS, "M6通用性"),
+    "notes": os.path.join(OUTPUTS, "M6通用性", "批注.json"),
+}
+LOCK = threading.Lock()
+
+
+def _safe(path, must_exist=False):
+    """限定在工作区内，防目录穿越。"""
+    if not path:
+        raise ValueError("空路径")
+    p = os.path.abspath(path if os.path.isabs(path) else os.path.join(ROOT, path))
+    if not (p == ROOT or p.startswith(ROOT + os.sep)):
+        raise ValueError("越出工作区：%s" % path)
+    if must_exist and not os.path.exists(p):
+        raise ValueError("不存在：%s" % path)
+    return p
+
+
+def _rel(p):
+    try:
+        return os.path.relpath(p, ROOT)
+    except ValueError:
+        return p
+
+
+def _run(script, args, timeout=600):
+    """跑 scripts 下的脚本，返回 (code, out)。"""
+    cmd = [PY, "-X", "utf8", os.path.join(ROOT, "scripts", script)] + args
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, timeout=timeout)
+    out = (r.stdout or b"").decode("utf-8", "replace")
+    err = (r.stderr or b"").decode("utf-8", "replace")
+    return r.returncode, (out + ("\n" + err if err.strip() else "")).strip()
+
+
+def _read_json(path, default=None):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default if default is not None else {}
+
+
+def _write_json(path, obj):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------- 业务动作 --
+def act_preview(body):
+    """生成阶段：页规格 → 预览 HTML，返回指标。"""
+    spec_path = _safe(body.get("spec") or STATE["spec"], must_exist=True)
+    out_dir = _safe(body.get("outdir") or os.path.join(STATE["workdir"], "预览B"))
+    os.makedirs(out_dir, exist_ok=True)
+    code, out = _run("生成预览.py", [spec_path, out_dir])
+    metrics = _read_json(os.path.join(out_dir, "排布指标.json"), {"pages": []})
+    return {"ok": code == 0, "code": code, "log": out[-3000:],
+            "html": _rel(os.path.join(out_dir, "预览.html")),
+            "metrics": metrics}
+
+
+def act_notes_apply(body):
+    """修改阶段：批注 → 应用到页规格副本（不覆盖原输入）。"""
+    spec_path = _safe(body.get("spec") or STATE["spec"], must_exist=True)
+    notes_path = _safe(body.get("notes") or STATE["notes"], must_exist=True)
+    out_spec = _safe(body.get("out") or os.path.join(STATE["workdir"], "spec-批注后.json"))
+    diff_md = _safe(os.path.join(STATE["workdir"], "批注差异.md"))
+    code, out = _run("批注写回.py", [spec_path, notes_path, out_spec, diff_md])
+    return {"ok": code == 0, "code": code, "log": out[-3000:],
+            "spec": _rel(out_spec),
+            "diff": _read_text(diff_md) if os.path.exists(diff_md) else ""}
+
+
+def _read_text(p):
+    try:
+        with open(p, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def act_build(body):
+    """并入阶段：出件。"""
+    spec_path = _safe(body.get("spec") or STATE["spec"], must_exist=True)
+    outdir = _safe(body.get("outdir") or os.path.join(STATE["workdir"], "出件"))
+    name = body.get("name") or "AAL_出件"
+    os.makedirs(outdir, exist_ok=True)
+    data = _safe(body.get("data") or os.path.join(STATE["workdir"], "出件数据.json"))
+    outline = _safe(body.get("outline") or STATE["outline"], must_exist=True)
+    # 先由页规格生成出件数据
+    c1, o1 = _run("生成M4出件数据.py", [spec_path, outline, data])
+    if c1 != 0:
+        return {"ok": False, "stage": "data", "code": c1, "log": o1[-3000:]}
+    c2, o2 = _run("aal.py", ["build", data, outdir, name], timeout=900)
+    return {"ok": c2 == 0, "stage": "build", "code": c2,
+            "log": (o1[-800:] + "\n" + o2[-3000:]).strip(),
+            "data": _rel(data), "outdir": _rel(outdir)}
+
+
+def act_verify(body):
+    """并入阶段：校验。"""
+    outdir = _safe(body.get("outdir") or os.path.join(STATE["workdir"], "出件"))
+    data = _safe(body.get("data") or os.path.join(STATE["workdir"], "出件数据.json"),
+                 must_exist=True)
+    outline = _safe(body.get("outline") or STATE["outline"], must_exist=True)
+    name = body.get("name") or _guess_name(outdir)
+    readback = _safe(os.path.join(outdir, "回读.json"))
+    pdf = _safe(os.path.join(outdir, name + ".pdf"))
+    report = _safe(os.path.join(outdir, "校验报告.md"))
+    code, out = _run("aal.py", ["verify", data, readback, outline, pdf, report])
+    return {"ok": code == 0, "code": code, "log": out[-4000:],
+            "report": _read_text(report) if os.path.exists(report) else ""}
+
+
+def _guess_name(outdir):
+    """出件名未知时，按产物目录里的 .pdf 反推（取最新一个）。"""
+    best, best_t = "", -1.0
+    if os.path.isdir(outdir):
+        for n in os.listdir(outdir):
+            if not n.lower().endswith(".pdf"):
+                continue
+            t = os.path.getmtime(os.path.join(outdir, n))
+            if t > best_t:
+                best, best_t = n[:-4], t
+    return best or "AAL_出件"
+
+
+def act_status(_body):
+    """工作台状态：产物、批注数、规格摘要。"""
+    spec = _read_json(STATE["spec"], {})
+    notes = _read_json(STATE["notes"], [])
+    outdir = os.path.join(STATE["workdir"], "出件")
+    arts = []
+    if os.path.isdir(outdir):
+        for n in sorted(os.listdir(outdir)):
+            p = os.path.join(outdir, n)
+            if os.path.isfile(p):
+                arts.append({"name": n, "size": os.path.getsize(p),
+                             "mtime": time.strftime("%Y-%m-%d %H:%M:%S",
+                                                    time.localtime(os.path.getmtime(p)))})
+    return {
+        "spec": _rel(STATE["spec"]),
+        "spec_meta": spec.get("meta", {}),
+        "sheet_count": len(spec.get("sheets", [])),
+        "notes_count": len(notes) if isinstance(notes, list) else 0,
+        "artifacts": arts,
+        "workdir": _rel(STATE["workdir"]),
+    }
+
+
+def act_set_context(body):
+    """切换当前项目上下文。"""
+    for k in ("spec", "outline", "workdir", "notes"):
+        if body.get(k):
+            STATE[k] = _safe(body[k])
+    return {"ok": True, "state": {k: _rel(v) for k, v in STATE.items()}}
+
+
+ROUTES = {
+    "/api/generate/preview": act_preview,
+    "/api/notes/apply": act_notes_apply,
+    "/api/build": act_build,
+    "/api/verify": act_verify,
+    "/api/status": act_status,
+    "/api/context": act_set_context,
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+    def _send(self, code, body, ctype="application/json; charset=utf-8"):
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, code, obj):
+        self._send(code, json.dumps(obj, ensure_ascii=False))
+
+    def _body(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            n = 0
+        if not n:
+            return {}
+        try:
+            return json.loads(self.rfile.read(n).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return {}
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        try:
+            if path in ("/", "/index.html"):
+                with open(os.path.join(UI_DIR, "index.html"), encoding="utf-8") as f:
+                    self._send(200, f.read(), "text/html; charset=utf-8")
+                return
+            if path.startswith("/static/"):
+                rel = path[len("/static/"):]
+                p = _safe(os.path.join(UI_DIR, rel), must_exist=True)
+                ext = os.path.splitext(p)[1].lower()
+                ctype = {".js": "text/javascript; charset=utf-8",
+                         ".css": "text/css; charset=utf-8",
+                         ".html": "text/html; charset=utf-8",
+                         ".svg": "image/svg+xml", ".png": "image/png",
+                         ".json": "application/json; charset=utf-8"}.get(
+                             ext, "application/octet-stream")
+                with open(p, "rb") as f:
+                    self._send(200, f.read(), ctype)
+                return
+            if path == "/api/spec":
+                self._json(200, _read_json(STATE["spec"], {}))
+                return
+            if path == "/api/notes":
+                self._json(200, _read_json(STATE["notes"], []))
+                return
+            if path == "/api/status":
+                self._json(200, act_status({}))
+                return
+            if path == "/api/preview-file":
+                # 预览页本体（供 iframe 嵌入）
+                p = _safe(os.path.join(STATE["workdir"], "预览B", "预览.html"),
+                          must_exist=True)
+                with open(p, encoding="utf-8") as f:
+                    self._send(200, f.read(), "text/html; charset=utf-8")
+                return
+            self._send(404, "not found", "text/plain; charset=utf-8")
+        except Exception as e:                                  # noqa: BLE001
+            self._json(500, {"ok": False, "error": str(e),
+                             "trace": traceback.format_exc()[-1500:]})
+
+    def do_POST(self):
+        path = self.path.split("?")[0]
+        try:
+            if path == "/api/spec":
+                body = self._body()
+                p = _safe(body.get("path") or STATE["spec"])
+                _write_json(p, body.get("spec") or {})
+                self._json(200, {"ok": True, "path": _rel(p)})
+                return
+            if path == "/api/notes":
+                body = self._body()
+                notes = body if isinstance(body, list) else body.get("notes", [])
+                p = _safe(STATE["notes"])
+                _write_json(p, notes)
+                self._json(200, {"ok": True, "count": len(notes), "path": _rel(p)})
+                return
+            fn = ROUTES.get(path)
+            if not fn:
+                self._send(404, "not found", "text/plain; charset=utf-8")
+                return
+            with LOCK:
+                result = fn(self._body())
+            self._json(200, result)
+        except subprocess.TimeoutExpired:
+            self._json(504, {"ok": False, "error": "脚本超时"})
+        except Exception as e:                                  # noqa: BLE001
+            self._json(500, {"ok": False, "error": str(e),
+                             "trace": traceback.format_exc()[-1500:]})
+
+
+def make_server(port=0):
+    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return srv
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser(description="AAL 工作台后端")
+    ap.add_argument("--port", type=int, default=8770)
+    ap.add_argument("--window", action="store_true", help="以独立窗口打开（pywebview）")
+    a = ap.parse_args()
+    os.makedirs(LOGS, exist_ok=True)
+    srv = make_server(a.port)
+    port = srv.server_address[1]
+    url = "http://127.0.0.1:%d/" % port
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    print("AAL 工作台:", url)
+    if a.window:
+        try:
+            import webview
+            webview.create_window("AAL 工作台", url,
+                                  width=1440, height=920, min_size=(1100, 700))
+            webview.start()
+        except ImportError:
+            print("未装 pywebview，改用默认浏览器")
+            import webbrowser
+            webbrowser.open(url)
+            try:
+                while True:
+                    time.sleep(1)
+            except KeyboardInterrupt:
+                pass
+    else:
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            print("\n已停止")
+    srv.shutdown()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,269 @@
+{
+ "meta": {
+  "项目": "滨海新区高端医药与合成生物中试基地",
+  "用途": "M6 通用性验证 · 第二页型 B：图文分栏页（左文右图）· 第 2 章 3 页",
+  "版本": "spec-ch2-B-1.0",
+  "生成": "2026-12-17",
+  "说明": "页型 B 取自样本 seq 42/43/46/47 实测：左侧文字栏 x20→210，右侧图框 y38→259（GUIDE_Y 主带）、x 按 12 栏网格，图注贴图框底边下方。正文取自样本第 2 章原文，未改写数据。"
+ },
+ "page": {
+  "size_mm": [
+   420,
+   297
+  ],
+  "margin_mm": {
+   "top": 15,
+   "bottom": 15,
+   "left": 20,
+   "right": 15
+  }
+ },
+ "sheets": [
+  {
+   "id": "B-01",
+   "section": "2.1",
+   "title": "结构选型条件",
+   "layout": "grid",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 6,
+     "row": 0,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "2.1"
+      },
+      {
+       "role": "title",
+       "text": "结构选型条件由工艺净高与限高反推"
+      },
+      {
+       "role": "note",
+       "text": "中试车间标准层 5.9 m、四层通高 23.6 m；综合楼檐高 31.95 m，距 32 m 限高仅 0.05 m。"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 6,
+     "row": 2,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "01　中试车间"
+      },
+      {
+       "role": "body",
+       "text": "层高按反应釜净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 6,
+     "row": 3,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "02　综合楼"
+      },
+      {
+       "role": "body",
+       "text": "檐高 31.95 m，距 32 m 限高仅 0.05 m，女儿墙、擦窗机、屋面设备同步核算。"
+      }
+     ]
+    },
+    {
+     "role": "figure",
+     "col": 6,
+     "span": 6,
+     "vband": "main",
+     "caption": "中试车间标准层剖面示意",
+     "alt": "标准层 5.9 m 净高构成"
+    }
+   ]
+  },
+  {
+   "id": "B-02",
+   "section": "2.2",
+   "title": "基础选型条件",
+   "layout": "grid",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 6,
+     "row": 0,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "2.2"
+      },
+      {
+       "role": "title",
+       "text": "基础选型条件：重载、软土与临河三项叠加"
+      },
+      {
+       "role": "note",
+       "text": "单柱轴力推定 6,000 至 8,000 kN；上部淤泥质软土较厚，中下部粉砂、圆砾可作持力层（推定）；地下水位埋深浅，推定 0.5 至 1.5 m。"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 6,
+     "row": 2,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "03　抗震与液化"
+      },
+      {
+       "role": "body",
+       "text": "6 度设防，饱和粉砂层存在液化可能，桩基水平承载力与地基处理须一并考虑。"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 6,
+     "row": 3,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "04　周边环境"
+      },
+      {
+       "role": "body",
+       "text": "北临七六丘北塘河，南临开元西路，退线 5 至 6 m；支护形式与变形控制受此约束。"
+      }
+     ]
+    },
+    {
+     "role": "figure",
+     "col": 6,
+     "span": 6,
+     "vband": "main",
+     "caption": "桩基础示意图",
+     "alt": "桩长与持力层关系"
+    }
+   ]
+  },
+  {
+   "id": "B-03",
+   "section": "2.3",
+   "title": "结构经济与合理性原则",
+   "layout": "grid",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 6,
+     "row": 0,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "2.3"
+      },
+      {
+       "role": "title",
+       "text": "结构经济与合理性原则"
+      },
+      {
+       "role": "note",
+       "text": "体系选型决定造价起点；荷载取值是造价控制的源头；材料按受力配置，截面由计算控制。"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 6,
+     "row": 2,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "05　体系与荷载"
+      },
+      {
+       "role": "body",
+       "text": "结构体系的选型精度决定造价控制的起点，后续优化难以弥补选型偏差。荷载按实际使用分区分级取值，不作无依据放大，同时不得漏项。"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 6,
+     "row": 3,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "06　材料与标准化"
+      },
+      {
+       "role": "body",
+       "text": "高强材料优先用于主要受力构件与受压部位。柱网、层高与构件尺寸归并，效益主要体现于模板周转次数与施工效率。"
+      }
+     ]
+    },
+    {
+     "role": "figure",
+     "col": 6,
+     "span": 6,
+     "vband": "main",
+     "caption": "结构体系选型与造价关系",
+     "alt": "选型偏差对造价的影响"
+    }
+   ]
+  }
+ ]
+}

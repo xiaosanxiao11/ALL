@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 环境
+.venv/
+venv/
+
+# 运行产物与外部讲义快照（不入库，盘上保留）
+outputs/
+references/
+
+# 系统
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 编辑器（保留 .vscode/settings.json）
+.vscode/*.log

@@ -1,0 +1,9 @@
+[
+  { "layer": "目录", "action": "rename_chapter", "chapter": 1, "to": "总体认识与定位" },
+  { "layer": "目录", "action": "rename_section", "from": "1.2", "to": "行业趋势与格局" },
+  { "layer": "页计划", "action": "reorder", "page": "A-02", "before": "A-01" },
+  { "layer": "块", "action": "replace", "page": "A-01", "block": 2, "item": 1,
+    "old": "重点培育 352 家", "new": "重点培育平台 352 家" },
+  { "layer": "块", "action": "set_text", "page": "A-02", "block": 4, "item": 0,
+    "value": "三条独立核对：政策有依据、技术有路径、经济可承受。项目具备实施条件，可进入下一阶段。" }
+]

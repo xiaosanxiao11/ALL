@@ -85,12 +85,31 @@
                     strokeWeight: R.stroke || 0
                 });
                 if (isFig) {
-                    // 图框占位：无填充、细描边；不置入图片，故链接数仍为 0。
+                    // 图框：有 src 且 place=true 则真实置图（B 档），否则保持占位。
                     try { rect.fillColor = doc.swatches.itemByName("None"); }
                     catch (eF1) { log("fig_fill_err:" + P.id, eF1.message); }
                     try { rect.strokeColor = doc.colors.itemByName(R.color); }
                     catch (eF2) { log("fig_stroke_err:" + P.id, eF2.message); }
                     try { rect.strokeWeight = R.stroke || 0.3; } catch (eF3) {}
+                    if (R.place && R.src) {
+                        try {
+                            rect.place(new File(R.src));
+                            var fitMode = R.fit || "cover";
+                            if (fitMode === "fill") {
+                                rect.fit(FitOptions.FILL_PROPORTIONALLY);
+                            } else if (fitMode === "contain") {
+                                rect.fit(FitOptions.FIT_CONTENT);
+                            } else {
+                                rect.fit(FitOptions.FILL_PROPORTIONALLY);
+                                rect.fit(FitOptions.CENTER_CONTENT);
+                            }
+                            log("fig_placed:" + P.id, rect.label + "|" + rect.images.length);
+                        } catch (eP) {
+                            log("fig_place_err:" + P.id, eP.message);
+                        }
+                    } else {
+                        log("fig_placeholder:" + P.id, R.place_reason || "no-src");
+                    }
                 } else {
                     try { rect.fillColor = doc.colors.itemByName(R.color); }
                     catch (eF4) { log("rect_fill_err:" + P.id, eF4.message); }
@@ -178,8 +197,17 @@
             var rcs = pp.rectangles;
             for (var ri = 0; ri < rcs.length; ri++) {
                 var rr = rcs[ri];
+                var imgN = 0, imgW = 0, imgH = 0;
+                try {
+                    imgN = rr.images.length;
+                    if (imgN > 0) {
+                        imgW = rr.images[0].effectivePpi[0];
+                        imgH = rr.images[0].effectivePpi[1];
+                    }
+                } catch (eI) { imgN = -1; }
                 rec.rects.push({ label: rr.label, bounds: rr.geometricBounds,
-                                 fill: rr.fillColor.name, stroke: rr.strokeWeight });
+                                 fill: rr.fillColor.name, stroke: rr.strokeWeight,
+                                 images: imgN, ppi: [imgW, imgH] });
             }
             var lns = pp.graphicLines;
             for (var li = 0; li < lns.length; li++) {

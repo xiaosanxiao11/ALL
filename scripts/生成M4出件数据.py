@@ -77,6 +77,20 @@ def style_key_of_role(role):
     }.get(role, "body")
 
 
+def resolve_src(src, workspace_root):
+    """图框 src 相对工作区解析；存在则返回绝对路径，否则返回 (None, 原因)。"""
+    if not src:
+        return None, "未指定 src（A 档占位）"
+    raw = src.replace("\\", "/")
+    full = os.path.abspath(os.path.join(workspace_root, raw))
+    root = os.path.abspath(workspace_root)
+    if not (full == root or full.startswith(root + os.sep)):
+        return None, "src 越出工作区：%s" % src
+    if not os.path.isfile(full):
+        return None, "图片不存在：%s" % src
+    return full, ""
+
+
 def main():
     spec_path, outline_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
     theme.load_tokens()
@@ -130,12 +144,18 @@ def main():
                                       "box": yxbox(it["box"]), "align": "left"})
                     continue
                 if b["role"] == "figure":
-                    # 图框：A 档只出空图框（虚线描边），不置入图片，链接数应为 0。
+                    # 图框：有 src 且文件存在则真实置图（B 档）；否则保留占位并写明原因。
                     fr = b["frame"]
+                    abs_src, reason = resolve_src(fr.get("src", ""), ROOT)
                     rects.append({"kind": "figure-frame", "box": yxbox(fr["box"]),
                                   "color": "AAL/%s" % theme.COLOR["hair"]["name"],
-                                  "stroke": 0.3, "stroke_dashed": True,
-                                  "src": fr.get("src", ""), "caption": fr.get("caption", ""),
+                                  "stroke": 0.3, "stroke_dashed": abs_src is None,
+                                  "src": abs_src or fr.get("src", ""),
+                                  "src_rel": fr.get("src", ""),
+                                  "place": abs_src is not None,
+                                  "place_reason": reason,
+                                  "fit": fr.get("fit", "cover"),
+                                  "caption": fr.get("caption", ""),
                                   "vband": fr.get("vband", "main")})
                     for it in b["items"]:
                         items.append({"role": it["role"],

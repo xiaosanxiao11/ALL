@@ -15,6 +15,7 @@
 不写坐标：坐标由 col/span/row/rows 在 12×4 网格上反算。
 """
 import json
+import os
 
 from . import layout, theme
 
@@ -86,6 +87,16 @@ def _check_block(sid, i, b):
                             % (sid, i, vband))
         if not isinstance(b.get("caption", ""), str):
             raise SpecError("%s.blocks[%d]: figure.caption 必须字符串" % (sid, i))
+        src = b.get("src", "")
+        if not isinstance(src, str):
+            raise SpecError("%s.blocks[%d]: figure.src 必须字符串" % (sid, i))
+        if src and os.path.isabs(src):
+            raise SpecError("%s.blocks[%d]: figure.src 须为工作区相对路径：%s"
+                            % (sid, i, src))
+        fit = b.get("fit", "cover")
+        if fit not in ("cover", "contain", "fill"):
+            raise SpecError("%s.blocks[%d]: figure.fit 非法 %r（cover/contain/fill）"
+                            % (sid, i, fit))
         return
     for k in ("col", "row"):
         if k not in b:

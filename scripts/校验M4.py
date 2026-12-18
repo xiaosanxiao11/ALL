@@ -25,6 +25,8 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 from aal import outline  # noqa: E402
 
 TOL = 0.2
+# 置图有效分辨率下限：低于此值在 420 mm 页面上会明显发虚（推断值，可按项目调整）。
+MIN_PPI = 150
 
 
 def norm(s):
@@ -47,6 +49,12 @@ def _parse_outline_titles(path):
         return {"chapter_no": None, "chapter_name": None}
     ch = chapters[0]
     return {"chapter_no": "%02d" % int(ch["no"]), "chapter_name": ch["name"]}
+
+
+def expected_link_count(pages):
+    """期望链接数＝声明了可置入图片（src 非空）的图框数。"""
+    return sum(1 for p in pages for r in p.get("rects", [])
+               if r.get("kind") == "figure-frame" and r.get("src"))
 
 
 def main():
@@ -104,13 +112,13 @@ def main():
     rows.append(("溢出", str(ov), "通过" if ov == 0 else "ERR"))
     if ov:
         errs.append("溢出 %d 处" % ov)
-    # 图框为 A 档占位（只画框、不置图），链接数必须为 0；
-    # 若将来置入真实图片，此处须按图框数量改判据。
+    # 链接数判据由数据决定：每个声明了 src 的图框应有 1 个链接，未声明的应为 0。
     links = back.get("linkCount", None)
-    rows.append(("链接", "linkCount=%s（图框为占位，不置图）" % links,
-                 "通过" if links in (0, None) else "ERR"))
-    if links not in (0, None):
-        errs.append("存在链接 %s（图框为占位，应为 0）" % links)
+    want_links = expected_link_count(want_pages)
+    rows.append(("链接", "linkCount=%s（期望 %d）" % (links, want_links),
+                 "通过" if links == want_links else "ERR"))
+    if links != want_links:
+        errs.append("链接数不符：%s ≠ %d" % (links, want_links))
 
     # 图框：页规格里声明的图框必须在回读中存在，且几何一致
     want_figs = []
@@ -141,6 +149,36 @@ def main():
                         "" if not fig_bad else "；不符 %d" % len(fig_bad)),
                      "通过" if not fig_bad else "ERR"))
         errs.extend(fig_bad)
+
+        # 置图核对：声明了 src 的图框回读必须有 1 张图且有效 PPI 不低于下限；
+        # 未声明 src 的图框不得凭空出现图片。
+        img_bad, img_checked = [], 0
+        for pid, _ri, wr in want_figs:
+            cands = got_fig.get(pid, [])
+            hit = None
+            for c in cands:
+                b = c["bounds"]
+                if all(abs(b[i] - wr["box"][i]) <= TOL for i in range(4)):
+                    hit = c
+                    break
+            if hit is None:
+                continue
+            img_checked += 1
+            n = hit.get("images", 0)
+            if wr.get("src"):
+                if n != 1:
+                    img_bad.append("%s 图框应置 1 张图，回读 %s" % (pid, n))
+                    continue
+                ppi = hit.get("ppi") or [0, 0]
+                low = min([v for v in ppi if v] or [0])
+                if low and low < MIN_PPI:
+                    img_bad.append("%s 置图有效 PPI %.0f 低于 %d" % (pid, low, MIN_PPI))
+            elif n:
+                img_bad.append("%s 未声明 src 却置入 %s 张图" % (pid, n))
+        rows.append(("置图", "核对 %d 个图框%s"
+                     % (img_checked, "" if not img_bad else "；不符 %d" % len(img_bad)),
+                     "通过" if not img_bad else "ERR"))
+        errs.extend(img_bad)
 
         # 文字压图：图框区域内的正文／标题／图注一律算错位。
         # 回读 bounds 是 InDesign 的 geometricBounds，顺序为 [y0, x0, y1, x1]。

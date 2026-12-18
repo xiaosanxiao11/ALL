@@ -147,6 +147,7 @@ def _figure_block(sheet, bi, b, col, span, warns):
     frame = {"role": "figure_frame",
              "box": [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)],
              "src": b.get("src", ""), "alt": b.get("alt", ""),
+             "fit": b.get("fit", "cover"),
              "vband": vband, "caption": caption}
     return {"role": "figure", "box": [round(v, 2) for v in (x0, y0, x1, y1)],
             "pad": {"x": 0.0, "y": 0.0}, "grid": [col, span, 0, 0],

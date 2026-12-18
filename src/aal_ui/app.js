@@ -397,6 +397,22 @@ async function resetSpec() {
   }
 }
 
+async function showSpecDiff() {
+  try {
+    const r = await post('/api/spec/diff', {});
+    if (!r.ok) throw new Error(r.error || '差异对比失败');
+    if (r.same) {
+      drawer('页规格差异', '无差异：当前页规格副本与项目原规格一致。');
+      status('当前页规格副本与原规格一致', 'ok');
+    } else {
+      drawer('页规格差异（+' + r.added + '／−' + r.removed + '）', r.diff || '');
+      status('差异已生成：+' + r.added + '／−' + r.removed, 'ok');
+    }
+  } catch (e) {
+    status('差异对比失败：' + e.message, 'err');
+  }
+}
+
 function scrollToPage(pid, block) {
   const f = $('#previewFrame');
   if (!f || $('#previewScroll').hidden) return;
@@ -744,6 +760,7 @@ $('#btnPageUp').onclick = () => doPagePlan('move', 'up');
 $('#btnPageDown').onclick = () => doPagePlan('move', 'down');
 $('#btnBlockText').onclick = editBlockText;
 $('#btnResetSpec').onclick = resetSpec;
+$('#btnSpecDiff').onclick = showSpecDiff;
 
 /* 窗口标题栏与最小化/最大化/关闭一律用 Windows 原生控件，
    页面不再自绘，也不处理拖动。 */

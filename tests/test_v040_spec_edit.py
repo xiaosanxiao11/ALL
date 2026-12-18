@@ -165,3 +165,27 @@ def test_reset_spec_restores_project_original(workdir):
         assert "/api/spec/reset" in srv.ROUTES
     finally:
         srv.STATE = old_state
+
+
+def test_spec_diff_reports_changes_and_reset_clears(workdir):
+    srv = _load_server("aal_ui_server_spec_diff")
+    old_state = srv.STATE
+    srv.STATE = replace(old_state, workdir=str(workdir))
+    try:
+        same = srv.act_spec_diff({})
+        assert same["same"] is True
+        assert same["added"] == 0 and same["removed"] == 0
+
+        srv.act_edit_block({"page": "B-01", "block": 0, "span": 5})
+        diff = srv.act_spec_diff({})
+        assert diff["same"] is False
+        assert diff["added"] > 0 and diff["removed"] > 0
+        assert "span" in diff["diff"]
+        assert "/api/spec/diff" in srv.ROUTES
+
+        srv.act_reset_spec({})
+        same_again = srv.act_spec_diff({})
+        assert same_again["same"] is True
+        assert same_again["diff"] == ""
+    finally:
+        srv.STATE = old_state

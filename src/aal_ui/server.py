@@ -21,6 +21,7 @@ r"""AAL 工作台后端：为独立窗口提供「生成 → 修改 → 并入�
     只绑 127.0.0.1；所有路径经 `_safe()` 限制在工作区内；不提供任意路径读写。
 """
 import copy
+import difflib
 import json
 import os
 import re
@@ -444,6 +445,27 @@ def act_reset_spec(body):
     return {"ok": True, "spec": _rel(out_path), "restored_from": _rel(base_ctx.spec)}
 
 
+def act_spec_diff(body):
+    """当前页规格副本与项目原始规格的文本差异（供审校／恢复前确认）。"""
+    if body is not None and not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    base_ctx = ProjectContext.load(STATE.manifest, workspace_root=ROOT)
+    original = _read_json(base_ctx.spec, {})
+    current = _read_json(STATE.spec, {})
+    if original == current:
+        return {"ok": True, "same": True, "added": 0, "removed": 0, "diff": ""}
+    a = json.dumps(original, ensure_ascii=False, indent=2, sort_keys=True).splitlines()
+    b = json.dumps(current, ensure_ascii=False, indent=2, sort_keys=True).splitlines()
+    lines = list(difflib.unified_diff(
+        a, b, fromfile=_rel(base_ctx.spec), tofile=_rel(STATE.spec), lineterm=""))
+    added = sum(1 for line in lines if line.startswith("+") and not line.startswith("+++"))
+    removed = sum(1 for line in lines if line.startswith("-") and not line.startswith("---"))
+    if len(lines) > 400:
+        lines = lines[:400] + ["…（差异过长，已截断）"]
+    return {"ok": True, "same": False, "added": added, "removed": removed,
+            "diff": "\n".join(lines)}
+
+
 def act_set_context(body):
     """切换当前项目上下文：body.manifest 为工作区内的上下文清单路径。"""
     global STATE
@@ -466,6 +488,7 @@ ROUTES = {
     "/api/spec/page": act_page_edit,
     "/api/spec/text": act_edit_block_text,
     "/api/spec/reset": act_reset_spec,
+    "/api/spec/diff": act_spec_diff,
 }
 
 

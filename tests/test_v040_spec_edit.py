@@ -82,3 +82,63 @@ def test_edit_block_rejects_figure_row_and_bad_arguments(workdir):
             srv.act_edit_block({"page": "B-01", "block": 0})
     finally:
         srv.STATE = old_state
+
+
+def test_edit_block_text_items_caption_and_block_text(workdir):
+    srv = _load_server("aal_ui_server_text_edit")
+    old_state = srv.STATE
+    source = Path(old_state.spec)
+    source_bytes = source.read_bytes()
+    srv.STATE = replace(old_state, workdir=str(workdir))
+    try:
+        res = srv.act_edit_block_text(
+            {"page": "B-01", "block": 0, "item": 1, "text": "改过的节标题"})
+        assert res["ok"] is True
+        copy_path = Path(srv.STATE.spec)
+        data = json.loads(copy_path.read_text(encoding="utf-8"))
+        assert data["sheets"][0]["blocks"][0]["items"][1]["text"] == "改过的节标题"
+        assert source.read_bytes() == source_bytes
+        assert isinstance(res["warnings"], list)
+        assert "/api/spec/text" in srv.ROUTES
+
+        res = srv.act_edit_block_text({"page": "B-01", "block": 3, "text": "新的图注"})
+        assert res["ok"] is True
+        data = json.loads(copy_path.read_text(encoding="utf-8"))
+        assert data["sheets"][0]["blocks"][3]["caption"] == "新的图注"
+
+        ch1 = Path(ROOT) / "inputs" / "页规格" / "spec-ch1.json"
+        ch1_bytes = ch1.read_bytes()
+        ch1_data = json.loads(ch1.read_text(encoding="utf-8"))
+        sheet = next(sh for sh in ch1_data["sheets"]
+                     if any(b.get("role") == "conclusion" for b in sh["blocks"]))
+        bi = next(i for i, b in enumerate(sheet["blocks"]) if b.get("role") == "conclusion")
+        srv.STATE = replace(old_state, spec=str(ch1), workdir=str(workdir / "ch1"))
+        res = srv.act_edit_block_text(
+            {"page": sheet["id"], "block": bi, "text": "改过的结论"})
+        assert res["ok"] is True
+        edited = json.loads(Path(srv.STATE.spec).read_text(encoding="utf-8"))
+        assert edited["sheets"][0]["blocks"][bi]["text"] == "改过的结论"
+        assert ch1.read_bytes() == ch1_bytes
+    finally:
+        srv.STATE = old_state
+
+
+def test_edit_block_text_rejects_bad_arguments(workdir):
+    srv = _load_server("aal_ui_server_text_edit_bad")
+    old_state = srv.STATE
+    srv.STATE = replace(old_state, workdir=str(workdir))
+    try:
+        with pytest.raises(ValueError):
+            srv.act_edit_block_text({"page": "B-01", "block": 0, "text": "缺 item"})
+        with pytest.raises(ValueError):
+            srv.act_edit_block_text({"page": "B-01", "block": 0, "item": 99, "text": "越界"})
+        with pytest.raises(ValueError):
+            srv.act_edit_block_text({"page": "B-01", "block": 0, "item": 1, "text": 123})
+        with pytest.raises(ValueError):
+            srv.act_edit_block_text({"page": "没有这页", "block": 0, "item": 1, "text": "无页"})
+        with pytest.raises(ValueError):
+            srv.act_edit_block_text(
+                {"page": "B-01", "block": 3, "item": 0, "text": "图框没有 items"})
+        assert not (workdir / "spec-编辑后.json").exists()
+    finally:
+        srv.STATE = old_state

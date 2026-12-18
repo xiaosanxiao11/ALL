@@ -23,6 +23,7 @@ const S = {
   lastReport: '',
   context: null,
   selPage: '',
+  selBlock: -1,
 };
 
 /* ---------------------------- 状态与提示 ---------------------------- */
@@ -213,16 +214,22 @@ function renderTree() {
   const box = $('#treePages');
   if (!sheets.length) {
     S.selPage = '';
+    S.selBlock = -1;
     box.innerHTML = '<div class="ant-empty-simple">尚未加载</div>';
     return;
   }
   if (!sheets.some((sh) => sh.id === S.selPage)) S.selPage = sheets[0].id;
+  const curSheet = sheets.find((sh) => sh.id === S.selPage);
+  if (!curSheet || !(S.selBlock >= 0 && S.selBlock < (curSheet.blocks || []).length)) {
+    S.selBlock = -1;
+  }
   box.innerHTML = sheets.map((sh, i) => {
     const blocks = (sh.blocks || []).map((b, bi) => {
       const grid = b.role === 'figure'
         ? `c${b.col}+${b.span}`
         : `c${b.col}+${b.span} r${b.row}+${b.rows || 1}`;
-      return `<div class="tree-blk" data-page="${esc(sh.id)}" data-block="${bi}" title="单击定位，双击编辑网格">
+      const sel = S.selPage === sh.id && S.selBlock === bi;
+      return `<div class="tree-blk${sel ? ' sel' : ''}" data-page="${esc(sh.id)}" data-block="${bi}" title="单击选中，双击编辑网格">
         <span class="blk-role">${esc(b.role)}</span>
         <span class="blk-meta">${esc(grid)}</span>
       </div>`;
@@ -241,6 +248,7 @@ function renderTree() {
     h.onclick = () => {
       const pg = h.parentElement;
       S.selPage = pg.dataset.page;
+      S.selBlock = -1;
       pg.classList.toggle('open');
       box.querySelectorAll('.tree-head').forEach((x) => x.classList.remove('sel'));
       h.classList.add('sel');
@@ -251,6 +259,7 @@ function renderTree() {
     b.onclick = (e) => {
       e.stopPropagation();
       S.selPage = b.dataset.page;
+      S.selBlock = Number(b.dataset.block);
       box.querySelectorAll('.tree-blk').forEach((x) => x.classList.remove('sel'));
       b.classList.add('sel');
       scrollToPage(b.dataset.page, b.dataset.block);
@@ -317,6 +326,54 @@ async function doPagePlan(action) {
     if ((r.warnings || []).length) drawer('页计划告警', r.warnings.join('\n'));
   } catch (e) {
     status('页计划操作失败：' + e.message, 'err');
+  }
+}
+
+async function editBlockText() {
+  const sh = ((S.spec && S.spec.sheets) || []).find((x) => x.id === S.selPage);
+  const b = sh && S.selBlock >= 0 ? (sh.blocks || [])[S.selBlock] : null;
+  if (!b) {
+    status('先在左侧页面结构单击选中一个块', 'err');
+    return;
+  }
+  const payload = { page: S.selPage, block: S.selBlock };
+  if (Array.isArray(b.items) && b.items.length) {
+    const labels = b.items.map((it, i) =>
+      `${i}：${it.role || ''}　${String(it.text || '').replace(/\s+/g, ' ').slice(0, 28)}`).join('\n');
+    const raw = window.prompt('选择要改的文字项（输入序号）：\n' + labels, '0');
+    if (raw === null) return;
+    const idx = Number(raw);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= b.items.length) {
+      status('文字项序号无效', 'err');
+      return;
+    }
+    const text = window.prompt('输入新的文字：', b.items[idx].text || '');
+    if (text === null) return;
+    payload.item = idx;
+    payload.text = text;
+  } else if (b.caption != null) {
+    const text = window.prompt('输入新的图注：', b.caption);
+    if (text === null) return;
+    payload.text = text;
+  } else if (b.text != null) {
+    const text = window.prompt('输入新的文字：', b.text);
+    if (text === null) return;
+    payload.text = text;
+  } else {
+    status('该块没有可编辑的文字字段', 'err');
+    return;
+  }
+  try {
+    const r = await post('/api/spec/text', payload);
+    if (!r.ok) throw new Error(r.error || '文字编辑失败');
+    await loadSpec();
+    S.lastReport = '';
+    await doPreview();
+    const n = (r.warnings || []).length;
+    status(n ? ('已写入副本；预览告警 ' + n + ' 条') : '已写入副本；预览已刷新', n ? 'busy' : 'ok');
+    if (n) drawer('文字编辑告警', r.warnings.join('\n'));
+  } catch (e) {
+    status('文字编辑失败：' + e.message, 'err');
   }
 }
 
@@ -663,6 +720,7 @@ $('#btnNewSpec').onclick = () => drawer('新建页型',
   '页规格模板位于 inputs\\页规格\\。\n复制 spec-ch2-B.json 后修改 sheets 即可。');
 $('#btnDupPage').onclick = () => doPagePlan('duplicate');
 $('#btnDelPage').onclick = () => doPagePlan('remove');
+$('#btnBlockText').onclick = editBlockText;
 
 /* 窗口标题栏与最小化/最大化/关闭一律用 Windows 原生控件，
    页面不再自绘，也不处理拖动。 */

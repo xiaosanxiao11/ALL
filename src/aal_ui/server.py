@@ -352,6 +352,67 @@ def act_page_edit(body):
             "spec": _rel(out_path), "warnings": warns}
 
 
+def act_edit_block_text(body):
+    """块文字编辑：items[].text、图框 caption 或块级 text；写副本并校验。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    page_id = str(body.get("page") or "").strip()
+    if not page_id:
+        raise ValueError("缺 page")
+    try:
+        block_i = int(body.get("block"))
+    except (TypeError, ValueError):
+        raise ValueError("block 必须是整数下标") from None
+    text = body.get("text")
+    if not isinstance(text, str):
+        raise ValueError("text 必须是字符串")
+    spec = _read_json(STATE.spec, {})
+    if not spec:
+        raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
+    new_spec = copy.deepcopy(spec)
+    sheet = next((sh for sh in new_spec.get("sheets", []) if sh.get("id") == page_id), None)
+    if sheet is None:
+        raise ValueError("无此页：%s" % page_id)
+    blocks = sheet.get("blocks", [])
+    if not 0 <= block_i < len(blocks):
+        raise ValueError("页 %s 无块 %s" % (page_id, block_i))
+    blk = blocks[block_i]
+    items = blk.get("items")
+    if isinstance(items, list) and items:
+        if "item" not in body:
+            raise ValueError("该块含 items，需提供 item 下标")
+        try:
+            item_i = int(body.get("item"))
+        except (TypeError, ValueError):
+            raise ValueError("item 必须是整数下标") from None
+        if not 0 <= item_i < len(items):
+            raise ValueError("页 %s 块 %s 无 item %s" % (page_id, block_i, item_i))
+        item = items[item_i]
+        if not isinstance(item, dict) or "text" not in item:
+            raise ValueError("该 item 没有 text 字段")
+        item["text"] = text
+    else:
+        if "item" in body and body.get("item") not in (None, ""):
+            raise ValueError("该块没有 items，不能指定 item")
+        if "caption" in blk:
+            blk["caption"] = text
+        elif "text" in blk:
+            blk["text"] = text
+        else:
+            raise ValueError("该块没有可编辑的文字字段")
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(new_spec)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, new_spec)
+    STATE = replace(STATE, spec=out_path)
+    resolved = pagespec.resolve(new_spec)
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "spec": _rel(out_path), "page": page_id, "block": block_i,
+            "warnings": warns}
+
+
 def act_set_context(body):
     """切换当前项目上下文：body.manifest 为工作区内的上下文清单路径。"""
     global STATE
@@ -372,6 +433,7 @@ ROUTES = {
     "/api/projects/create": act_create_project,
     "/api/spec/block": act_edit_block,
     "/api/spec/page": act_page_edit,
+    "/api/spec/text": act_edit_block_text,
 }
 
 

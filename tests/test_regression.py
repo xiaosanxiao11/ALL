@@ -28,6 +28,11 @@ M4_DIR = os.path.join(ROOT, "outputs", "M4验收")
 M6_DIR = os.path.join(ROOT, "outputs", "M6通用性")
 
 
+def _require_artifact(path):
+    if not os.path.isfile(path):
+        pytest.fail("缺验收产物：%s（先重跑对应链路，不能静默跳过）" % path)
+
+
 @pytest.fixture(scope="module", autouse=True)
 def load_theme():
     theme.load_tokens()
@@ -145,9 +150,8 @@ def test_corner_three_items():
 
 
 # ------------------------------------------------------------------ M4 产物 ----
-@pytest.mark.skipif(not os.path.exists(os.path.join(M4_DIR, "回读.json")),
-                    reason="M4 产物不在")
 def test_m4_readback_zero_overflow():
+    _require_artifact(os.path.join(M4_DIR, "回读.json"))
     back = json.load(open(os.path.join(M4_DIR, "回读.json"), encoding="utf-8"))
     assert back["pageCount"] == 10
     assert back["linkCount"] == 0
@@ -155,9 +159,8 @@ def test_m4_readback_zero_overflow():
     assert ov == 0
 
 
-@pytest.mark.skipif(not os.path.exists(os.path.join(M4_DIR, "回读.json")),
-                    reason="M4 产物不在")
 def test_m4_styles_named():
+    _require_artifact(os.path.join(M4_DIR, "回读.json"))
     back = json.load(open(os.path.join(M4_DIR, "回读.json"), encoding="utf-8"))
     builtin = {"[无段落样式]", "[基本段落]"}
     bad = [s["name"] for s in back["styles"]
@@ -165,10 +168,10 @@ def test_m4_styles_named():
     assert not bad, bad
 
 
-@pytest.mark.skipif(not os.path.exists(os.path.join(M4_DIR, "回读.json")),
-                    reason="M4 产物不在")
 def test_m4_data_matches_readback():
     """出件数据项数与回读文本项数一致。"""
+    _require_artifact(os.path.join(M4_DIR, "回读.json"))
+    _require_artifact(os.path.join(M4_DIR, "出件数据.json"))
     data = json.load(open(os.path.join(M4_DIR, "出件数据.json"), encoding="utf-8"))
     back = json.load(open(os.path.join(M4_DIR, "回读.json"), encoding="utf-8"))
     want = sum(len(p["items"]) for p in data["pages"])
@@ -244,10 +247,9 @@ def test_ch2_doc_build():
     assert nums == ["3", "4", "5"]
 
 
-@pytest.mark.skipif(not os.path.exists(os.path.join(M6_DIR, "出件", "回读.json")),
-                    reason="M6 产物不在")
 def test_m6_readback_figures():
     """回读：5 页、溢出 0、链接 0、3 个图框。"""
+    _require_artifact(os.path.join(M6_DIR, "出件", "回读.json"))
     back = json.load(open(os.path.join(M6_DIR, "出件", "回读.json"), encoding="utf-8"))
     assert back["pageCount"] == 5
     assert back["linkCount"] == 0
@@ -276,21 +278,41 @@ def test_annotate_no_format_crash():
     """面板 CSS/JS 含大量 % 号，注入必须走字符串替换而非 % 格式化。"""
     out = annotate.inject("<html><head></head><body></body></html>")
     assert "%(" not in out
-    assert "100%" in annotate.PANEL_CSS or "%" in annotate.PANEL_CSS
+    assert "width: 100%" in out
+    assert "border-radius: 50%" in out
 
 
 def test_annotate_actions_match_writeback():
-    """面板产出的 action 必须落在批注写回脚本的白名单内。"""
-    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    """面板白名单的每个 action 都必须被批注写回脚本实际执行并改动规格。"""
+    import copy
     import importlib.util
-    p = os.path.join(ROOT, "scripts", "批注服务.py")
-    spec = importlib.util.spec_from_file_location("aal_notesrv", p)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    # 写回脚本支持的动作
-    wb = open(os.path.join(ROOT, "scripts", "批注写回.py"), encoding="utf-8").read()
-    for act in mod.VALID_ACTIONS:
-        assert 'act == "%s"' % act in wb or act in ("approve", "note"), act
+
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    def load(path, name):
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    notesrv = load(os.path.join(ROOT, "scripts", "批注服务.py"), "aal_notesrv_actions")
+    wb = load(os.path.join(ROOT, "scripts", "批注写回.py"), "aal_writeback_actions")
+    base = pagespec.load(SPEC_M1)
+    body = base["sheets"][0]["blocks"][1]["items"][1]["text"]
+    cases = {
+        "approve": {"page": "A-01", "action": "approve"},
+        "note": {"page": "A-01", "action": "note", "value": "核验"},
+        "set_text": {"page": "A-01", "block": 1, "item": 1,
+                     "action": "set_text", "value": "核验"},
+        "replace": {"page": "A-01", "block": 1, "item": 1,
+                    "action": "replace", "old": body[:4], "new": "核验"},
+        "move": {"page": "A-01", "block": 1, "action": "move", "col": 1},
+    }
+    assert set(notesrv.VALID_ACTIONS) == set(cases)
+    for act in notesrv.VALID_ACTIONS:
+        spec = copy.deepcopy(base)
+        log = wb.apply(spec, [cases[act]])
+        assert log, act
+        assert spec != base, "%s 未改动页规格" % act
 
 
 def test_annotate_validate_rules():

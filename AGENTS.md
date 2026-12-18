@@ -9,10 +9,11 @@
 | 要什么 | 读 |
 | :-- | :-- |
 | 项目总览（用户入口） | `README.md` |
-| 新会话开工第一步 | `docs\交接文档-2026-12-17.md` |
+| 新会话开工第一步 | `docs\当前版本.md` → `docs\工作台账.md` §一 |
+| 当前版本、怎么用、如何验收 | `docs\当前版本.md` |
 | 现在做到哪、待定事项、待修项 | `docs\工作台账.md` |
-| 接手、范围、路线、结论 | `docs\交接文档.md` |
-| M0～M6 目标与验收方向 | `docs\目标清单.md` |
+| 重整方案与版本路线 | `docs\重整方案-2026-12-17.md` |
+| 历史阶段文档（M1～M6、旧交接） | `docs\archive\` |
 | 外部产品、开源项目、工程案例 | `docs\方案与工程实例.md` |
 | 技术路线、页规格、预览与干预 | `docs\技术路线与可行性.md` |
 | Harness 讲义要点 | `docs\讲义要点.md` |
@@ -23,10 +24,12 @@
 
 | 路径 | 放什么 |
 | :-- | :-- |
-| `docs\` | 交接、目标、台账、路线、经验；项目自身文档 |
+| `docs\` | 现行版本、台账、重整方案、路线、经验；项目自身文档 |
+| `docs\archive\` | 历史阶段文档，只作追溯 |
+| `project.json` | 默认项目上下文清单（`AAL_PROJECT` 可换） |
 | `references\` | 外部资料；`外部讲义\` 为只读快照 |
-| `scripts\` | 可复现的辅助脚本，如 `更新讲义.py` |
-| `src\aal\` | 编排核心（theme／pagespec／layout／preview／docdoc／annotate） |
+| `scripts\` | 可复现的辅助脚本，如 `更新讲义.py`；旧 M2 链在 `scripts\archive\m2\` |
+| `src\aal\` | 编排核心（theme／pagespec／layout／preview／docdoc／annotate／project） |
 | `src\aal_ui\` | 图形工作台（index.html／app.css／app.js／server.py／启动工作台.py） |
 | `tests\` | 后续测试与校验脚本 |
 | `inputs\` | 项目输入，按项目代号分目录，只进不改 |
@@ -75,7 +78,7 @@ Start-Process -FilePath $py -ArgumentList @("-X","utf8","src\aal_ui\启动工作
 | 项 | 约定 |
 | :-- | :-- |
 | 压缩 | 维持 save-token 现状；不主动开启自动摘要联动，不手动 `/compact`，不新增压缩或记忆插件。 |
-| 读文件 | 新会话仍先读交接件与台账；同一会话内同一文档、代码只整读一次，重读先检索定位再用 `offset`／`limit`；`read` 输出不经 save-token 压缩。 |
+| 读文件 | 新会话仍先读当前版本与台账；同一会话内同一文档、代码只整读一次，重读先检索定位再用 `offset`／`limit`；`read` 输出不经 save-token 压缩。 |
 | 图与日志 | 同一截图不重复读，只为必须目检的版本出图；工具返回只取汇总、统计与失败项，大 JSON、pytest、InDesign 日志不整段回显，需明细时按字段或行号取。目检、回读、校验的规格不降。 |
 | 会话边界 | 在可独立验收的交付边界换会话，不按固定步数切。每个 v0.2.0 子项开工先立一屏锚点：目标一句话、验收标准、硬约束（含禁止项）、已定决策、关键文件路径、未决问题；收尾写回 `docs\工作台账.md` 与 `CHANGELOG.md`。 |
 | 推理档位 | 仅台账、`CHANGELOG.md`、格式类机械收尾可降 effort；缺陷修复、判据校验、出件回读保持高。 |

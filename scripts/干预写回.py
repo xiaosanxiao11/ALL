@@ -31,6 +31,9 @@ import os
 import re
 import sys
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+
 
 class InterventionError(Exception):
     pass
@@ -49,8 +52,92 @@ def sha256_file(p):
     return h.hexdigest()
 
 
+# --------------------------------------------------------------- 结构化引用 ----
+LAYERS = ("目录", "页计划", "块")
+ACTIONS = {
+    "目录": ("rename_chapter", "rename_section", "move_section"),
+    "页计划": ("reorder", "duplicate", "remove"),
+    "块": ("set_text", "replace", "move"),
+}
+
+
+def validate_notes(notes):
+    """校验清单形状：必须是数组，每条要有已知 layer 与 action。
+
+    旧清单（编号式引用）与新清单（id 式引用）都通过这一步；
+    具体引用是否有效在 resolve_* 里判。
+    """
+    if not isinstance(notes, list):
+        raise InterventionError("干预清单必须是数组")
+    for i, n in enumerate(notes):
+        if not isinstance(n, dict):
+            raise InterventionError("第 %d 条不是对象" % (i + 1))
+        layer = n.get("layer")
+        if layer not in LAYERS:
+            raise InterventionError("第 %d 条 layer 非法 %r（应为 %s）"
+                                    % (i + 1, layer, "／".join(LAYERS)))
+        act = n.get("action")
+        if not act:
+            raise InterventionError("第 %d 条缺 action" % (i + 1))
+        if act not in ACTIONS[layer]:
+            raise InterventionError("第 %d 条 %s 层不支持动作 %r（可用 %s）"
+                                    % (i + 1, layer, act, "／".join(ACTIONS[layer])))
+    return notes
+
+
+def _section_index(outline):
+    by_id, by_no = {}, {}
+    for ch in outline.get("chapters", []):
+        for sec in ch.get("sections", []):
+            if sec.get("id"):
+                by_id[sec["id"]] = str(sec.get("no"))
+            by_no[str(sec.get("no"))] = str(sec.get("no"))
+    return by_id, by_no
+
+
+def resolve_section(outline, item, id_key="section_id", no_key="from"):
+    """把节引用解析成编号：优先 id，允许只给编号；两者冲突即报错。"""
+    by_id, by_no = _section_index(outline)
+    sid = str(item.get(id_key) or "").strip()
+    no = str(item.get(no_key) or "").strip()
+    if sid and no:
+        target = by_id.get(sid)
+        if target is None:
+            raise InterventionError("大纲无此节 id：%s" % sid)
+        if target != no:
+            raise InterventionError("节引用冲突：%s=%s 指向 %s，而 %s=%s"
+                                    % (id_key, sid, target, no_key, no))
+        return target
+    if sid:
+        target = by_id.get(sid)
+        if target is None:
+            raise InterventionError("大纲无此节 id：%s" % sid)
+        return target
+    if no:
+        if no not in by_no:
+            raise InterventionError("大纲无此节编号：%s" % no)
+        return no
+    raise InterventionError("缺节引用：需 %s 或 %s" % (id_key, no_key))
+
+
+def resolve_page(spec, item, id_key="page_id", no_key="page"):
+    """把页引用解析成页 id；两者冲突即报错。返回 (下标, 页 id)。"""
+    pid = str(item.get(id_key) or "").strip()
+    plain = str(item.get(no_key) or "").strip()
+    if pid and plain and pid != plain:
+        raise InterventionError("页引用冲突：%s=%s 与 %s=%s 不同"
+                                % (id_key, pid, no_key, plain))
+    target = pid or plain
+    if not target:
+        raise InterventionError("缺页引用：需 %s 或 %s" % (id_key, no_key))
+    for i, sh in enumerate(spec.get("sheets", [])):
+        if sh.get("id") == target:
+            return i, target
+    raise InterventionError("找不到页 %s" % target)
+
+
 # ----------------------------------------------------------------- 目录层 ----
-def apply_outline(text, item):
+def apply_outline(text, item, outline=None):
     lines = text.split("\n")
     act = item["action"]
     zone = None
@@ -82,21 +169,38 @@ def apply_outline(text, item):
             raise InterventionError("目录层：找不到第 %d 章" % item["chapter"])
         lines[i] = "%d\u3000%s" % (item["chapter"], item["to"])
     elif act == "rename_section":
-        i = find_line("sec", r"^%s[\u3000\s]+\S" % re.escape(item["from"]))
+        no = (resolve_section(outline, item) if outline is not None
+              else str(item.get("from") or ""))
+        if not no:
+            raise InterventionError("目录层：rename_section 缺 from 或 section_id")
+        i = find_line("sec", r"^%s[\u3000\s]+\S" % re.escape(no))
         if i is None:
-            raise InterventionError("目录层：找不到节 %s" % item["from"])
-        lines[i] = "%s\u3000%s" % (item["from"], item["to"])
+            raise InterventionError("目录层：找不到节 %s" % no)
+        lines[i] = "%s\u3000%s" % (no, item["to"])
         # 对照表「现节名」同步
         for j in zones.get("cmp", []):
             cells = lines[j].split("|")
-            if len(cells) >= 4 and cells[1].strip() == item["from"]:
+            if len(cells) >= 4 and cells[1].strip() == no:
                 cells[2] = " %s " % item["to"]
                 lines[j] = "|".join(cells)
     elif act == "move_section":
-        i = find_line("sec", r"^%s[\u3000\s]+\S" % re.escape(item["from"]))
+        no = (resolve_section(outline, item) if outline is not None
+              else str(item.get("from") or ""))
+        if not no:
+            raise InterventionError("目录层：move_section 缺 from 或 section_id")
+        i = find_line("sec", r"^%s[\u3000\s]+\S" % re.escape(no))
         if i is None:
-            raise InterventionError("目录层：找不到节 %s" % item["from"])
+            raise InterventionError("目录层：找不到节 %s" % no)
         target = item.get("before") or item.get("after")
+        # 记录方向：按 id 引用时 before/after 字段为空，不能靠它判断插在目标前还是后。
+        before_flag = bool(item.get("before") or item.get("before_section_id"))
+        if not target and outline is not None:
+            if item.get("before_section_id"):
+                target = resolve_section(outline, item, id_key="before_section_id",
+                                         no_key="before")
+            elif item.get("after_section_id"):
+                target = resolve_section(outline, item, id_key="after_section_id",
+                                         no_key="after")
         if not target:
             raise InterventionError("目录层：move_section 需 before 或 after")
         j = find_line("sec", r"^%s[\u3000\s]+\S" % re.escape(target))
@@ -107,7 +211,7 @@ def apply_outline(text, item):
         line = lines.pop(i)
         if i < j:
             j -= 1
-        lines.insert(j if item.get("before") else j + 1, line)
+        lines.insert(j if before_flag else j + 1, line)
     else:
         raise InterventionError("目录层：未知动作 %r" % act)
     return "\n".join(lines)
@@ -115,27 +219,40 @@ def apply_outline(text, item):
 
 # ----------------------------------------------------------------- 页计划层 ----
 def sheet_index(spec, page_id):
+    """按页 id 取下标；page_id 也可传带 page_id/page 字段的对象。"""
+    if isinstance(page_id, dict):
+        idx, _ = resolve_page(spec, page_id)
+        return idx
     for i, sh in enumerate(spec["sheets"]):
         if sh["id"] == page_id:
             return i
     raise InterventionError("页计划：找不到页 %s" % page_id)
 
 
+def _page_ref(item, *names):
+    """从 item 里按顺序取第一个存在的页引用字段，返回 {字段名: 值} 供 resolve_page。"""
+    for nm in names:
+        if item.get(nm):
+            return {("page_id" if nm.endswith("_id") and nm != "page"
+                     else "page"): str(item[nm])}
+    return {}
+
+
 def apply_pageplan(spec, item):
     act = item["action"]
     if act == "reorder":
-        i = sheet_index(spec, item["page"])
+        i = sheet_index(spec, _page_ref(item, "page_id", "page"))
         sh = spec["sheets"].pop(i)
-        if "before" in item:
-            j = sheet_index(spec, item["before"])
+        if item.get("before") or item.get("before_page_id"):
+            j = sheet_index(spec, _page_ref(item, "before_page_id", "before"))
             spec["sheets"].insert(j, sh)
-        elif "after" in item:
-            j = sheet_index(spec, item["after"]) + 1
+        elif item.get("after") or item.get("after_page_id"):
+            j = sheet_index(spec, _page_ref(item, "after_page_id", "after")) + 1
             spec["sheets"].insert(j, sh)
         else:
             raise InterventionError("页计划：reorder 需 before/after")
     elif act == "duplicate":
-        i = sheet_index(spec, item["page"])
+        i = sheet_index(spec, _page_ref(item, "page_id", "page"))
         new_id = item.get("new_id")
         if not new_id:
             raise InterventionError("页计划：duplicate 需 new_id")
@@ -145,7 +262,7 @@ def apply_pageplan(spec, item):
         dup["id"] = new_id
         spec["sheets"].insert(i + 1, dup)
     elif act == "remove":
-        i = sheet_index(spec, item["page"])
+        i = sheet_index(spec, _page_ref(item, "page_id", "page"))
         if len(spec["sheets"]) <= 1:
             raise InterventionError("页计划：不能删到没有页")
         spec["sheets"].pop(i)
@@ -174,7 +291,8 @@ def find_item(block, ii):
 
 def apply_block(spec, item):
     act = item["action"]
-    blk = find_block(spec, item["page"], item["block"])
+    _, pid = resolve_page(spec, item)
+    blk = find_block(spec, pid, item["block"])
     if act == "set_text":
         it = find_item(blk, item.get("item"))
         it["text"] = item["value"]
@@ -209,17 +327,36 @@ def sync_spec(spec, outline_changes):
                 if int(str(sh.get("section", "0")).split(".")[0]) != chapter]
         mine.sort(key=lambda sh: idxs.get(str(sh.get("section")), 10 ** 6))
         spec["sheets"] = rest + mine
-        # 保持原表中各章相对位置：按 section 所属章在 spec 中首次出现的顺序
-        spec["sheets"].sort(key=lambda sh: _chapter_rank(spec, sh))
+        # 保持原表中各章相对位置：按 section 所属章在 spec 中首次出现的顺序。
+        # 章序必须在排序前算好：list.sort() 排序期间会临时清空列表，
+        # 在 key 函数里回读 spec["sheets"] 会拿到空表，导致 index 失败。
+        rank = _chapter_order(spec)
+        spec["sheets"].sort(key=lambda sh: rank.index(_chapter_of(sh)))
 
 
-def _chapter_rank(spec, sh):
+def _chapter_of(sh):
+    """取 sheet 所属章号：优先 section 编号，其次 section_id（sec-1.2 → 1）。"""
+    no = str(sh.get("section", "") or "")
+    if "." in no:
+        try:
+            return int(no.split(".")[0])
+        except ValueError:
+            pass
+    sid = str(sh.get("section_id", "") or "")
+    m = re.match(r"^sec-(\d+)", sid)
+    if m:
+        return int(m.group(1))
+    return 0
+
+
+def _chapter_order(spec):
+    """按 sheets 中出现顺序取章号序列（去重）。"""
     rank = []
     for s in spec["sheets"]:
-        c = int(str(s.get("section", "0")).split(".")[0])
+        c = _chapter_of(s)
         if c not in rank:
             rank.append(c)
-    return rank.index(int(str(sh.get("section", "0")).split(".")[0]))
+    return rank
 
 
 def outline_summary(text):
@@ -309,6 +446,10 @@ def main():
     spec = load_json(spec_path)
     md = open(md_path, encoding="utf-8").read()
     notes = load_json(notes_path)
+    validate_notes(notes)
+    # 目录层要用大纲结构把 section_id 解析成编号；解析失败直接报错，不静默跳过。
+    from aal import docdoc
+    outline_data = docdoc.parse_outline(md_path)
 
     before_spec = copy.deepcopy(spec)
     before_md = md
@@ -325,13 +466,17 @@ def main():
     changed_sections = []
     moved_sections = []
     for n in layers["目录"]:
-        md = apply_outline(md, n)
+        md = apply_outline(md, n, outline_data)
         log.append("目录：%s %s" % (n["action"], json.dumps(
             {k: v for k, v in n.items() if k != "layer"}, ensure_ascii=False)))
         if n["action"] == "rename_section":
-            changed_sections.append({"no": n["from"], "to": n["to"]})
+            no = (resolve_section(outline_data, n) if outline_data is not None
+                  else n.get("from"))
+            changed_sections.append({"no": no, "to": n["to"]})
         if n["action"] == "move_section":
-            moved_sections.append(n["from"])
+            moved_sections.append(
+                resolve_section(outline_data, n) if outline_data is not None
+                else n.get("from"))
     # 2 页计划层
     for n in layers["页计划"]:
         apply_pageplan(spec, n)

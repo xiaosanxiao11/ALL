@@ -63,7 +63,8 @@ def main():
         "version": spec["meta"]["版本"],
         "page_size_mm": built["page_size_mm"],
         "margin_mm": built["margin_mm"],
-        "masters": built["masters"],
+        "masters": built.get("master_names", []),
+        "master_defs": built.get("masters", {}),
         "page_count": len(built["pages"]),
         "pages": [{"seq": p.get("seq"), "id": p["id"], "page_type": p.get("page_type"),
                    "master": p.get("master"), "chapter": p.get("chapter")}

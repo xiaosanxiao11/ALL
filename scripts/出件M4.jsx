@@ -72,10 +72,82 @@
             log("style:" + st.key, ps.name + "|" + ps.pointSize + "|" + ps.leading + "|" + ps.appliedFont.name + "|" + ps.fillColor.name);
         }
 
+        // 母版：角标与页脚在母版上定义一次，页面按需 override 文字。
+        // InDesign 2019 的 masterSpread.name 只读，只能按 lastItem() 取新建母版。
+        var masterByName = {};
+        var masterKeys = [];
+        for (var mk in D.masters) if (D.masters.hasOwnProperty(mk)) masterKeys.push(mk);
+        for (var mi = 0; mi < masterKeys.length; mi++) {
+            var mname = masterKeys[mi];
+            var MD = D.masters[mname];
+            var ms = null;
+            try {
+                ms = doc.masterSpreads.add();
+                log("master_added:" + mname, ms.name);
+            } catch (em1) { log("master_add_err:" + mname, em1.message); }
+            if (!ms) continue;
+            masterByName[mname] = ms;
+            var mpage = ms.pages[0];
+            for (var mj = 0; mj < MD.items.length; mj++) {
+                var MI = MD.items[mj];
+                var mtf = null;
+                try {
+                    mtf = (MI.text === undefined || MI.text === null || MI.text === "")
+                        ? mpage.textFrames.add({ geometricBounds: MI.box })
+                        : mpage.textFrames.add({ geometricBounds: MI.box, contents: MI.text });
+                } catch (em2) { log("master_tf_err:" + mname + "|" + MI.role, em2.message); continue; }
+                mtf.label = "AAL-M|" + MI.role;
+                try {
+                    mtf.parentStory.paragraphs.everyItem().appliedParagraphStyle =
+                        doc.paragraphStyles.itemByName(styleName[MI.style] || "AAL/正文");
+                } catch (em3) { log("master_style_err:" + MI.role, em3.message); }
+                if (MI.align === "center") {
+                    try { mtf.parentStory.paragraphs.everyItem().justification = Justification.CENTER_ALIGN; } catch (em4) {}
+                }
+                if (MI.auto_page_number) {
+                    try {
+                        mtf.contents = "";
+                        mtf.insertionPoints[0].contents = SpecialCharacters.AUTO_PAGE_NUMBER;
+                        log("master_pagenum:" + mname, "ok");
+                    } catch (em5) { log("master_pagenum_err:" + mname, em5.message); }
+                }
+            }
+            log("master_items:" + mname, mpage.textFrames.length);
+        }
+
         for (var p = 0; p < D.pages.length; p++) {
             var P = D.pages[p];
             var pg = (p === 0) ? doc.pages[0] : doc.pages.add();
             log("page:" + P.id, (p + 1));
+
+            // 应用母版，并按页覆盖角标文字（页脚留母版自动页码）。
+            var myMaster = masterByName[P.master];
+            if (myMaster) {
+                try {
+                    pg.appliedMaster = myMaster;
+                    log("apply_master:" + P.id, myMaster.name);
+                } catch (em6) { log("apply_master_err:" + P.id, em6.message); }
+                var overs = P.master_overrides || [];
+                for (var oi = 0; oi < overs.length; oi++) {
+                    var ov = overs[oi];
+                    var target = null;
+                    var mpis = pg.masterPageItems;
+                    for (var pi2 = 0; pi2 < mpis.length; pi2++) {
+                        var lab = "";
+                        try { lab = mpis[pi2].label; } catch (em7) { continue; }
+                        if (lab === "AAL-M|" + ov.role) { target = mpis[pi2]; break; }
+                    }
+                    if (!target) { log("override_missing:" + P.id, ov.role); continue; }
+                    try {
+                        var oi2 = target.override(pg);
+                        oi2.contents = ov.text;
+                        oi2.label = "AAL|" + P.id + "|" + ov.role;
+                        log("override:" + P.id + "|" + ov.role, ov.text);
+                    } catch (em8) { log("override_err:" + P.id + "|" + ov.role, em8.message); }
+                }
+            } else {
+                log("master_missing:" + P.id, P.master);
+            }
 
             for (var r = 0; r < P.rects.length; r++) {
                 var R = P.rects[r];
@@ -158,6 +230,28 @@
         } catch (e9) { log("pdf_err", e9.message); }
 
         var back = { version: D.version, pages: [], styles: [], colors: [], errors: [] };
+        back.masters = {};
+        back.masterNameMap = {};
+        for (var mnk in masterByName) {
+            if (!masterByName.hasOwnProperty(mnk)) continue;
+            try { back.masterNameMap[mnk] = masterByName[mnk].name; } catch (emn) {}
+        }
+        for (var msi = 0; msi < doc.masterSpreads.length; msi++) {
+            var msp = doc.masterSpreads[msi];
+            var mrec = { name: msp.name, itemCount: 0, appliedPages: [] };
+            try { mrec.itemCount = msp.pages[0].textFrames.length; } catch (em9) {}
+            try {
+                var apl = msp.pages[0].appliedMaster;
+                mrec.pages = msp.pages.length;
+            } catch (em10) {}
+            back.masters[msp.name] = mrec;
+        }
+        for (var mqi = 0; mqi < doc.pages.length; mqi++) {
+            try {
+                var am = doc.pages[mqi].appliedMaster;
+                if (am && back.masters[am.name]) back.masters[am.name].appliedPages.push(mqi);
+            } catch (em11) {}
+        }
         for (var si = 0; si < doc.allParagraphStyles.length; si++) {
             var stx = doc.allParagraphStyles[si];
             back.styles.push({ name: stx.name, size: stx.pointSize, leading: stx.leading,
@@ -167,6 +261,11 @@
         for (var pi = 0; pi < doc.pages.length; pi++) {
             var pp = doc.pages[pi];
             var rec = { index: pi, texts: [], rects: [], lines: [] };
+            try {
+                rec.appliedMaster = pp.appliedMaster ? pp.appliedMaster.name : null;
+            } catch (em12) { rec.appliedMaster = null; }
+            try { rec.masterPageItems = pp.masterPageItems.length; }
+            catch (em13) { rec.masterPageItems = null; }
             var tfs = pp.textFrames;
             for (var ti = 0; ti < tfs.length; ti++) {
                 var x = tfs[ti];

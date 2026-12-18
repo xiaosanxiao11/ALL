@@ -176,28 +176,35 @@ def main():
                                   "text": it["text"].replace("\n", "\r"),
                                   "box": yxbox(it["box"]),
                                   "align": align_of(it["role"])})
-            # 母版角标 + 页脚
-            for key in ("section_no", "section_name", "chapter_name"):
-                el = (bp.get("corner") or {}).get(key)
-                if not el:
-                    continue
-                sk = {"section_no": "mark", "section_name": "section_name",
-                      "chapter_name": "chapter_name"}[key]
-                items.append({"role": "corner_" + key, "style": sk,
-                              "text": el.get("text", ""), "box": yxbox(el["box"]),
-                              "align": "left"})
-            fi = bp.get("footer")
-            if fi:
-                items.append({"role": "footer", "style": "footer", "text": fi["text"],
-                              "box": yxbox(fi["box"]), "align": "center"})
+        # 角标与页脚改由母版承载：页面只给覆盖文字，不再出页面级文本框。
+        overrides = []
+        for key, text in (bp.get("masterOverrides") or {}).items():
+            if text:
+                overrides.append({"role": key, "text": text})
         pages.append({"id": bp["id"], "page_type": ptype, "items": items,
                       "rects": rects, "lines": lines,
+                      "master": bp.get("master") or "正文母版",
+                      "master_overrides": overrides,
                       "page_numbers": (bp.get("page_type") == "toc")})
+
+    masters = {}
+    for name, m in (built.get("masters") or {}).items():
+        mitems = []
+        for it in m.get("items", []):
+            entry = {"role": it["role"], "style": style_key_of_role(it["role"]),
+                     "text": (it.get("text") or "").replace("\n", "\r"),
+                     "box": yxbox(it["box"]),
+                     "align": "center" if it["role"] == "footer" else "left"}
+            if it.get("auto_page_number"):
+                entry["auto_page_number"] = True
+            mitems.append(entry)
+        masters[name] = {"name": name, "items": mitems}
 
     data = {"version": spec["meta"]["版本"],
             "page": {"w_mm": theme.PAGE_W, "h_mm": theme.PAGE_H,
                      "margin_mm": dict(theme.MARGIN)},
-            "swatches": swatches, "styles": styles, "pages": pages}
+            "swatches": swatches, "styles": styles,
+            "masters": masters, "pages": pages}
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     json.dump(data, open(out_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("页数:", len(pages),

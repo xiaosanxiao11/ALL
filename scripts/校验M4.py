@@ -57,6 +57,69 @@ def expected_link_count(pages):
                if r.get("kind") == "figure-frame" and r.get("src"))
 
 
+def check_masters(want, got):
+    """母版核对：定义是否落地、每页是否应用了应属母版、母版项数是否够。"""
+    errs, rows = [], []
+    want_masters = want.get("masters") or {}
+    got_masters = got.get("masters") or {}
+    if not want_masters:
+        return errs, rows
+    # InDesign 2019 的 masterSpread.name 只读：新建母版会拿到「B-主页」这类自动名，
+    # 因此按回读给出的映射把期望名解析成实际名。
+    name_map = got.get("masterNameMap") or {}
+    actual = {n: name_map.get(n, n) for n in want_masters}
+    missing = [n for n in want_masters if actual[n] not in got_masters]
+    rows.append(("母版定义", "期望 %d 个；回读 %d 个%s"
+                 % (len(want_masters), len(got_masters),
+                    "" if not missing else "；缺 %s" % "、".join(missing)),
+                 "通过" if not missing else "ERR"))
+    for n in missing:
+        errs.append("母版未建立：%s" % n)
+
+    for name, wm in want_masters.items():
+        gm = got_masters.get(actual[name])
+        if not gm:
+            continue
+        want_n = len(wm.get("items") or [])
+        got_n = gm.get("itemCount")
+        if got_n is None:
+            continue
+        if got_n < want_n:
+            errs.append("母版 %s 项数不足：%s < %d" % (name, got_n, want_n))
+
+    got_pages = {p.get("index"): p for p in got.get("pages", [])}
+    bad_apply, checked = [], 0
+    for i, wp in enumerate(want.get("pages", [])):
+        want_master = wp.get("master")
+        # 只核对本次声明要建母版的页；目录页／章隔页暂不建母版。
+        if not want_master or want_master not in want_masters:
+            continue
+        gp = got_pages.get(i)
+        if gp is None:
+            continue
+        checked += 1
+        applied = gp.get("appliedMaster")
+        if applied != actual[want_master]:
+            bad_apply.append("%s 应用母版 %r，应为 %r" % (wp.get("id"), applied, want_master))
+            continue
+        want_over = len(wp.get("master_overrides") or [])
+        if want_over:
+            n = gp.get("masterPageItems")
+            # 只核对「该覆盖的都覆盖了」：页脚留在母版上供自动页码，
+            # 因此剩余项数应为「母版项数 − 覆盖项数」，而不是 0。
+            m_items = (want_masters.get(want_master) or {}).get("items") or []
+            expect_left = len(m_items) - want_over
+            if n is not None and expect_left >= 0 and n > expect_left:
+                bad_apply.append("%s 母版覆盖不足：剩 %s 项，应剩 %d 项"
+                                 % (wp.get("id"), n, expect_left))
+    if checked:
+        rows.append(("母版应用", "核对 %d 页%s"
+                     % (checked, "" if not bad_apply else "；不符 %d" % len(bad_apply)),
+                     "通过" if not bad_apply else "ERR"))
+        errs.extend(bad_apply)
+    return errs, rows
+
+
 def main():
     data_path, back_path, outline_md, pdf_path, report = sys.argv[1:6]
     data = json.load(open(data_path, encoding="utf-8"))
@@ -82,9 +145,13 @@ def main():
             parts = t["label"].split("|")
             if len(parts) >= 4:
                 got_by_key[parts[2] + "|" + parts[3]] = t
-        if len(gp["texts"]) != len(wp["items"]):
-            errs.append("%s 文本项数 %d ≠ 期望 %d"
-                        % (wp["id"], len(gp["texts"]), len(wp["items"])))
+        # 母版覆盖出来的角标会作为页面文本框出现在回读里，计数时扣除，
+        # 否则正文页会恒定多出「角标项数」个。
+        over_n = len(wp.get("master_overrides") or [])
+        got_n = len(gp["texts"]) - over_n
+        if got_n != len(wp["items"]):
+            errs.append("%s 文本项数 %d ≠ 期望 %d（已扣母版覆盖 %d）"
+                        % (wp["id"], got_n, len(wp["items"]), over_n))
         for ti, it in enumerate(wp["items"]):
             t = got_by_key.get(it["role"] + "|" + str(ti))
             if t is None:
@@ -205,6 +272,11 @@ def main():
         rows.append(("文字压图", "重叠 %d 处" % len(overlap),
                      "通过" if not overlap else "ERR"))
         errs.extend(overlap[:6])
+
+    # 母版：角标与页脚须由母版承载，且每页应用了应属母版
+    m_errs, m_rows = check_masters(data, back)
+    rows.extend(m_rows)
+    errs.extend(m_errs)
 
     # 样式：全部 AAL 命名
     st_names = [s["name"] for s in back.get("styles", [])]

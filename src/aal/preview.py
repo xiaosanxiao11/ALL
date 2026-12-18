@@ -306,7 +306,8 @@ def render_document(spec, built, title="AAL 文档预览", hint=None):
         hint = ("共 %d 页＝目录 %d＋章隔页 %d＋正文 %d；母版族：%s；"
                 "正文母版＝左上角标（节号/节名/章名）＋页脚页码，无页眉线；"
                 "地址栏加 ?guides=1 显示辅助线。"
-                % (len(pages), n_toc, n_ch, n_ct, "、".join(built.get("masters", []))))
+                % (len(pages), n_toc, n_ch, n_ct,
+                   "、".join(built.get("master_names", []))))
     return HTML % {
         "title": esc(title), "theme_css": theme.to_css(),
         "version": repr(spec["meta"]["版本"]),

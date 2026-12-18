@@ -157,6 +157,30 @@ def footer(page_no):
             "style": _st("footer", "latin_regular", "gray")}
 
 
+def content_master():
+    """正文母版：承载角标三格与页脚，框体与样式在此定义一次。
+
+    页脚用 InDesign 自动页码（出件时替换），角标文字按页 override。
+    """
+    live = theme.live_area()
+    x0, y0 = live["x0"], live["y0"]
+    cx = (live["x0"] + live["x1"]) / 2.0
+    return {
+        "name": "正文母版",
+        "items": [
+            {"role": "corner_section_no", "text": "",
+             "box": [x0, y0, x0 + 16, y0 + 6], "style": _st("mark", "latin_bold", "primary")},
+            {"role": "corner_section_name", "text": "",
+             "box": [x0 + 18, y0, x0 + 78, y0 + 6], "style": _st("mark", "title", "primary")},
+            {"role": "corner_chapter_name", "text": "",
+             "box": [x0 + 80, y0, live["x1"], y0 + 6], "style": _st("note", "body", "gray")},
+            {"role": "footer", "text": "", "auto_page_number": True,
+             "box": [cx - 12, live["y1"] + 3, cx + 12, live["y1"] + 9],
+             "style": _st("footer", "latin_regular", "gray")},
+        ],
+    }
+
+
 def build(spec, outline, with_page_numbers=False):
     """文档级版式：目录页 → 每章章隔页 → 章内页（页规格 sheets 按大纲章／节顺序落位）。
 
@@ -222,10 +246,17 @@ def build(spec, outline, with_page_numbers=False):
             pg["section"] = sec["no"]
             pg["corner"] = corner_of(sec["no"], sec["name"], ch["no"], ch["name"])
             pg["footer"] = footer(sq)
+            # 角标文字按页给出，框体与样式由母版承载。
+            pg["masterOverrides"] = {
+                "corner_section_no": pg["corner"]["section_no"]["text"],
+                "corner_section_name": pg["corner"]["section_name"]["text"],
+                "corner_chapter_name": pg["corner"]["chapter_name"]["text"],
+            }
             pages.append(pg)
     return {"page_size_mm": [theme.PAGE_W, theme.PAGE_H],
             "margin_mm": dict(theme.MARGIN),
-            "masters": ["正文母版", "章隔页", "目录页"],
+            "masters": {"正文母版": content_master()},
+            "master_names": ["正文母版", "章隔页", "目录页"],
             "pages": pages}
 
 

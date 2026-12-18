@@ -190,6 +190,7 @@ async function loadSpec() {
     S.spec = await api('/api/spec');
     renderSpec();
     renderTree();
+    renderGridBoard();
     status('已加载页规格 ' + (S.spec.meta?.['版本'] || ''), 'ok');
   } catch (e) {
     status('加载页规格失败：' + e.message, 'err');
@@ -335,6 +336,113 @@ async function doPagePlan(action, direction) {
   } catch (e) {
     status('页计划操作失败：' + e.message, 'err');
   }
+}
+
+/* ============================ 网格拖拽 ============================
+   12×4 网格小图：块按 col/span/row/rows 画出，拖动块体移动、拖右下角改尺寸。
+   换算只在服务端做（ratio_to_grid），前端只传 0..1 的比例，避免两套规则。 */
+const GRID_COLS = 12;
+const GRID_ROWS = 4;
+
+function gridSheet() {
+  const sheets = (S.spec && S.spec.sheets) || [];
+  return sheets.find((x) => x.id === S.selPage) || null;
+}
+
+function renderGridBoard() {
+  const sec = $('#secGrid');
+  const board = $('#gridBoard');
+  if (!sec || !board) return;
+  const sh = gridSheet();
+  if (!sh) {
+    sec.hidden = true;
+    return;
+  }
+  sec.hidden = false;
+  const blocks = (sh.blocks || []).map((b, bi) => ({ b, bi }))
+    .filter((x) => x.b.role !== 'figure' && typeof x.b.row === 'number');
+  if (!blocks.length) {
+    board.innerHTML = '<div class="muted">该页无可拖拽的网格块</div>';
+    $('#gridHint').textContent = '';
+    return;
+  }
+  $('#gridHint').textContent = blocks.length + ' 块';
+  const cellW = 100 / GRID_COLS;
+  const cellH = 100 / GRID_ROWS;
+  const html = blocks.map(({ b, bi }) => {
+    const left = b.col * cellW;
+    const top = b.row * cellH;
+    const w = (b.span || 1) * cellW;
+    const h = (b.rows || 1) * cellH;
+    const sel = S.selBlock === bi ? ' sel' : '';
+    return '<div class="grid-blk' + sel + '" data-block="' + bi + '"'
+      + ' style="left:' + left + '%;top:' + top + '%;width:' + w + '%;height:' + h + '%">'
+      + '<span class="grid-blk-name">' + esc(b.role) + '</span>'
+      + '<span class="grid-handle" data-handle="1"></span>'
+      + '</div>';
+  }).join('');
+  board.innerHTML = html;
+  board.querySelectorAll('.grid-blk').forEach((el) => {
+    el.onpointerdown = (ev) => beginDrag(ev, Number(el.dataset.block));
+  });
+}
+
+function beginDrag(ev, bi) {
+  const sh = gridSheet();
+  if (!sh) return;
+  const b = (sh.blocks || [])[bi];
+  if (!b) return;
+  const board = $('#gridBoard');
+  const rect = board.getBoundingClientRect();
+  const isHandle = ev.target && ev.target.dataset && ev.target.dataset.handle === '1';
+  ev.preventDefault();
+  S.selBlock = bi;
+  const startX = ev.clientX;
+  const startY = ev.clientY;
+  const startCol = b.col;
+  const startRow = b.row;
+  const startSpan = b.span || 1;
+  const startRows = b.rows || 1;
+  const toCol = (dx) => Math.max(0, Math.min(GRID_COLS - 1,
+    Math.round(startCol + (dx / rect.width) * GRID_COLS)));
+  const toRow = (dy) => Math.max(0, Math.min(GRID_ROWS - 1,
+    Math.round(startRow + (dy / rect.height) * GRID_ROWS)));
+  let payload = null;
+  const move = (e) => {
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (isHandle) {
+      const span = Math.max(1, Math.min(GRID_COLS - startCol,
+        Math.round(startSpan + (dx / rect.width) * GRID_COLS)));
+      const rows = Math.max(1, Math.min(GRID_ROWS - startRow,
+        Math.round(startRows + (dy / rect.height) * GRID_ROWS)));
+      payload = { x: startCol / GRID_COLS, y: startRow / GRID_ROWS,
+                  span, rows };
+    } else {
+      payload = { x: toCol(dx) / GRID_COLS, y: toRow(dy) / GRID_ROWS };
+    }
+  };
+  const up = async () => {
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', up);
+    if (!payload) return;
+    try {
+      const body = Object.assign({ page: sh.id, block: bi }, payload);
+      const r = await post('/api/spec/drag', body);
+      if (!r.ok) throw new Error(r.error || '拖拽写回失败');
+      await loadSpec();
+      S.lastReport = '';
+      await doPreview();
+      const g = r.grid || {};
+      status('已写回 c' + g.col + '+' + g.span + ' r' + g.row + '+' + g.rows
+        + (r.clamped ? '（已夹紧到网格内）' : ''), 'ok');
+      if ((r.warnings || []).length) drawer('拖拽告警', r.warnings.join('\n'));
+    } catch (e) {
+      status('拖拽写回失败：' + e.message, 'err');
+    }
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
 }
 
 async function doSplitPage() {

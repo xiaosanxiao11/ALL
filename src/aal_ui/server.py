@@ -484,6 +484,88 @@ def _blocks_type_b(sheet, texts):
     ]
 
 
+def ratio_to_grid(x, y):
+    """把拖拽落点（0..1 的比例）换算成网格 (col, row)。
+
+    唯一实现放在这里：前端只传比例，不重复写换算，避免预览与写回两套规则。
+    """
+    try:
+        fx, fy = float(x), float(y)
+    except (TypeError, ValueError):
+        raise ValueError("x／y 必须是 0..1 的比例数值") from None
+    cols, rows = theme.GRID["cols"], theme.GRID["rows"]
+    col = int(round(fx * cols))
+    row = int(round(fy * rows))
+    # 落在右／下边界时夹回最后一格，避免换算出越界坐标。
+    col = max(0, min(cols - 1, col))
+    row = max(0, min(rows - 1, row))
+    return col, row
+
+
+def act_drag_block(body):
+    """块拖拽：按比例定位块左上角，可选同时改 span／rows；越界自动夹紧。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    page_id = str(body.get("page") or "").strip()
+    if not page_id:
+        raise ValueError("缺 page")
+    try:
+        bi = int(body.get("block"))
+    except (TypeError, ValueError):
+        raise ValueError("block 必须是整数下标") from None
+    spec = _read_json(STATE.spec, {})
+    if not spec:
+        raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
+    new_spec = copy.deepcopy(spec)
+    sheets = new_spec.get("sheets", [])
+    idx = next((i for i, sh in enumerate(sheets) if sh.get("id") == page_id), None)
+    if idx is None:
+        raise ValueError("无此页：%s" % page_id)
+    blocks = sheets[idx].get("blocks", [])
+    if bi < 0 or bi >= len(blocks):
+        raise ValueError("块下标越界：%d（共 %d 块）" % (bi, len(blocks)))
+    blk = blocks[bi]
+    if blk.get("role") == "figure":
+        raise ValueError("图框按 vband 纵向定位，不支持网格拖拽；请改用块编辑")
+    col, row = ratio_to_grid(body.get("x"), body.get("y"))
+    cols, rows_total = theme.GRID["cols"], theme.GRID["rows"]
+    span = blk.get("span", 1)
+    rows = blk.get("rows", 1)
+    if body.get("span") is not None:
+        try:
+            span = int(body["span"])
+        except (TypeError, ValueError):
+            raise ValueError("span 必须是整数") from None
+    if body.get("rows") is not None:
+        try:
+            rows = int(body["rows"])
+        except (TypeError, ValueError):
+            raise ValueError("rows 必须是整数") from None
+    span = max(1, min(cols, span))
+    rows = max(1, min(rows_total, rows))
+    # 夹紧：块必须完整落在网格内。
+    clamped = False
+    if col + span > cols:
+        col = max(0, cols - span)
+        clamped = True
+    if row + rows > rows_total:
+        row = max(0, rows_total - rows)
+        clamped = True
+    blk["col"], blk["row"], blk["span"], blk["rows"] = col, row, span, rows
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(new_spec)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, new_spec)
+    STATE = replace(STATE, spec=out_path)
+    resolved = pagespec.resolve(new_spec)
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "page": page_id, "block": bi, "clamped": clamped,
+            "grid": {"col": col, "row": row, "span": span, "rows": rows},
+            "spec": _rel(out_path), "warnings": warns}
+
+
 def _norm_rows(blocks):
     """把块的 row 按最小行归零，避免拆页后新页从第 3 行开始留白。"""
     rows = [b.get("row") for b in blocks if isinstance(b.get("row"), int)]
@@ -787,6 +869,7 @@ ROUTES = {
     "/api/spec/text": act_edit_block_text,
     "/api/spec/page_type": act_page_type,
     "/api/spec/split": act_page_split,
+    "/api/spec/drag": act_drag_block,
     "/api/spec/merge": act_page_merge,
     "/api/spec/reset": act_reset_spec,
     "/api/spec/diff": act_spec_diff,

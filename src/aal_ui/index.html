@@ -15,7 +15,9 @@
        窗口标题栏用 Windows 原生的，这里只放文档名与刷新，不可拖动。 -->
   <div class="doc-bar" id="docBar">
     <span class="db-doc" id="docName">—</span>
+    <span class="db-proj" id="projectName" title="当前项目"></span>
     <span class="db-sp"></span>
+    <button class="ant-btn ant-btn-text ant-btn-sm" id="btnProject" title="项目建档 / 切换">项目</button>
     <button class="ant-btn ant-btn-text ant-btn-sm" id="btnStatus" title="刷新规格与状态">
       <span class="ico">⟳</span>
     </button>
@@ -143,6 +145,35 @@
     <span class="ft-sp"></span>
     <span class="ft-path" id="stWorkdir"></span>
   </footer>
+</div>
+
+<!-- 项目建档 / 切换 -->
+<div class="proj-mask" id="projMask" hidden></div>
+<div class="proj-dialog" id="projDialog" hidden>
+  <div class="proj-head">
+    <span>项目建档 / 切换</span>
+    <button class="ant-btn ant-btn-text ant-btn-sm" id="projClose">✕</button>
+  </div>
+  <div class="proj-body">
+    <div class="proj-row">
+      <label class="proj-field" style="flex:1">已建项目
+        <select id="projPick"></select>
+      </label>
+      <button class="ant-btn ant-btn-default" id="projUse">切换</button>
+    </div>
+    <div class="proj-sep">新建项目清单（不覆盖已有清单）</div>
+    <label class="proj-field">项目名称<input id="projName" autocomplete="off"></label>
+    <label class="proj-field">项目 ID（可选，字母数字下划线连接号）<input id="projId" autocomplete="off"></label>
+    <label class="proj-field">页规格（工作区相对路径）<input id="projSpec"></label>
+    <label class="proj-field">结构化大纲（工作区相对路径）<input id="projOutline"></label>
+    <label class="proj-field">令牌（工作区相对路径）<input id="projTokens"></label>
+    <label class="proj-field">工作目录（工作区相对路径）<input id="projWorkdir"></label>
+    <label class="proj-field">批注文件（工作区相对路径）<input id="projNotes"></label>
+    <div class="proj-msg" id="projMsg"></div>
+    <div class="proj-actions">
+      <button class="ant-btn ant-btn-primary" id="projSave">保存并切换</button>
+    </div>
+  </div>
 </div>
 
 <!-- 日志抽屉 -->

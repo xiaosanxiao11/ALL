@@ -21,6 +21,7 @@ const S = {
   baseW: 0,             // 预览页 100% 时的像素宽
   baseH: 0,
   lastReport: '',
+  context: null,
 };
 
 /* ---------------------------- 状态与提示 ---------------------------- */
@@ -405,6 +406,8 @@ async function applyNotes() {
 async function loadStatus() {
   try {
     const st = await api('/api/status');
+    S.context = st;
+    $('#projectName').textContent = st.project || '';
     $('#stWorkdir').textContent = st.workdir || '';
     if (!S.lastReport && st.artifacts && st.artifacts.length) {
       $('#verifyResult').innerHTML =
@@ -412,6 +415,94 @@ async function loadStatus() {
     }
   } catch (e) {
     status('读取状态失败：' + e.message, 'err');
+  }
+}
+
+/* ============================ 项目建档 ============================ */
+async function refreshProjectPicker() {
+  const box = $('#projPick');
+  if (!box) return;
+  try {
+    const r = await api('/api/projects');
+    S.context = r.current || S.context;
+    box.innerHTML = (r.projects || []).map((p) => {
+      if (p.error) {
+        return `<option value="" disabled>${esc(p.manifest)}（无效：${esc(p.error)}）</option>`;
+      }
+      return `<option value="${esc(p.manifest)}"${p.current ? ' selected' : ''}>${esc(p.name)}</option>`;
+    }).join('');
+  } catch (e) {
+    box.innerHTML = '';
+  }
+}
+
+function fillProjectForm() {
+  const c = S.context || {};
+  $('#projName').value = '';
+  $('#projId').value = '';
+  $('#projSpec').value = c.spec || '';
+  $('#projOutline').value = c.outline || '';
+  $('#projTokens').value = c.tokens || '';
+  $('#projWorkdir').value = c.workdir || '';
+  $('#projNotes').value = c.notes || '';
+  $('#projMsg').textContent = '';
+}
+
+async function openProjectDialog() {
+  await refreshProjectPicker();
+  fillProjectForm();
+  $('#projMask').hidden = false;
+  $('#projDialog').hidden = false;
+  $('#projName').focus();
+}
+
+function closeProjectDialog() {
+  $('#projMask').hidden = true;
+  $('#projDialog').hidden = true;
+}
+
+async function useSelectedProject() {
+  const manifest = $('#projPick').value;
+  if (!manifest) return;
+  busy(true, '正在切换项目…');
+  try {
+    const r = await post('/api/context', { manifest });
+    if (!r.ok) throw new Error(r.error || '切换失败');
+    status('已切换项目：' + ((r.state && r.state.project) || ''), 'ok');
+    window.location.reload();
+  } catch (e) {
+    $('#projMsg').textContent = '切换失败：' + e.message;
+    status('切换项目失败：' + e.message, 'err');
+  } finally {
+    busy(false);
+  }
+}
+
+async function saveProject() {
+  const payload = {
+    name: $('#projName').value.trim(),
+    project_id: $('#projId').value.trim(),
+    spec: $('#projSpec').value.trim(),
+    outline: $('#projOutline').value.trim(),
+    tokens: $('#projTokens').value.trim(),
+    workdir: $('#projWorkdir').value.trim(),
+    notes: $('#projNotes').value.trim(),
+  };
+  if (!payload.name) {
+    $('#projMsg').textContent = '请填写项目名称';
+    return;
+  }
+  busy(true, '正在保存项目…');
+  try {
+    const r = await post('/api/projects/create', payload);
+    if (!r.ok) throw new Error(r.error || '建档失败');
+    status('项目已建档，正在切换…', 'ok');
+    window.location.reload();
+  } catch (e) {
+    $('#projMsg').textContent = '建档失败：' + e.message;
+    status('项目建档失败：' + e.message, 'err');
+  } finally {
+    busy(false);
   }
 }
 
@@ -482,6 +573,11 @@ $('#btnClearNotes').onclick = async () => {
 $('#btnBuild').onclick = doBuild;
 $('#btnVerify').onclick = doVerify;
 $('#btnStatus').onclick = () => { loadSpec(); loadStatus(); };
+$('#btnProject').onclick = openProjectDialog;
+$('#projClose').onclick = closeProjectDialog;
+$('#projMask').onclick = closeProjectDialog;
+$('#projSave').onclick = saveProject;
+$('#projUse').onclick = useSelectedProject;
 $('#btnOpenOut').onclick = () => drawer('产物目录', $('#stWorkdir').textContent);
 
 $('#btnZoomIn').onclick = () => applyZoom(S.zoom + 0.1);

@@ -22,6 +22,7 @@ r"""AAL 工作台后端：为独立窗口提供「生成 → 修改 → 并入�
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -35,7 +36,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from 批注服务 import validate as validate_notes  # noqa: E402
-from aal.project import ProjectContext  # noqa: E402
+from aal.project import ProjectContext, create_manifest  # noqa: E402
 
 PY = sys.executable
 UI_DIR = os.path.join(ROOT, "src", "aal_ui")
@@ -208,6 +209,54 @@ def act_status(_body):
     }
 
 
+def act_list_projects(_body):
+    """列出根清单与 projects/ 下的项目清单。"""
+    items = []
+    paths = [os.path.join(ROOT, "project.json")]
+    pdir = os.path.join(ROOT, "projects")
+    if os.path.isdir(pdir):
+        paths += [os.path.join(pdir, n) for n in sorted(os.listdir(pdir))
+                  if n.lower().endswith(".json")]
+    for p in paths:
+        if not os.path.isfile(p):
+            continue
+        try:
+            ctx = ProjectContext.load(p, workspace_root=ROOT)
+            items.append({"manifest": _rel(p), "name": ctx.name,
+                          "current": os.path.abspath(p) == os.path.abspath(STATE.manifest)})
+        except (OSError, ValueError) as e:
+            items.append({"manifest": _rel(p), "error": str(e)})
+    return {"ok": True, "current": _context_state(), "projects": items}
+
+
+def act_create_project(body):
+    """工作台项目建档：在 projects/<project_id>.json 新建清单、校验并切换。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    name = str(body.get("name") or "").strip()
+    if not name:
+        raise ValueError("缺项目名称")
+    pid = str(body.get("project_id") or body.get("id") or "").strip()
+    if not pid:
+        pid = "project-" + time.strftime("%Y%m%d-%H%M%S")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", pid):
+        raise ValueError("project_id 只允许字母、数字、下划线和连接号，且不超过 64 位")
+    fields = {}
+    for key in ("spec", "outline", "tokens", "workdir", "notes"):
+        raw = body.get(key)
+        if not isinstance(raw, str) or not raw.strip():
+            raise ValueError("缺字段：%s" % key)
+        fields[key] = _rel(_safe(raw.strip())).replace("\\", "/")
+    manifest = os.path.join(ROOT, "projects", pid + ".json")
+    ctx = create_manifest(manifest, {"schema_version": 1, "name": name, **fields},
+                          workspace_root=ROOT)
+    os.makedirs(ctx.workdir, exist_ok=True)
+    STATE = ctx
+    return {"ok": True, "state": _context_state(),
+            "projects": act_list_projects({})["projects"]}
+
+
 def act_set_context(body):
     """切换当前项目上下文：body.manifest 为工作区内的上下文清单路径。"""
     global STATE
@@ -225,6 +274,7 @@ ROUTES = {
     "/api/verify": act_verify,
     "/api/status": act_status,
     "/api/context": act_set_context,
+    "/api/projects/create": act_create_project,
 }
 
 
@@ -285,6 +335,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/status":
                 self._json(200, act_status({}))
+                return
+            if path == "/api/projects":
+                self._json(200, act_list_projects({}))
                 return
             if path == "/api/preview-file":
                 # 预览页本体（供 iframe 嵌入）

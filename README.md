@@ -40,6 +40,8 @@
 
 默认 `outline` 指向结构化 `inputs\样本_滨海新区中试基地\00_目录大纲.json`（唯一事实源）；同名 Markdown 保留为可读原稿／适配格式。转换与编辑用 `scripts\大纲编辑.py`：`convert <md> <json>`、`rename-chapter`／`rename-section`、`move-chapter`／`move-section`；编辑只接受 JSON，成功后 `revision+1`。
 
+工作台文档信息条右上角的「项目」按钮打开项目建档／切换对话框：可把当前页规格、大纲、令牌与工作目录保存为 `projects\<项目 ID>.json` 并立即切换，也可从下拉列表切换已有项目。建档只写清单并创建 `workdir`，不复制输入件。
+
 ## 项目边界
 
 - 最终交付必须是可编辑 `.indd` ＋ PDF ＋ 校验报告；PPT／PDF 置入只作底稿。

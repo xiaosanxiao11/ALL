@@ -88,3 +88,28 @@ class ProjectContext:
             raise ProjectError("notes 不能是目录：%s" % resolved["notes"])
         return cls(name=name.strip(), manifest=manifest, workspace_root=root,
                    **resolved)
+
+
+def create_manifest(manifest_path, data, workspace_root=None):
+    """新建项目清单：不覆盖既有文件；先校验再原子落盘，返回已校验上下文。"""
+    root = os.path.abspath(workspace_root or PROJECT_ROOT)
+    raw = os.fspath(manifest_path)
+    p = os.path.abspath(raw if os.path.isabs(raw) else os.path.join(root, raw))
+    if not _inside(root, p):
+        raise ProjectError("项目清单越出工作区：%s" % raw)
+    if os.path.splitext(p)[1].lower() != ".json":
+        raise ProjectError("项目清单必须是 .json：%s" % raw)
+    if os.path.exists(p):
+        raise ProjectError("项目清单已存在，拒绝覆盖：%s" % raw)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        ProjectContext.load(tmp, workspace_root=root)
+        os.replace(tmp, p)
+    except Exception:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    return ProjectContext.load(p, workspace_root=root)

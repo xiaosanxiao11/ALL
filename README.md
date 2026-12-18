@@ -32,6 +32,7 @@
 | 图标 | `assets\brand\final\AAL.ico`（D2c 墨底 + 56 px 明黄亮框）；明亮配色变体在 `variant/light` 分支 |
 | 后端 | `src\aal_ui\server.py`，只绑 `127.0.0.1`，路径限制在工作区内 |
 | 复用 | 生成预览、批注写回、`aal.py build`／`verify`，不重复实现排版逻辑 |
+| 块网格编辑 | 左侧页面结构双击块，按提示输入 `col,span,row,rows`；服务端校验后写 `workdir\spec-编辑后.json`，非法网格不落盘，并自动刷新预览与指标 |
 | 源码 | `src\aal_ui\`（`index.html`／`app.css`／`app.js`／`server.py`／`启动工作台.py`） |
 
 ## 项目上下文

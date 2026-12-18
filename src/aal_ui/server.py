@@ -20,6 +20,7 @@ r"""AAL 工作台后端：为独立窗口提供「生成 → 修改 → 并入�
 安全
     只绑 127.0.0.1；所有路径经 `_safe()` 限制在工作区内；不提供任意路径读写。
 """
+import copy
 import json
 import os
 import re
@@ -28,6 +29,7 @@ import sys
 import threading
 import time
 import traceback
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # 本文件位于 src\aal_ui\，向上两级才是工作区根（只上一级会得到 src）。
@@ -36,6 +38,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from 批注服务 import validate as validate_notes  # noqa: E402
+from aal import pagespec, theme  # noqa: E402
 from aal.project import ProjectContext, create_manifest  # noqa: E402
 
 PY = sys.executable
@@ -257,6 +260,50 @@ def act_create_project(body):
             "projects": act_list_projects({})["projects"]}
 
 
+def act_edit_block(body):
+    """页规格块网格编辑：写副本并切换 STATE.spec，非法网格/越界在写入前拦截。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    page_id = str(body.get("page") or "").strip()
+    if not page_id:
+        raise ValueError("缺 page")
+    try:
+        block_i = int(body.get("block"))
+    except (TypeError, ValueError):
+        raise ValueError("block 必须是整数下标") from None
+    edits = {k: body.get(k) for k in ("col", "span", "row", "rows") if k in body}
+    if not edits:
+        raise ValueError("没有可编辑字段（col／span／row／rows）")
+    if any(not isinstance(v, int) or isinstance(v, bool) for v in edits.values()):
+        raise ValueError("col／span／row／rows 必须为整数")
+    spec = _read_json(STATE.spec, {})
+    if not spec:
+        raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
+    new_spec = copy.deepcopy(spec)
+    sheet = next((sh for sh in new_spec.get("sheets", []) if sh.get("id") == page_id), None)
+    if sheet is None:
+        raise ValueError("无此页：%s" % page_id)
+    blocks = sheet.get("blocks", [])
+    if not 0 <= block_i < len(blocks):
+        raise ValueError("页 %s 无块 %s" % (page_id, block_i))
+    blk = blocks[block_i]
+    if blk.get("role") == "figure" and any(k in edits for k in ("row", "rows")):
+        raise ValueError("figure 块不支持修改 row／rows")
+    blk.update(edits)
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(new_spec)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, new_spec)
+    old_state = STATE
+    STATE = replace(STATE, spec=out_path)
+    resolved = pagespec.resolve(new_spec)
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "spec": _rel(out_path), "page": page_id, "block": block_i,
+            "warnings": warns, "before": _rel(old_state.spec)}
+
+
 def act_set_context(body):
     """切换当前项目上下文：body.manifest 为工作区内的上下文清单路径。"""
     global STATE
@@ -275,6 +322,7 @@ ROUTES = {
     "/api/status": act_status,
     "/api/context": act_set_context,
     "/api/projects/create": act_create_project,
+    "/api/spec/block": act_edit_block,
 }
 
 

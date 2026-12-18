@@ -217,7 +217,7 @@ function renderTree() {
       const grid = b.role === 'figure'
         ? `c${b.col}+${b.span}`
         : `c${b.col}+${b.span} r${b.row}+${b.rows || 1}`;
-      return `<div class="tree-blk" data-page="${esc(sh.id)}" data-block="${bi}">
+      return `<div class="tree-blk" data-page="${esc(sh.id)}" data-block="${bi}" title="单击定位，双击编辑网格">
         <span class="blk-role">${esc(b.role)}</span>
         <span class="blk-meta">${esc(grid)}</span>
       </div>`;
@@ -248,7 +248,46 @@ function renderTree() {
       b.classList.add('sel');
       scrollToPage(b.dataset.page, b.dataset.block);
     };
+    b.ondblclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      editBlockGrid(b.dataset.page, b.dataset.block);
+    };
   });
+}
+
+async function editBlockGrid(pageId, blockIdx) {
+  const sh = ((S.spec && S.spec.sheets) || []).find((x) => x.id === pageId);
+  const b = sh && (sh.blocks || [])[Number(blockIdx)];
+  if (!b) return;
+  const cur = b.role === 'figure'
+    ? `${b.col},${b.span}`
+    : `${b.col},${b.span},${b.row},${b.rows || 1}`;
+  const text = window.prompt(
+    b.role === 'figure' ? '编辑图框块（col,span）：' : '编辑块网格（col,span,row,rows）：', cur);
+  if (text === null) return;
+  const parts = text.split(/[,\s，]+/).filter((x) => x !== '').map(Number);
+  if (parts.some((x) => !Number.isInteger(x))) {
+    status('网格参数必须为整数：col,span,row,rows', 'err');
+    return;
+  }
+  const payload = { page: pageId, block: Number(blockIdx), col: parts[0], span: parts[1] };
+  if (b.role !== 'figure') {
+    payload.row = parts[2];
+    payload.rows = parts[3] || 1;
+  }
+  try {
+    const r = await post('/api/spec/block', payload);
+    if (!r.ok) throw new Error(r.error || '编辑失败');
+    await loadSpec();
+    S.lastReport = '';
+    await doPreview();
+    const n = (r.warnings || []).length;
+    status(n ? ('已写入副本；预览告警 ' + n + ' 条') : '已写入副本；预览已刷新', n ? 'busy' : 'ok');
+    if (n) drawer('网格编辑告警', r.warnings.join('\n'));
+  } catch (e) {
+    status('编辑失败：' + e.message, 'err');
+  }
 }
 
 function scrollToPage(pid, block) {

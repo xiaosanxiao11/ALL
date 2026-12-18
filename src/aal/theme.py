@@ -3,6 +3,7 @@
 
 M1.5 起令牌来自项目级 `inputs\\令牌\tokens.json`（页面只引用，不得另立常量）；
 模块级常量保留为「当前项目值」，每次 load_tokens() 后刷新，供既有模块直接读取。
+令牌文件可由环境变量 AAL_TOKENS 覆盖；load_tokens(path) 的显式 path 优先。
 
 几何取自样本 `2026年12月6日_中试基地.idml` 实测（`同步 2026-12-15`）：
     页面 420×297 mm；边距 上 15／下 15／左 20／右 15 mm；版心 385×267
@@ -85,7 +86,7 @@ def load_tokens(path=None):
     """读项目级令牌并刷新模块常量（页面只引用令牌）。"""
     global PAGE_W, PAGE_H, MARGIN, GRID, GUIDE_Y, COLOR, FONT, SIZE
     global LEADING, HAIRLINE_PT, CELL_PAD, CONCLUSION_PAD, MAX_CHARS_PER_BLOCK, TOKENS
-    p = path or TOKENS_PATH
+    p = path or os.environ.get("AAL_TOKENS") or TOKENS_PATH
     with open(p, encoding="utf-8") as f:
         t = json.load(f)
     PAGE_W, PAGE_H = float(t["page"]["size_mm"][0]), float(t["page"]["size_mm"][1])

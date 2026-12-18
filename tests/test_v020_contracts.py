@@ -14,6 +14,7 @@ import sys
 import threading
 import types
 import uuid
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -107,8 +108,8 @@ def test_notes_api_rejects_invalid_without_writing(workdir):
     notes_file = workdir / "notes.json"
     valid = [{"page": "B-01", "action": "approve"}]
     notes_file.write_text(json.dumps(valid, ensure_ascii=False), encoding="utf-8")
-    old_state = dict(srv.STATE)
-    srv.STATE["notes"] = str(notes_file)
+    old_state = srv.STATE
+    srv.STATE = replace(old_state, notes=str(notes_file))
     server = srv.make_server(0)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -125,8 +126,7 @@ def test_notes_api_rejects_invalid_without_writing(workdir):
         server.shutdown()
         server.server_close()
         thread.join(5)
-        srv.STATE.clear()
-        srv.STATE.update(old_state)
+        srv.STATE = old_state
 
 
 # ------------------------------------------ 3. pagespec 越界校验 ----

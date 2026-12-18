@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "name": "滨海新区中试基地",
+  "spec": "inputs/页规格/spec-ch2-B.json",
+  "outline": "inputs/样本_滨海新区中试基地/00_目录大纲.md",
+  "tokens": "inputs/令牌/tokens.json",
+  "workdir": "outputs/M6通用性",
+  "notes": "outputs/M6通用性/批注.json"
+}

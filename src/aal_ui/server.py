@@ -14,6 +14,8 @@ r"""AAL 工作台后端：为独立窗口提供「生成 → 修改 → 并入�
     并入  POST /api/build            出件（复用 aal.py build）
           POST /api/verify           校验（复用 aal.py verify）
           GET  /api/status           产物与日志状态
+    上下文 默认读工作区根 `project.json`（AAL_PROJECT 可覆盖）；POST /api/context
+          {"manifest": "工作区相对路径"} 可切换项目上下文。
 
 安全
     只绑 127.0.0.1；所有路径经 `_safe()` 限制在工作区内；不提供任意路径读写。
@@ -33,6 +35,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from 批注服务 import validate as validate_notes  # noqa: E402
+from aal.project import ProjectContext  # noqa: E402
 
 PY = sys.executable
 UI_DIR = os.path.join(ROOT, "src", "aal_ui")
@@ -41,13 +44,8 @@ LOGS = os.path.join(OUTPUTS, "_运行日志")
 ICON_PATH = os.path.join(ROOT, "assets", "brand", "final", "AAL.ico")
 WINDOW_TITLE = "AutoAtlasLayout"
 
-# 工作台状态：当前项目上下文（页规格、大纲、产物目录）
-STATE = {
-    "spec": os.path.join(ROOT, "inputs", "页规格", "spec-ch2-B.json"),
-    "outline": os.path.join(OUTPUTS, "M6通用性", "目录大纲-第2章.md"),
-    "workdir": os.path.join(OUTPUTS, "M6通用性"),
-    "notes": os.path.join(OUTPUTS, "M6通用性", "批注.json"),
-}
+# 工作台状态：显式项目上下文；默认读项目根 project.json，可用 AAL_PROJECT 换清单。
+STATE = ProjectContext.load(workspace_root=ROOT)
 LOCK = threading.Lock()
 
 
@@ -70,10 +68,24 @@ def _rel(p):
         return p
 
 
+def _context_state():
+    return {
+        "project": STATE.name,
+        "manifest": _rel(STATE.manifest),
+        "spec": _rel(STATE.spec),
+        "outline": _rel(STATE.outline),
+        "tokens": _rel(STATE.tokens),
+        "workdir": _rel(STATE.workdir),
+        "notes": _rel(STATE.notes),
+    }
+
+
 def _run(script, args, timeout=600):
     """跑 scripts 下的脚本，返回 (code, out)。"""
     cmd = [PY, "-X", "utf8", os.path.join(ROOT, "scripts", script)] + args
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, timeout=timeout)
+    env = os.environ.copy()
+    env["AAL_TOKENS"] = STATE.tokens
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, timeout=timeout, env=env)
     out = (r.stdout or b"").decode("utf-8", "replace")
     err = (r.stderr or b"").decode("utf-8", "replace")
     return r.returncode, (out + ("\n" + err if err.strip() else "")).strip()
@@ -98,8 +110,8 @@ def _write_json(path, obj):
 # ---------------------------------------------------------------- 业务动作 --
 def act_preview(body):
     """生成阶段：页规格 → 预览 HTML，返回指标。"""
-    spec_path = _safe(body.get("spec") or STATE["spec"], must_exist=True)
-    out_dir = _safe(body.get("outdir") or os.path.join(STATE["workdir"], "预览B"))
+    spec_path = _safe(body.get("spec") or STATE.spec, must_exist=True)
+    out_dir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "预览B"))
     os.makedirs(out_dir, exist_ok=True)
     code, out = _run("生成预览.py", [spec_path, out_dir])
     metrics = _read_json(os.path.join(out_dir, "排布指标.json"), {"pages": []})
@@ -110,10 +122,10 @@ def act_preview(body):
 
 def act_notes_apply(body):
     """修改阶段：批注 → 应用到页规格副本（不覆盖原输入）。"""
-    spec_path = _safe(body.get("spec") or STATE["spec"], must_exist=True)
-    notes_path = _safe(body.get("notes") or STATE["notes"], must_exist=True)
-    out_spec = _safe(body.get("out") or os.path.join(STATE["workdir"], "spec-批注后.json"))
-    diff_md = _safe(os.path.join(STATE["workdir"], "批注差异.md"))
+    spec_path = _safe(body.get("spec") or STATE.spec, must_exist=True)
+    notes_path = _safe(body.get("notes") or STATE.notes, must_exist=True)
+    out_spec = _safe(body.get("out") or os.path.join(STATE.workdir, "spec-批注后.json"))
+    diff_md = _safe(os.path.join(STATE.workdir, "批注差异.md"))
     code, out = _run("批注写回.py", [spec_path, notes_path, out_spec, diff_md])
     return {"ok": code == 0, "code": code, "log": out[-3000:],
             "spec": _rel(out_spec),
@@ -130,12 +142,12 @@ def _read_text(p):
 
 def act_build(body):
     """并入阶段：出件。"""
-    spec_path = _safe(body.get("spec") or STATE["spec"], must_exist=True)
-    outdir = _safe(body.get("outdir") or os.path.join(STATE["workdir"], "出件"))
+    spec_path = _safe(body.get("spec") or STATE.spec, must_exist=True)
+    outdir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "出件"))
     name = body.get("name") or "AAL_出件"
     os.makedirs(outdir, exist_ok=True)
-    data = _safe(body.get("data") or os.path.join(STATE["workdir"], "出件数据.json"))
-    outline = _safe(body.get("outline") or STATE["outline"], must_exist=True)
+    data = _safe(body.get("data") or os.path.join(STATE.workdir, "出件数据.json"))
+    outline = _safe(body.get("outline") or STATE.outline, must_exist=True)
     # 先由页规格生成出件数据
     c1, o1 = _run("生成M4出件数据.py", [spec_path, outline, data])
     if c1 != 0:
@@ -148,10 +160,10 @@ def act_build(body):
 
 def act_verify(body):
     """并入阶段：校验。"""
-    outdir = _safe(body.get("outdir") or os.path.join(STATE["workdir"], "出件"))
-    data = _safe(body.get("data") or os.path.join(STATE["workdir"], "出件数据.json"),
+    outdir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "出件"))
+    data = _safe(body.get("data") or os.path.join(STATE.workdir, "出件数据.json"),
                  must_exist=True)
-    outline = _safe(body.get("outline") or STATE["outline"], must_exist=True)
+    outline = _safe(body.get("outline") or STATE.outline, must_exist=True)
     name = body.get("name") or _guess_name(outdir)
     readback = _safe(os.path.join(outdir, "回读.json"))
     pdf = _safe(os.path.join(outdir, name + ".pdf"))
@@ -176,9 +188,9 @@ def _guess_name(outdir):
 
 def act_status(_body):
     """工作台状态：产物、批注数、规格摘要。"""
-    spec = _read_json(STATE["spec"], {})
-    notes = _read_json(STATE["notes"], [])
-    outdir = os.path.join(STATE["workdir"], "出件")
+    spec = _read_json(STATE.spec, {})
+    notes = _read_json(STATE.notes, [])
+    outdir = os.path.join(STATE.workdir, "出件")
     arts = []
     if os.path.isdir(outdir):
         for n in sorted(os.listdir(outdir)):
@@ -188,21 +200,22 @@ def act_status(_body):
                              "mtime": time.strftime("%Y-%m-%d %H:%M:%S",
                                                     time.localtime(os.path.getmtime(p)))})
     return {
-        "spec": _rel(STATE["spec"]),
+        **_context_state(),
         "spec_meta": spec.get("meta", {}),
         "sheet_count": len(spec.get("sheets", [])),
         "notes_count": len(notes) if isinstance(notes, list) else 0,
         "artifacts": arts,
-        "workdir": _rel(STATE["workdir"]),
     }
 
 
 def act_set_context(body):
-    """切换当前项目上下文。"""
-    for k in ("spec", "outline", "workdir", "notes"):
-        if body.get(k):
-            STATE[k] = _safe(body[k])
-    return {"ok": True, "state": {k: _rel(v) for k, v in STATE.items()}}
+    """切换当前项目上下文：body.manifest 为工作区内的上下文清单路径。"""
+    global STATE
+    manifest = body.get("manifest") if isinstance(body, dict) else None
+    if not manifest:
+        raise ValueError("缺 manifest：项目上下文清单的工作区相对路径")
+    STATE = ProjectContext.load(_safe(manifest, must_exist=True), workspace_root=ROOT)
+    return {"ok": True, "state": _context_state()}
 
 
 ROUTES = {
@@ -265,17 +278,17 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(200, f.read(), ctype)
                 return
             if path == "/api/spec":
-                self._json(200, _read_json(STATE["spec"], {}))
+                self._json(200, _read_json(STATE.spec, {}))
                 return
             if path == "/api/notes":
-                self._json(200, _read_json(STATE["notes"], []))
+                self._json(200, _read_json(STATE.notes, []))
                 return
             if path == "/api/status":
                 self._json(200, act_status({}))
                 return
             if path == "/api/preview-file":
                 # 预览页本体（供 iframe 嵌入）
-                p = _safe(os.path.join(STATE["workdir"], "预览B", "预览.html"),
+                p = _safe(os.path.join(STATE.workdir, "预览B", "预览.html"),
                           must_exist=True)
                 with open(p, encoding="utf-8") as f:
                     self._send(200, f.read(), "text/html; charset=utf-8")
@@ -290,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/spec":
                 body = self._body()
-                p = _safe(body.get("path") or STATE["spec"])
+                p = _safe(body.get("path") or STATE.spec)
                 _write_json(p, body.get("spec") or {})
                 self._json(200, {"ok": True, "path": _rel(p)})
                 return
@@ -301,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
                 if errs:
                     self._json(400, {"ok": False, "error": "批注校验失败", "errors": errs})
                     return
-                p = _safe(STATE["notes"])
+                p = _safe(STATE.notes)
                 _write_json(p, notes)
                 self._json(200, {"ok": True, "count": len(notes), "path": _rel(p)})
                 return

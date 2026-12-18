@@ -34,6 +34,10 @@
 | 复用 | 生成预览、批注写回、`aal.py build`／`verify`，不重复实现排版逻辑 |
 | 源码 | `src\aal_ui\`（`index.html`／`app.css`／`app.js`／`server.py`／`启动工作台.py`） |
 
+## 项目上下文
+
+默认读根目录 `project.json`（`schema_version: 1`）：`name`、`spec`、`outline`、`tokens`、`workdir`、`notes`，路径一律相对工作区根。换项目不改代码：复制清单并改路径；启动工作台前用环境变量 `AAL_PROJECT` 指定其他清单，或运行时提交 `POST /api/context {"manifest": "<清单的相对路径>"}`。工作台派生的脚本子进程通过 `AAL_TOKENS` 使用当前上下文令牌。
+
 ## 项目边界
 
 - 最终交付必须是可编辑 `.indd` ＋ PDF ＋ 校验报告；PPT／PDF 置入只作底稿。

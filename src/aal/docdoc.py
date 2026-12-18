@@ -16,8 +16,8 @@ from . import outline, theme
 
 # ----------------------------------------------------------------- 目录大纲 ----
 def parse_outline(path):
-    """读 01/02 级目录；底层唯一解析器是 aal.outline，返回含稳定 id 的结构。"""
-    return outline.from_markdown(path)
+    """读 01/02 级目录（Markdown 或结构化 JSON）；底层唯一入口是 aal.outline。"""
+    return outline.load(path)
 
 
 CN_NUM = "一二三四五六七八九十"

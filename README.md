@@ -38,6 +38,8 @@
 
 默认读根目录 `project.json`（`schema_version: 1`）：`name`、`spec`、`outline`、`tokens`、`workdir`、`notes`，路径一律相对工作区根。换项目不改代码：复制清单并改路径；启动工作台前用环境变量 `AAL_PROJECT` 指定其他清单，或运行时提交 `POST /api/context {"manifest": "<清单的相对路径>"}`。工作台派生的脚本子进程通过 `AAL_TOKENS` 使用当前上下文令牌。
 
+默认 `outline` 指向结构化 `inputs\样本_滨海新区中试基地\00_目录大纲.json`（唯一事实源）；同名 Markdown 保留为可读原稿／适配格式。转换与编辑用 `scripts\大纲编辑.py`：`convert <md> <json>`、`rename-chapter`／`rename-section`、`move-chapter`／`move-section`；编辑只接受 JSON，成功后 `revision+1`。
+
 ## 项目边界
 
 - 最终交付必须是可编辑 `.indd` ＋ PDF ＋ 校验报告；PPT／PDF 置入只作底稿。

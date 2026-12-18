@@ -17,8 +17,12 @@ ERR 清零才通过。
 """
 import json
 import os
-import re
 import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+
+from aal import outline  # noqa: E402
 
 TOL = 0.2
 
@@ -28,30 +32,21 @@ def norm(s):
 
 
 def _parse_outline_titles(path):
-    """从章大纲 md 取本章章号与章名，避免把 M4 的章写死在校验里。
+    """从大纲（md 或结构化 json）取首章章号与章名，避免写死。
 
     大纲格式（outputs\\M4验收\\目录大纲-第1章.md）：
         ## 一级目录
         1　总体认识与建设定位
     """
-    no, name = None, None
-    if not os.path.exists(path):
+    try:
+        data = outline.load(path)
+    except (OSError, ValueError):
         return {"chapter_no": None, "chapter_name": None}
-    zone = None
-    with open(path, encoding="utf-8") as f:
-        for raw in f:
-            line = raw.strip()
-            if line.startswith("## "):
-                zone = "ch" if "一级目录" in line else None
-                continue
-            if zone != "ch" or not line or line.startswith(("|", ">", "**", "#")):
-                continue
-            m = re.match(r"^(\d+)[\u3000\s]+(.+)$", line)
-            if m:
-                no = "%02d" % int(m.group(1))
-                name = m.group(2).strip()
-                break
-    return {"chapter_no": no, "chapter_name": name}
+    chapters = data.get("chapters", [])
+    if not chapters:
+        return {"chapter_no": None, "chapter_name": None}
+    ch = chapters[0]
+    return {"chapter_no": "%02d" % int(ch["no"]), "chapter_name": ch["name"]}
 
 
 def main():

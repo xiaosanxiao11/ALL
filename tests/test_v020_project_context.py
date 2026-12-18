@@ -69,7 +69,7 @@ def test_default_context_loads_from_project_json(monkeypatch):
     assert ctx.name == "滨海新区中试基地"
     assert ctx.manifest == os.path.join(ROOT, "project.json")
     assert ctx.spec == os.path.join(ROOT, "inputs", "页规格", "spec-ch2-B.json")
-    assert ctx.outline == os.path.join(ROOT, "inputs", "样本_滨海新区中试基地", "00_目录大纲.md")
+    assert ctx.outline == os.path.join(ROOT, "inputs", "样本_滨海新区中试基地", "00_目录大纲.json")
     assert ctx.tokens == os.path.join(ROOT, "inputs", "令牌", "tokens.json")
 
 

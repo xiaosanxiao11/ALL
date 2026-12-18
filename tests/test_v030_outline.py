@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """v0.3.0 起步：结构化目录模型、Markdown 适配、双向对账与待排报告。"""
 import copy
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -13,9 +14,10 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
-from aal import docdoc, outline, pagespec, theme  # noqa: E402
+from aal import docdoc, outline, pagespec, project, theme  # noqa: E402
 
 OUTLINE_MD = os.path.join(ROOT, "inputs", "样本_滨海新区中试基地", "00_目录大纲.md")
+OUTLINE_JSON = os.path.join(ROOT, "inputs", "样本_滨海新区中试基地", "00_目录大纲.json")
 SPEC_CH2_B = os.path.join(ROOT, "inputs", "页规格", "spec-ch2-B.json")
 
 
@@ -193,3 +195,30 @@ def test_outline_edit_cli_convert_rename_move(workdir):
     assert data["revision"] == 2
     r = _run_script("大纲编辑.py", "rename-section", target, "sec-99.99", "不存在")
     assert r.returncode != 0
+
+
+def test_structured_json_is_canonical_outline():
+    assert os.path.isfile(OUTLINE_JSON)
+    data = outline.load(OUTLINE_JSON)
+    assert data == outline.from_markdown(OUTLINE_MD)
+    parsed = docdoc.parse_outline(OUTLINE_JSON)
+    assert parsed == data
+    assert len(parsed["chapters"]) == 13
+    assert sum(len(ch["sections"]) for ch in parsed["chapters"]) == 66
+
+
+def test_project_context_defaults_to_structured_outline_json(monkeypatch):
+    monkeypatch.delenv("AAL_PROJECT", raising=False)
+    ctx = project.ProjectContext.load(workspace_root=ROOT)
+    assert ctx.outline == OUTLINE_JSON
+
+
+def test_m4_validator_outline_titles_accepts_json():
+    p = os.path.join(ROOT, "scripts", "校验M4.py")
+    spec = importlib.util.spec_from_file_location("aal_check_m4_outline_json", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    from_md = mod._parse_outline_titles(OUTLINE_MD)
+    from_json = mod._parse_outline_titles(OUTLINE_JSON)
+    assert from_json == from_md
+    assert from_json["chapter_no"] == "01"

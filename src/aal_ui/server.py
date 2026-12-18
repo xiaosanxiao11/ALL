@@ -55,6 +55,23 @@ STATE = ProjectContext.load(workspace_root=ROOT)
 LOCK = threading.Lock()
 
 
+_TOKEN_CACHE = {}
+
+
+def tokens_of(manifest=None):
+    """取指定项目清单的令牌对象（带缓存）。
+
+    显式传参的入口：排版与校验一律用它，不再依赖 theme 的进程全局值，
+    这样同一进程切换项目时不会把上一个项目的字号／网格带到下一个。
+    """
+    path = os.path.abspath(manifest or STATE.tokens)
+    hit = _TOKEN_CACHE.get(path)
+    if hit is None:
+        hit = theme.Tokens.load(path)
+        _TOKEN_CACHE[path] = hit
+    return hit
+
+
 def _safe(path, must_exist=False):
     """限定在工作区内，防目录穿越。"""
     if not path:
@@ -293,14 +310,14 @@ def act_edit_block(body):
     if blk.get("role") == "figure" and any(k in edits for k in ("row", "rows")):
         raise ValueError("figure 块不支持修改 row／rows")
     blk.update(edits)
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(new_spec)
+    tk = tokens_of()
+    pagespec.validate(new_spec, tk)
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, new_spec)
     old_state = STATE
     STATE = replace(STATE, spec=out_path)
-    resolved = pagespec.resolve(new_spec)
+    resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "spec": _rel(out_path), "page": page_id, "block": block_i,
             "warnings": warns, "before": _rel(old_state.spec)}
@@ -438,13 +455,13 @@ def act_set_section(body):
     sheet["section_id"] = hit["id"]
     sheet["section"] = str(hit["no"])
     sheet["title"] = str(hit.get("name") or sheet.get("title") or "")
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(new_spec)
+    tk = tokens_of()
+    pagespec.validate(new_spec, tk)
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, new_spec)
     STATE = replace(STATE, spec=out_path)
-    resolved = pagespec.resolve(new_spec)
+    resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "section_id": hit["id"],
             "section": str(hit["no"]), "title": sheet["title"],
@@ -539,13 +556,13 @@ def act_page_edit(body):
             raise ValueError("至少保留一页，不能删除最后一页")
         sheets.pop(idx)
         result_page = None
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(new_spec)
+    tk = tokens_of()
+    pagespec.validate(new_spec, tk)
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, new_spec)
     STATE = replace(STATE, spec=out_path)
-    resolved = pagespec.resolve(new_spec)
+    resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "action": action, "page": result_page if action == "duplicate" else page_id,
             "removed": page_id if action == "remove" else None,
@@ -639,7 +656,8 @@ def ratio_to_grid(x, y):
         fx, fy = float(x), float(y)
     except (TypeError, ValueError):
         raise ValueError("x／y 必须是 0..1 的比例数值") from None
-    cols, rows = theme.GRID["cols"], theme.GRID["rows"]
+    tk = tokens_of()
+    cols, rows = tk.grid["cols"], tk.grid["rows"]
     col = int(round(fx * cols))
     row = int(round(fy * rows))
     # 落在右／下边界时夹回最后一格，避免换算出越界坐标。
@@ -675,7 +693,8 @@ def act_drag_block(body):
     if blk.get("role") == "figure":
         raise ValueError("图框按 vband 纵向定位，不支持网格拖拽；请改用块编辑")
     col, row = ratio_to_grid(body.get("x"), body.get("y"))
-    cols, rows_total = theme.GRID["cols"], theme.GRID["rows"]
+    tk = tokens_of()
+    cols, rows_total = tk.grid["cols"], tk.grid["rows"]
     span = blk.get("span", 1)
     rows = blk.get("rows", 1)
     if body.get("span") is not None:
@@ -699,13 +718,13 @@ def act_drag_block(body):
         row = max(0, rows_total - rows)
         clamped = True
     blk["col"], blk["row"], blk["span"], blk["rows"] = col, row, span, rows
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(new_spec)
+    tk = tokens_of()
+    pagespec.validate(new_spec, tk)
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, new_spec)
     STATE = replace(STATE, spec=out_path)
-    resolved = pagespec.resolve(new_spec)
+    resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "block": bi, "clamped": clamped,
             "grid": {"col": col, "row": row, "span": span, "rows": rows},
@@ -775,13 +794,13 @@ def act_page_split(body):
     _norm_rows(tail_sheet["blocks"])
     tail_sheet["split_from"] = page_id
     sheets.insert(idx + 1, tail_sheet)
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(new_spec)
+    tk = tokens_of()
+    pagespec.validate(new_spec, tk)
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, new_spec)
     STATE = replace(STATE, spec=out_path)
-    resolved = pagespec.resolve(new_spec)
+    resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "new_page": new_id, "at_row": at_row,
             "spec": _rel(out_path), "warnings": warns}
@@ -818,7 +837,7 @@ def act_page_merge(body):
     extra = copy.deepcopy(b.get("blocks", []))
     _norm_rows(extra)
     # 网格只有固定行数：两页块相加可能超行，需按可用行压缩。
-    total_rows = theme.GRID["rows"]
+    total_rows = tokens_of().grid["rows"]
     used = max([x.get("row", 0) + x.get("rows", 1) for x in merged
                 if isinstance(x.get("row"), int)] or [0])
     room = max(1, total_rows - used)
@@ -839,13 +858,13 @@ def act_page_merge(body):
     a["blocks"] = merged
     a["merged_from"] = (a.get("merged_from") or []) + [b.get("id")]
     sheets.pop(drop)
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(new_spec)
+    tk = tokens_of()
+    pagespec.validate(new_spec, tk)
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, new_spec)
     STATE = replace(STATE, spec=out_path)
-    resolved = pagespec.resolve(new_spec)
+    resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": a.get("id"), "removed": b.get("id"),
             "spec": _rel(out_path), "warnings": warns}
@@ -880,13 +899,13 @@ def act_page_type(body):
     sheet["blocks"] = (_blocks_type_b(sheet, texts) if target == "B"
                        else _blocks_type_a(sheet, texts))
     sheet["page_type"] = target
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(new_spec)
+    tk = tokens_of()
+    pagespec.validate(new_spec, tk)
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, new_spec)
     STATE = replace(STATE, spec=out_path)
-    resolved = pagespec.resolve(new_spec)
+    resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "changed": True, "page": page_id, "page_type": target,
             "from": current, "spec": _rel(out_path), "warnings": warns}
@@ -941,13 +960,13 @@ def act_edit_block_text(body):
             blk["text"] = text
         else:
             raise ValueError("该块没有可编辑的文字字段")
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(new_spec)
+    tk = tokens_of()
+    pagespec.validate(new_spec, tk)
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, new_spec)
     STATE = replace(STATE, spec=out_path)
-    resolved = pagespec.resolve(new_spec)
+    resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "spec": _rel(out_path), "page": page_id, "block": block_i,
             "warnings": warns}
@@ -962,8 +981,7 @@ def act_reset_spec(body):
     original = _read_json(base_ctx.spec, {})
     if not original:
         raise ValueError("读不到项目原始页规格：%s" % _rel(base_ctx.spec))
-    theme.load_tokens(STATE.tokens)
-    pagespec.validate(original)
+    pagespec.validate(original, tokens_of())
     out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     _write_json(out_path, original)

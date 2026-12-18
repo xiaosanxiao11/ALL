@@ -121,8 +121,9 @@ def test_drag_resize_clamped_to_grid(workdir):
                         "span": 99, "rows": 99})
     new = json.loads((workdir / "spec-编辑后.json").read_text(encoding="utf-8"))
     blk = new["sheets"][0]["blocks"][1]
-    assert blk["span"] <= theme.GRID["cols"]
-    assert blk["row"] + blk["rows"] <= theme.GRID["rows"]
+    grid = theme.Tokens.load().grid
+    assert blk["span"] <= grid["cols"]
+    assert blk["row"] + blk["rows"] <= grid["rows"]
 
 
 def test_drag_rejects_figure_block(workdir):

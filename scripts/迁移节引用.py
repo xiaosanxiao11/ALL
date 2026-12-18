@@ -68,7 +68,7 @@ def main():
         print(__doc__)
         return 2
     src, outline_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
-    theme.load_tokens()
+    tk = theme.Tokens.load()
     spec = pagespec.load(src)
     outline = docdoc.parse_outline(outline_path)
     try:
@@ -76,7 +76,7 @@ def main():
     except ValueError as e:
         print("ERR:", e)
         return 1
-    pagespec.validate(out)
+    pagespec.validate(out, tk)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)

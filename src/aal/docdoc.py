@@ -40,53 +40,61 @@ def _box(role, text, box, style, **extra):
     return b
 
 
-def _st(size_key, font_key, color_key):
-    return {"size": theme.SIZE[size_key], "font": theme.FONT[font_key],
-            "color": theme.COLOR[color_key]["hex"]}
+def _tk(tokens):
+    """取令牌：显式传入优先，缺省回落当前令牌（兼容旧调用）。"""
+    return tokens if tokens is not None else theme.current()
+
+
+def _st(size_key, font_key, color_key, tokens=None):
+    tk = _tk(tokens)
+    return {"size": tk.size[size_key], "font": tk.font[font_key],
+            "color": tk.color[color_key]["hex"]}
 
 
 # ----------------------------------------------------------------- 页面范式 ----
-def chapter_page(ch, seq):
+def chapter_page(ch, seq, tokens=None):
     """章隔页：章号大字、章名、主色横线；落版心左半。"""
-    live = theme.live_area()
+    tk = _tk(tokens)
+    live = tk.live_area()
     x0, x1 = live["x0"], live["x1"]
     y = live["y0"]
     blocks = [
         _box("chapter_no", "%02d" % ch["no"],
              [x0, y + 22, x1, y + 82],
-             _st("chapter_no", "latin_bold", "primary")),
+             _st("chapter_no", "latin_bold", "primary", tk)),
         _box("chapter_title", ch["name"],
              [x0, y + 84, x1, y + 104],
-             _st("chapter_title", "title", "ink")),
+             _st("chapter_title", "title", "ink", tk)),
         _box("chapter_rule", "",
              [x0, y + 112, x1, y + 112],
-             {"stroke": theme.COLOR["primary"]["hex"], "pt": theme.HAIRLINE_PT}),
+             {"stroke": tk.color["primary"]["hex"], "pt": tk.hairline_pt}),
     ]
     return {"id": "C%02d" % ch["no"], "page_type": "chapter_page", "master": "章隔页",
             "seq": seq, "chapter": ch["no"], "blocks": blocks}
 
 
-def toc_page(outline, seq, page_numbers=None):
+def toc_page(outline, seq, page_numbers=None, tokens=None):
     """目录页：一级章 ＋ 二级节，按高度均衡分 3 栏。
 
     page_numbers: {节号: 页序}，M4 起回填真实页序；传 None 时不标页码。
     """
-    live = theme.live_area()
+    tk = _tk(tokens)
+    live = tk.live_area()
     blocks = [
         _box("toc_title", "目　录",
              [live["x0"], live["y0"], live["x1"], live["y0"] + 20],
-             _st("toc_title", "title", "primary")),
+             _st("toc_title", "title", "primary", tk)),
     ]
     chapters = outline["chapters"]
     cols = 3
-    gutter = theme.GRID["col_gutter"]
+    gutter = tk.grid["col_gutter"]
     col_w = (live["w"] - gutter * (cols - 1)) / cols
     top = live["y0"] + 28
     bottom = live["y1"]
     # 高度：章行 8.6、节行 6.2、章后空 2.4
     # 行高按字号算：18pt×1.2≈7.6mm、14pt×1.2≈5.9mm，再留余量，避免裁字
-    h_ch = round(theme.SIZE["toc_chapter"] * 0.3528 * 1.25 + 0.6, 1)   # ≈10.6
-    h_sec = round(theme.SIZE["toc_section"] * 0.3528 * 1.25 + 0.4, 1)  # ≈7.6
+    h_ch = round(tk.size["toc_chapter"] * 0.3528 * 1.25 + 0.6, 1)   # ≈10.6
+    h_sec = round(tk.size["toc_section"] * 0.3528 * 1.25 + 0.4, 1)  # ≈7.6
     h_gap = 2.0
 
     groups = []
@@ -112,17 +120,17 @@ def toc_page(outline, seq, page_numbers=None):
         for ch in group:
             blocks.append(_box("toc_chapter", "%02d　%s" % (ch["no"], ch["name"]),
                                [x0, y, x0 + col_w, y + h_ch - 0.6],
-                               _st("toc_chapter", "title", "ink")))
+                               _st("toc_chapter", "title", "ink", tk)))
             y += h_ch
             for s in ch["sections"]:
                 blocks.append(_box("toc_section", "%s　%s" % (s["no"], s["name"]),
                                    [x0 + 7, y, x0 + col_w, y + h_sec - 0.4],
-                                   _st("toc_section", "body", "gray")))
+                                   _st("toc_section", "body", "gray", tk)))
                 if page_numbers is not None:
                     pn = page_numbers.get(s["no"])
                     blocks.append(_box("toc_page_no", "" if pn is None else str(pn),
                                        [x0 + col_w - 12, y, x0 + col_w, y + h_sec - 0.4],
-                                       _st("toc_section", "latin_regular", "gray"),
+                                       _st("toc_section", "latin_regular", "gray", tk),
                                        align="right"))
                 y += h_sec
             y += h_gap
@@ -133,61 +141,68 @@ def toc_page(outline, seq, page_numbers=None):
             "blocks": blocks, "warn": warns}
 
 
-def corner_of(section_no, section_name, chapter_no, chapter_name):
+def corner_of(section_no, section_name, chapter_no, chapter_name, tokens=None):
     """正文母版角标：左上，无页眉线（规则 04 §二.9）。"""
-    live = theme.live_area()
+    tk = _tk(tokens)
+    live = tk.live_area()
     x0, y0 = live["x0"], live["y0"]
     return {
         "section_no": _box("mark", section_no or "", [x0, y0, x0 + 16, y0 + 6],
-                           _st("mark", "latin_bold", "primary")),
+                           _st("mark", "latin_bold", "primary", tk)),
         "section_name": _box("section_name", section_name or "", [x0 + 18, y0, x0 + 78, y0 + 6],
-                             _st("mark", "title", "primary")),
+                             _st("mark", "title", "primary", tk)),
         "chapter_name": _box("chapter_name", "第%s章　%s" % (_cn(chapter_no), chapter_name or ""),
                              [x0 + 80, y0, live["x1"], y0 + 6],
-                             _st("note", "body", "gray")),
+                             _st("note", "body", "gray", tk)),
     }
 
 
-def footer(page_no):
+def footer(page_no, tokens=None):
     """页脚页码：版心下方居中，14pt（无页眉，规则 04 §二.9）。"""
-    live = theme.live_area()
+    tk = _tk(tokens)
+    live = tk.live_area()
     cx = (live["x0"] + live["x1"]) / 2.0
     return {"type": "footer", "text": str(page_no),
             "box": [cx - 12, live["y1"] + 3, cx + 12, live["y1"] + 9],
-            "style": _st("footer", "latin_regular", "gray")}
+            "style": _st("footer", "latin_regular", "gray", tk)}
 
 
-def content_master():
+def content_master(tokens=None):
     """正文母版：承载角标三格与页脚，框体与样式在此定义一次。
 
     页脚用 InDesign 自动页码（出件时替换），角标文字按页 override。
     """
-    live = theme.live_area()
+    tk = _tk(tokens)
+    live = tk.live_area()
     x0, y0 = live["x0"], live["y0"]
     cx = (live["x0"] + live["x1"]) / 2.0
     return {
         "name": "正文母版",
         "items": [
             {"role": "corner_section_no", "text": "",
-             "box": [x0, y0, x0 + 16, y0 + 6], "style": _st("mark", "latin_bold", "primary")},
+             "box": [x0, y0, x0 + 16, y0 + 6],
+             "style": _st("mark", "latin_bold", "primary", tk)},
             {"role": "corner_section_name", "text": "",
-             "box": [x0 + 18, y0, x0 + 78, y0 + 6], "style": _st("mark", "title", "primary")},
+             "box": [x0 + 18, y0, x0 + 78, y0 + 6],
+             "style": _st("mark", "title", "primary", tk)},
             {"role": "corner_chapter_name", "text": "",
-             "box": [x0 + 80, y0, live["x1"], y0 + 6], "style": _st("note", "body", "gray")},
+             "box": [x0 + 80, y0, live["x1"], y0 + 6],
+             "style": _st("note", "body", "gray", tk)},
             {"role": "footer", "text": "", "auto_page_number": True,
              "box": [cx - 12, live["y1"] + 3, cx + 12, live["y1"] + 9],
-             "style": _st("footer", "latin_regular", "gray")},
+             "style": _st("footer", "latin_regular", "gray", tk)},
         ],
     }
 
 
-def build(spec, outline, with_page_numbers=False):
+def build(spec, outline, with_page_numbers=False, tokens=None):
     """文档级版式：目录页 → 每章章隔页 → 章内页（页规格 sheets 按大纲章／节顺序落位）。
 
     with_page_numbers=True 时，先在章内页顺序上算出「节号→页序」，回填到目录页。
     页规格中有章或节不在大纲时显式报错，不得静默丢弃该 sheet。
     节可用 section_id 或旧的 section 编号引用；两者都有时须一致。
     """
+    tk = _tk(tokens)
     by_no, by_id = {}, {}
     for ch in outline["chapters"]:
         for sec in ch["sections"]:
@@ -233,10 +248,10 @@ def build(spec, outline, with_page_numbers=False):
                 page_numbers.setdefault(sec["no"], seq)
                 seq += 1
 
-    pages = [toc_page(outline, 1, page_numbers if with_page_numbers else None)]
+    pages = [toc_page(outline, 1, page_numbers if with_page_numbers else None, tk)]
     for kind, data, sq in order:
         if kind == "chapter":
-            pages.append(chapter_page(data, sq))
+            pages.append(chapter_page(data, sq, tk))
         else:
             ch, sec, sh = data
             pg = dict(sh)
@@ -244,8 +259,8 @@ def build(spec, outline, with_page_numbers=False):
             pg["page_type"] = "content"
             pg["master"] = "正文母版"
             pg["section"] = sec["no"]
-            pg["corner"] = corner_of(sec["no"], sec["name"], ch["no"], ch["name"])
-            pg["footer"] = footer(sq)
+            pg["corner"] = corner_of(sec["no"], sec["name"], ch["no"], ch["name"], tk)
+            pg["footer"] = footer(sq, tk)
             # 角标文字按页给出，框体与样式由母版承载。
             pg["masterOverrides"] = {
                 "corner_section_no": pg["corner"]["section_no"]["text"],
@@ -253,9 +268,9 @@ def build(spec, outline, with_page_numbers=False):
                 "corner_chapter_name": pg["corner"]["chapter_name"]["text"],
             }
             pages.append(pg)
-    return {"page_size_mm": [theme.PAGE_W, theme.PAGE_H],
-            "margin_mm": dict(theme.MARGIN),
-            "masters": {"正文母版": content_master()},
+    return {"page_size_mm": [tk.page_w, tk.page_h],
+            "margin_mm": dict(tk.margin),
+            "masters": {"正文母版": content_master(tk)},
             "master_names": ["正文母版", "章隔页", "目录页"],
             "pages": pages}
 

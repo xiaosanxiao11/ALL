@@ -20,9 +20,14 @@ OVERFLOW_TOL = 0.5      # 高差容差 mm
 CAPTION_GAP = 2.0       # 图框与图注间距 mm
 
 
-def _style(role):
+def _tk(tokens):
+    """取令牌：显式传入优先，缺省回落当前令牌（兼容旧调用）。"""
+    return tokens if tokens is not None else theme.current()
+
+
+def _style(role, tokens=None):
     from . import pagespec
-    return pagespec.style_of(role)
+    return pagespec.style_of(role, tokens)
 
 
 def char_width_mm(size_pt, ch):
@@ -82,34 +87,34 @@ def line_count(text, width_mm, size_pt):
     return max(1, lines)
 
 
-def item_height(it, width_mm):
+def item_height(it, width_mm, tokens=None):
     st = it["style"]
-    return line_count(it["text"], width_mm, st["size"]) * st["size"] * PT2MM * theme.LEADING
+    return line_count(it["text"], width_mm, st["size"]) * st["size"] * PT2MM * _tk(tokens).leading
 
 
-def block_lines(block, width_mm):
+def block_lines(block, width_mm, tokens=None):
     """块内各项自上而下，返回 [(item, [x0,y0,x1,y1])] 相对块左上角。"""
     out = []
     y = 0.0
     for it in block["items"]:
-        h = item_height(it, width_mm)
+        h = item_height(it, width_mm, tokens)
         out.append((it, [0.0, y, width_mm, y + h]))
         y += h + ITEM_GAP
     return out, max(0.0, y - ITEM_GAP)
 
 
-def render_items(block, width_mm, height_mm):
+def render_items(block, width_mm, height_mm, tokens=None):
     """把块内项排进块框：顶对齐，padding 取 CELL_PAD。"""
-    pad = theme.CELL_PAD
+    pad = _tk(tokens).cell_pad
     inner_w = width_mm - 2 * pad["x"]
-    lines, used = block_lines(block, inner_w)
+    lines, used = block_lines(block, inner_w, tokens)
     placed = []
     for it, box in lines:
         placed.append((it, [box[0], box[1], box[2], box[3]]))
     return placed, used, inner_w
 
 
-def _figure_block(sheet, bi, b, col, span, warns):
+def _figure_block(sheet, bi, b, col, span, warns, tokens=None):
     """图框块：横向按栏网格、纵向按 GUIDE_Y 分带；图注贴图框底边下方。
 
     页规格写法：
@@ -117,28 +122,29 @@ def _figure_block(sheet, bi, b, col, span, warns):
          "caption":"桩基础示意图", "src":"...", "alt":"..."}
     vband 缺省 main（上分界线→下分界线，样本实测 38→259）。
     """
+    tk = _tk(tokens)
     sid = sheet.get("id")
     vband = b.get("vband", "main")
     try:
-        y0, y1 = theme.vband_range(vband)
+        y0, y1 = tk.vband_range(vband)
     except ValueError as e:
         raise ValueError("%s.blocks[%d]: %s" % (sid, bi, e)) from e
-    x0 = theme.col_x(col)
-    x1 = x0 + theme.col_span_w(span)
+    x0 = tk.col_x(col)
+    x1 = x0 + tk.col_span_w(span)
 
     caption = b.get("caption", "")
     items = []
     cap_h = 0.0
     if caption:
-        st = _style("figure")
+        st = _style("figure", tk)
         cap_w = x1 - x0
-        cap_h = item_height({"role": "figure", "text": caption, "style": st}, cap_w)
+        cap_h = item_height({"role": "figure", "text": caption, "style": st}, cap_w, tk)
         cap_y = y1 + CAPTION_GAP
         items.append({"role": "figure_caption", "text": caption, "style": st,
                       "box": [round(x0, 2), round(cap_y, 2),
                               round(x1, 2), round(cap_y + cap_h, 2)],
                       "need_h": round(cap_h, 1)})
-        live = theme.live_area()
+        live = tk.live_area()
         if cap_y + cap_h > live["y1"] + OVERFLOW_TOL:
             warns.append("%s.blocks[%d] 图注底边 %.1f mm 超版心 %.1f mm"
                          % (sid, bi, cap_y + cap_h, live["y1"]))
@@ -155,8 +161,9 @@ def _figure_block(sheet, bi, b, col, span, warns):
             "used_h": round(y1 - y0, 1)}
 
 
-def grid_layout(sheet):
+def grid_layout(sheet, tokens=None):
     """按网格落块；块内项排布；返回绝对坐标与告警列表。"""
+    tk = _tk(tokens)
     warns = []
     out_blocks = []
     occupied = {}
@@ -168,7 +175,7 @@ def grid_layout(sheet):
         # 图框块：横向按栏网格，纵向按 GUIDE_Y 分带（样本实测主带 38→259），
         # 图注从图框底边向下反算，两者都不写死坐标。图框不占行网格，先于行校验处理。
         if b["role"] == "figure":
-            if col < 0 or col + span > theme.GRID["cols"]:
+            if col < 0 or col + span > tk.grid["cols"]:
                 raise ValueError("%s.blocks[%d]: 图框越出 12 栏" % (sheet.get("id"), bi))
             # 纵向覆盖整条分带：登记其横向栏覆盖的全部行，避免误报「整行空置」。
             vband = b.get("vband", "main")
@@ -184,12 +191,13 @@ def grid_layout(sheet):
                         warns.append("%s.blocks[%d] 与 blocks[%d] 在格 (%d,%d) 重叠"
                                      % (sheet.get("id"), bi, occupied[(c, r)], c, r))
                     occupied[(c, r)] = bi
-            out_blocks.append(_figure_block(sheet, bi, b, col, span, warns))
+            out_blocks.append(_figure_block(sheet, bi, b, col, span, warns, tk))
             continue
 
         row = int(b["row"])
         rows = int(b.get("rows", 1))
-        if col < 0 or row < 0 or col + span > theme.GRID["cols"] or row + rows > theme.GRID["rows"]:
+        if (col < 0 or row < 0 or col + span > tk.grid["cols"]
+                or row + rows > tk.grid["rows"]):
             raise ValueError("%s.blocks[%d]: 越出 12×4 网格" % (sheet.get("id"), bi))
         for c in range(col, col + span):
             for r in range(row, row + rows):
@@ -198,20 +206,20 @@ def grid_layout(sheet):
                                  % (sheet.get("id"), bi, occupied[(c, r)], c, r))
                 occupied[(c, r)] = bi
 
-        box = theme.cell_box(col, span, row, rows)
+        box = tk.cell_box(col, span, row, rows)
         if b.get("h_mm"):
             # 块可在格内取更矮的固定高度（如结论条 40 mm，贴行顶）
             box = [box[0], box[1], box[2], box[1] + float(b["h_mm"])]
         bw, bh = box[2] - box[0], box[3] - box[1]
-        pad = theme.CELL_PAD
+        pad = tk.cell_pad
 
         # 结论带：整块作为形状，文字离边留 10/5 mm
         if b["role"] == "conclusion":
-            cpad = theme.CONCLUSION_PAD
+            cpad = tk.conclusion_pad
             item = {"role": "conclusion", "text": b.get("text", ""),
-                    "style": _style("conclusion")}
+                    "style": _style("conclusion", tk)}
             inner_w = bw - 2 * cpad["x"]
-            need = item_height(item, inner_w) + 2 * cpad["y"]
+            need = item_height(item, inner_w, tk) + 2 * cpad["y"]
             if need > bh + OVERFLOW_TOL:
                 warns.append("%s.blocks[%d] 结论带需 %.1f mm，格高 %.1f mm"
                              % (sheet.get("id"), bi, need, bh))
@@ -232,8 +240,8 @@ def grid_layout(sheet):
         inner_w = bw - 2 * pad["x"]
         for it_raw in b.get("items", []):
             it = {"role": it_raw["role"], "text": it_raw.get("text", ""),
-                  "style": _style(it_raw["role"])}
-            h = item_height(it, inner_w)
+                  "style": _style(it_raw["role"], tk)}
+            h = item_height(it, inner_w, tk)
             # 项 box 用相对块的 [x0, y0, x1, y1]；x1 是右边界，不是宽度。
             items.append({**it, "box": [pad["x"], round(y, 2),
                                          round(pad["x"] + inner_w, 2), round(y + h, 2)],
@@ -255,9 +263,9 @@ def grid_layout(sheet):
                          % (sheet.get("id"), bi, b["role"], used, bh))
         chars = sum(len(it["text"].replace("\n", "")) for it in items
                     if it["role"] == "body")
-        if chars > theme.MAX_CHARS_PER_BLOCK:
+        if chars > tk.max_chars_per_block:
             warns.append("%s.blocks[%d] 正文合计 %d 字 > %d 字／块"
-                         % (sheet.get("id"), bi, chars, theme.MAX_CHARS_PER_BLOCK))
+                         % (sheet.get("id"), bi, chars, tk.max_chars_per_block))
         out_blocks.append({
             "role": b["role"], "box": [round(v, 2) for v in box],
             "pad": pad, "grid": [col, span, row, rows],
@@ -269,7 +277,7 @@ def grid_layout(sheet):
             "used_h": round(used, 1),
         })
 
-    free = [(c, r) for c in range(theme.GRID["cols"]) for r in range(theme.GRID["rows"])
+    free = [(c, r) for c in range(tk.grid["cols"]) for r in range(tk.grid["rows"])
             if (c, r) not in occupied]
     # 几何重叠：图框不占行网格，仅靠格坐标登记查不出「band 铺满 12 栏压到图框」。
     # 这里按实际矩形两两比对（图框 vs 其余块），压图即告警。
@@ -287,8 +295,8 @@ def grid_layout(sheet):
     panels = sum(1 for b in out_blocks if b["role"] == "panel")
     if panels > 4:
         warns.append("%s: 分块 %d 个 > 4（规则 04 §二.11）" % (sheet.get("id"), panels))
-    zero_rows = [r for r in range(theme.GRID["rows"])
-                 if all((c, r) not in occupied for c in range(theme.GRID["cols"]))]
+    zero_rows = [r for r in range(tk.grid["rows"])
+                 if all((c, r) not in occupied for c in range(tk.grid["cols"]))]
     if zero_rows:
         warns.append("%s: 第 %s 行整行空置（留图/留白需注明）"
                      % (sheet.get("id"), ",".join(str(r + 1) for r in zero_rows)))

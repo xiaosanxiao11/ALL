@@ -38,36 +38,42 @@ def load_theme():
     theme.load_tokens()
 
 
+@pytest.fixture(scope="module")
+def tk():
+    """显式令牌：本文件断言一律走它，不依赖 theme 的进程全局值。"""
+    return theme.Tokens.load(TOKENS)
+
+
 # ------------------------------------------------------------------ 令牌 ----
 def test_tokens_file_exists():
     assert os.path.exists(TOKENS)
 
 
-def test_theme_geometry():
+def test_theme_geometry(tk):
     """几何沿用样本实测：A3 横版、边距 15/15/20/15。"""
-    assert theme.PAGE_W == 420
-    assert theme.PAGE_H == 297
-    assert theme.MARGIN["top"] == 15
-    assert theme.MARGIN["bottom"] == 15
-    assert theme.MARGIN["left"] == 20
-    assert theme.MARGIN["right"] == 15
-    live = theme.live_area()
+    assert tk.page_w == 420
+    assert tk.page_h == 297
+    assert tk.margin["top"] == 15
+    assert tk.margin["bottom"] == 15
+    assert tk.margin["left"] == 20
+    assert tk.margin["right"] == 15
+    live = tk.live_area()
     assert live["w"] == pytest.approx(385, abs=0.01)
     assert live["h"] == pytest.approx(267, abs=0.01)
 
 
-def test_theme_colors_cmyk():
+def test_theme_colors_cmyk(tk):
     """主色朱砂红与墨绿的 CMYK 值与已定方案一致。"""
-    assert theme.COLOR["primary"]["cmyk"] == pytest.approx([0, 85, 80, 5], abs=0.01)
-    assert theme.COLOR["secondary"]["cmyk"] == pytest.approx([80, 30, 75, 20], abs=0.01)
+    assert tk.color["primary"]["cmyk"] == pytest.approx([0, 85, 80, 5], abs=0.01)
+    assert tk.color["secondary"]["cmyk"] == pytest.approx([80, 30, 75, 20], abs=0.01)
 
 
-def test_hue_families():
+def test_hue_families(tk):
     """色相审计：颜色归入红／绿／灰阶三族，且主色在红族、配色在绿族。"""
-    fam = theme.hue_audit()
+    fam = tk.hue_audit()
     assert set(fam.keys()) == {"红", "绿", "灰阶"}
-    assert theme.COLOR["primary"]["name"] in fam["红"]
-    assert theme.COLOR["secondary"]["name"] in fam["绿"]
+    assert tk.color["primary"]["name"] in fam["红"]
+    assert tk.color["secondary"]["name"] in fam["绿"]
 
 
 # ------------------------------------------------------------------ 页规格 ----
@@ -189,14 +195,14 @@ def test_spec_ch2_b_loads():
         assert len(figs) == 1, sh["id"]
 
 
-def test_figure_box_from_tokens():
+def test_figure_box_from_tokens(tk):
     """图框几何由令牌反算，不写死样本坐标。
 
     纵向＝GUIDE_Y 主带（38→259）；横向＝栏网格边界。
     """
     spec = pagespec.load(SPEC_CH2_B)
     resolved = pagespec.resolve(spec)
-    top, bottom = theme.GUIDE_Y["top_band"], theme.GUIDE_Y["bottom_band"]
+    top, bottom = tk.guide_y["top_band"], tk.guide_y["bottom_band"]
     for pg in resolved:
         figs = [b for b in pg["blocks"] if b["role"] == "figure"]
         assert len(figs) == 1, pg["id"]
@@ -205,8 +211,8 @@ def test_figure_box_from_tokens():
         assert box[3] == pytest.approx(bottom, abs=0.01), "图框底边应落在下分界线"
         # 横向必须落在栏边界上：12 栏的左边界＋最后一栏的右边界。
         # 注意 col_x(12)=410 已超出栏网格，右边界是 col_x(11)+col_w=405（＝版心右边）。
-        col_edges = [theme.col_x(i) for i in range(theme.GRID["cols"])]
-        col_edges.append(theme.col_x(theme.GRID["cols"] - 1) + theme.GRID["col_w"])
+        col_edges = [tk.col_x(i) for i in range(tk.grid["cols"])]
+        col_edges.append(tk.col_x(tk.grid["cols"] - 1) + tk.grid["col_w"])
         assert any(abs(box[0] - e) < 0.01 for e in col_edges), box[0]
         assert any(abs(box[2] - e) < 0.01 for e in col_edges), box[2]
 

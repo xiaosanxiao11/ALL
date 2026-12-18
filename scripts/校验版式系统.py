@@ -24,17 +24,16 @@ from aal import docdoc, theme  # noqa: E402
 
 def main():
     sys_path, outline_path, report = sys.argv[1], sys.argv[2], sys.argv[3]
-    theme.load_tokens()
+    token_path = os.path.join(ROOT, "inputs", "令牌", "tokens.json")
+    tokens = theme.Tokens.load(token_path)
     system = json.load(open(sys_path, encoding="utf-8"))
     outline = docdoc.parse_outline(outline_path)
-    token_path = os.path.join(ROOT, "inputs", "令牌", "tokens.json")
-    tokens = theme.load_tokens(token_path)
 
     errs = []
     rows = []
 
     # 1 色相
-    groups = theme.hue_audit(tokens)
+    groups = tokens.hue_audit()
     if len(groups) > 5:
         errs.append("色相 %d 族 > 5：%s" % (len(groups), list(groups)))
     rows.append(("色相族", "%d 族（%s）" % (len(groups), "、".join(groups)), "通过" if len(groups) <= 5 else "ERR"))

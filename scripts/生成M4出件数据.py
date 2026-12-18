@@ -51,8 +51,8 @@ STYLE_DEF = {
 }
 
 
-def font_name(tok):
-    f = theme.FONT[tok]
+def font_name(tok, tk):
+    f = tk.font[tok]
     return "%s\t%s" % (f["family"], f["style"])
 
 
@@ -93,22 +93,22 @@ def resolve_src(src, workspace_root):
 
 def main():
     spec_path, outline_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
-    theme.load_tokens()
+    tk = theme.Tokens.load()
     spec = pagespec.load(spec_path)
-    resolved_cache = {pg["id"]: pg for pg in pagespec.resolve(spec)}
+    resolved_cache = {pg["id"]: pg for pg in pagespec.resolve(spec, tk)}
     outline = docdoc.parse_outline(outline_path)
-    built = docdoc.build(spec, outline, with_page_numbers=True)
+    built = docdoc.build(spec, outline, with_page_numbers=True, tokens=tk)
 
     swatches = [{"name": "AAL/%s" % c["name"], "key": k,
                  "cmyk": [round(v, 2) for v in c["cmyk"]]}
-                for k, c in theme.COLOR.items()]
+                for k, c in tk.color.items()]
     styles = []
     for key, (name, size_key, font_key, color_key, lf) in STYLE_DEF.items():
-        size = theme.SIZE[size_key]
+        size = tk.size[size_key]
         styles.append({"key": key, "name": name, "size": size,
                        "leading": round(size * lf, 2),
-                       "font": font_name(font_key),
-                       "color": "AAL/%s" % theme.COLOR[color_key]["name"]})
+                       "font": font_name(font_key, tk),
+                       "color": "AAL/%s" % tk.color[color_key]["name"]})
 
     pages = []
     for bp in built["pages"]:
@@ -121,8 +121,8 @@ def main():
                     x0, y0, x1, y1 = b["box"]
                     lines.append({"kind": "chapter_rule", "box": [round(y0, 2), round(x0, 2),
                                                                   round(y0, 2), round(x1, 2)],
-                                  "color": "AAL/%s" % theme.COLOR["primary"]["name"],
-                                  "pt": theme.HAIRLINE_PT})
+                                  "color": "AAL/%s" % tk.color["primary"]["name"],
+                                  "pt": tk.hairline_pt})
                     continue
                 items.append({"role": role, "style": role,
                               "text": b.get("text", ""),
@@ -135,7 +135,7 @@ def main():
             for b in rpg["blocks"]:
                 if b["role"] == "conclusion":
                     rects.append({"kind": "conclusion-bg", "box": yxbox(b["box"]),
-                                  "color": "AAL/%s" % theme.COLOR["secondary"]["name"],
+                                  "color": "AAL/%s" % tk.color["secondary"]["name"],
                                   "stroke": 0})
                     for it in b["items"]:
                         items.append({"role": it["role"],
@@ -148,7 +148,7 @@ def main():
                     fr = b["frame"]
                     abs_src, reason = resolve_src(fr.get("src", ""), ROOT)
                     rects.append({"kind": "figure-frame", "box": yxbox(fr["box"]),
-                                  "color": "AAL/%s" % theme.COLOR["hair"]["name"],
+                                  "color": "AAL/%s" % tk.color["hair"]["name"],
                                   "stroke": 0.3, "stroke_dashed": abs_src is None,
                                   "src": abs_src or fr.get("src", ""),
                                   "src_rel": fr.get("src", ""),
@@ -168,7 +168,7 @@ def main():
                         continue
                     if it["role"] in ("figure", "table"):
                         rects.append({"kind": "placeholder", "box": yxbox(it["box"]),
-                                      "color": "AAL/%s" % theme.COLOR["gray"]["name"],
+                                      "color": "AAL/%s" % tk.color["gray"]["name"],
                                       "stroke": 1.0})
                         continue
                     items.append({"role": it["role"],
@@ -201,8 +201,8 @@ def main():
         masters[name] = {"name": name, "items": mitems}
 
     data = {"version": spec["meta"]["版本"],
-            "page": {"w_mm": theme.PAGE_W, "h_mm": theme.PAGE_H,
-                     "margin_mm": dict(theme.MARGIN)},
+            "page": {"w_mm": tk.page_w, "h_mm": tk.page_h,
+                     "margin_mm": dict(tk.margin)},
             "swatches": swatches, "styles": styles,
             "masters": masters, "pages": pages}
     os.makedirs(os.path.dirname(out_path), exist_ok=True)

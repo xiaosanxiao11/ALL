@@ -87,33 +87,40 @@ def esc(s):
     return (s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def guides_html():
-    live = theme.live_area()
+def _tk(tokens):
+    """取令牌：显式传入优先，缺省回落当前令牌（兼容旧调用）。"""
+    return tokens if tokens is not None else theme.current()
+
+
+def guides_html(tokens=None):
+    tk = _tk(tokens)
+    live = tk.live_area()
     out = ['<div class="guide live" style="left:%.2fmm;top:%.2fmm;width:%.2fmm;height:%.2fmm"></div>'
            % (live["x0"], live["y0"], live["w"], live["h"])]
-    for i in range(theme.GRID["cols"]):
+    for i in range(tk.grid["cols"]):
         out.append('<div class="guide v" style="left:%.2fmm;top:%.2fmm;height:%.2fmm"></div>'
-                   % (theme.col_x(i), live["y0"], live["h"]))
+                   % (tk.col_x(i), live["y0"], live["h"]))
     out.append('<div class="guide v" style="left:%.2fmm;top:%.2fmm;height:%.2fmm"></div>'
                % (live["x1"], live["y0"], live["h"]))
-    for i in range(theme.GRID["rows"] + 1):
-        y = theme.row_y(i) if i < theme.GRID["rows"] else live["y1"]
+    for i in range(tk.grid["rows"] + 1):
+        y = tk.row_y(i) if i < tk.grid["rows"] else live["y1"]
         out.append('<div class="guide h" style="left:%.2fmm;top:%.2fmm;width:%.2fmm"></div>'
                    % (live["x0"], y, live["w"]))
-    for y in (theme.GUIDE_Y["top_band"], theme.GUIDE_Y["bottom_band"]):
+    for y in (tk.guide_y["top_band"], tk.guide_y["bottom_band"]):
         out.append('<div class="guide h band" style="left:%.2fmm;top:%.2fmm;width:%.2fmm"></div>'
                    % (live["x0"], y, live["w"]))
     return "\n".join(out)
 
 
-def render_item(it, page_id, bi, ii, origin=(0.0, 0.0)):
+def render_item(it, page_id, bi, ii, origin=(0.0, 0.0), tokens=None):
+    tk = _tk(tokens)
     st = it["style"]
     x0, y0, x1, y1 = it["box"]
     # 块内项：坐标相对块左上角（layout 已把项坐标算成页内绝对坐标）
     style = ["left:%.2fmm" % (x0 - origin[0]), "top:%.2fmm" % (y0 - origin[1]),
              "width:%.2fmm" % (x1 - x0), "height:%.2fmm" % (y1 - y0),
              "font-size:%.2fpt" % st["size"], "color:%s" % st["color"],
-             "line-height:%.2f" % theme.LEADING]
+             "line-height:%.2f" % tk.leading]
     if st["font"]["family"] == "Source Sans 3":
         style.append("font-family:var(--f-latin)")
         style.append("font-weight:700")
@@ -122,7 +129,7 @@ def render_item(it, page_id, bi, ii, origin=(0.0, 0.0)):
     else:
         style.append("font-weight:300")
     if st.get("bg"):
-        style.append("background:%s" % theme.COLOR[st["bg"]]["hex"])
+        style.append("background:%s" % tk.color[st["bg"]]["hex"])
     if it["role"] == "stat":
         lines = (it["text"] or "").split("\n")
         inner = ('<div class="stat-num">%s</div><div class="stat-cap">%s</div>'
@@ -136,7 +143,8 @@ def render_item(it, page_id, bi, ii, origin=(0.0, 0.0)):
                ",".join("%.1f" % v for v in it["box"]), inner))
 
 
-def render_block(pg, bi, b):
+def render_block(pg, bi, b, tokens=None):
+    tk = _tk(tokens)
     pid = pg["id"]
     x0, y0, x1, y1 = b["box"]
     style = ["left:%.2fmm" % x0, "top:%.2fmm" % y0,
@@ -161,7 +169,7 @@ def render_block(pg, bi, b):
         # 以最近的定位祖先（.blk）为基准，放进块内会被偏移进框里，
         # 故图注不嵌在 .blk 内，而由图框块返回「块 + 同级图注」两段。
         # 图注已是 .blk 的同级元素，定位基准是 .page，故不减块原点。
-        caps = "".join(render_item(it, pid, bi, ii, origin=(0.0, 0.0))
+        caps = "".join(render_item(it, pid, bi, ii, origin=(0.0, 0.0), tokens=tk)
                        for ii, it in enumerate(b["items"]))
         return ('<div class="%s" style="%s" %s>%s</div>%s'
                 % (cls, ";".join(style), attrs, inner, caps))
@@ -174,7 +182,7 @@ def render_block(pg, bi, b):
             inner += ('<div class="item" style="position:static;width:100%%;height:auto;'
                       'font-size:%.2fpt;line-height:%.2f;color:%s" data-page="%s" '
                       'data-block="%s" data-item="%s" data-role="%s">%s</div>'
-                      % (st["size"], theme.LEADING, st["color"], pid, bi, ii,
+                      % (st["size"], tk.leading, st["color"], pid, bi, ii,
                          it["role"], esc(it["text"]).replace("\n", "<br>")))
         return '<div class="%s" style="%s" %s>%s</div>' % (cls, ";".join(style), attrs, inner)
     attrs = ('data-page="%s" data-block="%s" data-role="%s" data-box="%s" data-grid="%s"'
@@ -182,34 +190,35 @@ def render_block(pg, bi, b):
                 ",".join(str(v) for v in b["grid"])))
     inner = ""
     for ii, it in enumerate(b["items"]):
-        inner += render_item(it, pid, bi, ii, origin=(x0, y0))
+        inner += render_item(it, pid, bi, ii, origin=(x0, y0), tokens=tk)
     return '<div class="%s" style="%s" %s>%s</div>' % (cls, ";".join(style), attrs, inner)
 
 
-def render(spec, title="AAL 预览", hint=None):
-    pages = pagespec.resolve(spec)
+def render(spec, title="AAL 预览", hint=None, tokens=None):
+    tk = _tk(tokens)
+    pages = pagespec.resolve(spec, tk)
     parts = []
     for pg in pages:
         parts.append('<div class="page" id="%s" data-section="%s">' % (pg["id"], pg["section"]))
         parts.append('<div class="page-tag">%s · %s</div>' % (pg["id"], esc(pg["section"])))
-        parts.append(guides_html())
+        parts.append(guides_html(tk))
         for lg in pg.get("rules", []):
             x0, y, x1, color = lg
             parts.append('<div class="guide h" style="left:%.2fmm;top:%.2fmm;width:%.2fmm;'
                          'border-top-color:%s;border-width:0.2mm"></div>'
                          % (x0, y, x1 - x0, color))
         for bi, b in enumerate(pg["blocks"]):
-            parts.append(render_block(pg, bi, b))
+            parts.append(render_block(pg, bi, b, tk))
         parts.append("</div>")
     if hint is None:
         hint = ("共 %d 页；A3 横版 420×297；版心 385×267（上 15／下 15／左 20／右 15）；"
                 "12 栏×4 行＋y=38／259 分界；主色朱砂红，配色墨绿；"
                 "地址栏加 ?guides=1 显示辅助线。点击块/项可记录 __aal_selected。" % len(pages))
     return HTML % {
-        "title": esc(title), "theme_css": theme.to_css(), "version": repr(spec["meta"]["版本"]),
-        "page_css": PAGE_CSS % {"w": theme.PAGE_W, "h": theme.PAGE_H,
-                                "stat": theme.SIZE["stat"],
-                                "cpad": theme.CONCLUSION_PAD["x"]},
+        "title": esc(title), "theme_css": tk.to_css(), "version": repr(spec["meta"]["版本"]),
+        "page_css": PAGE_CSS % {"w": tk.page_w, "h": tk.page_h,
+                                "stat": tk.size["stat"],
+                                "cpad": tk.conclusion_pad["x"]},
         "pages": "\n".join(parts), "hint": esc(hint),
     }
 
@@ -260,8 +269,9 @@ def _doc_el(el):
                ",".join("%.1f" % v for v in el["box"]), text))
 
 
-def render_document(spec, built, title="AAL 文档预览", hint=None):
+def render_document(spec, built, title="AAL 文档预览", hint=None, tokens=None):
     """渲染整份文档：目录页／章隔页／正文页（含正文母版角标与页脚）。"""
+    tk = _tk(tokens)
     pages = built["pages"]
     parts = []
     for pg in pages:
@@ -270,7 +280,7 @@ def render_document(spec, built, title="AAL 文档预览", hint=None):
                      % (pg["id"], ptype or "content", pg.get("master") or ""))
         parts.append('<div class="page-tag">%s · %s</div>'
                      % (pg["id"], esc(ptype or "正文")))
-        parts.append(guides_html())
+        parts.append(guides_html(tk))
         if ptype in ("toc", "chapter_page"):
             for el in pg.get("blocks", []):
                 parts.append(_doc_el(el))
@@ -283,7 +293,7 @@ def render_document(spec, built, title="AAL 文档预览", hint=None):
                     # 否则两枚节号在同一位置重叠（2026-12-15 修）。标题带高度因此仍由 mark 占位。
                     if b["role"] in ("panel", "band"):
                         b = dict(b, items=[it for it in b["items"] if it["role"] != "mark"])
-                    parts.append(render_block(rpg, bi, b))
+                    parts.append(render_block(rpg, bi, b, tk))
             for key in ("section_no", "section_name", "chapter_name"):
                 el = (pg.get("corner") or {}).get(key)
                 if el:
@@ -309,10 +319,10 @@ def render_document(spec, built, title="AAL 文档预览", hint=None):
                 % (len(pages), n_toc, n_ch, n_ct,
                    "、".join(built.get("master_names", []))))
     return HTML % {
-        "title": esc(title), "theme_css": theme.to_css(),
+        "title": esc(title), "theme_css": tk.to_css(),
         "version": repr(spec["meta"]["版本"]),
-        "page_css": (PAGE_CSS % {"w": theme.PAGE_W, "h": theme.PAGE_H,
-                                 "stat": theme.SIZE["stat"],
-                                 "cpad": theme.CONCLUSION_PAD["x"]}) + DOC_CSS,
+        "page_css": (PAGE_CSS % {"w": tk.page_w, "h": tk.page_h,
+                                 "stat": tk.size["stat"],
+                                 "cpad": tk.conclusion_pad["x"]}) + DOC_CSS,
         "pages": "\n".join(parts), "hint": esc(hint),
     }

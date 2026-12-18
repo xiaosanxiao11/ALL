@@ -39,7 +39,8 @@ def load(path):
     return spec
 
 
-def validate(spec):
+def validate(spec, tokens=None):
+    tk = tokens if tokens is not None else theme.current()
     if not isinstance(spec.get("sheets"), list):
         raise SpecError("缺 sheets 数组")
     meta = spec.get("meta", {})
@@ -47,7 +48,7 @@ def validate(spec):
         raise SpecError("meta.版本 必填")
     page = spec.get("page", {})
     for k in ("top", "bottom", "left", "right"):
-        if float(page.get("margin_mm", {}).get(k, theme.MARGIN[k])) != theme.MARGIN[k]:
+        if float(page.get("margin_mm", {}).get(k, tk.margin[k])) != tk.margin[k]:
             raise SpecError("page.margin_mm.%s 与已定几何不一致（M1 不许改页型几何）" % k)
     ids = set()
     for sh in spec["sheets"]:
@@ -67,11 +68,12 @@ def validate(spec):
         if not isinstance(blocks, list) or not blocks:
             raise SpecError("%s: blocks 必须是非空数组" % sid)
         for i, b in enumerate(blocks):
-            _check_block(sid, i, b)
+            _check_block(sid, i, b, tk)
     return True
 
 
-def _check_block(sid, i, b):
+def _check_block(sid, i, b, tokens=None):
+    tk = tokens if tokens is not None else theme.current()
     role = b.get("role")
     if role not in ROLES:
         raise SpecError("%s.blocks[%d]: role 非法 %r" % (sid, i, role))
@@ -86,9 +88,9 @@ def _check_block(sid, i, b):
             raise SpecError("%s.blocks[%d]: figure col/span 必须整数" % (sid, i)) from None
         if span < 1:
             raise SpecError("%s.blocks[%d]: figure 需 span ≥ 1" % (sid, i))
-        if col < 0 or col + span > theme.GRID["cols"]:
+        if col < 0 or col + span > tk.grid["cols"]:
             raise SpecError("%s.blocks[%d]: figure 横向越界（col=%d，span=%d，共 %d 栏）"
-                            % (sid, i, col, span, theme.GRID["cols"]))
+                            % (sid, i, col, span, tk.grid["cols"]))
         vband = b.get("vband", "main")
         if vband not in ("top", "main", "bottom"):
             raise SpecError("%s.blocks[%d]: figure.vband 非法 %r（top/main/bottom）"
@@ -117,9 +119,9 @@ def _check_block(sid, i, b):
     except (TypeError, ValueError):
         raise SpecError("%s.blocks[%d]: col/span/row/rows 必须整数" % (sid, i)) from None
     if (col < 0 or row < 0 or span < 1 or rows < 1
-            or col + span > theme.GRID["cols"] or row + rows > theme.GRID["rows"]):
+            or col + span > tk.grid["cols"] or row + rows > tk.grid["rows"]):
         raise SpecError("%s.blocks[%d]: 越出 %d×%d 网格（col=%d span=%d row=%d rows=%d）"
-                        % (sid, i, theme.GRID["cols"], theme.GRID["rows"],
+                        % (sid, i, tk.grid["cols"], tk.grid["rows"],
                            col, span, row, rows))
     if role in ("panel", "band"):
         items = b.get("items")
@@ -137,10 +139,11 @@ def _check_block(sid, i, b):
             raise SpecError("%s.blocks[%d]: text 必须字符串" % (sid, i))
 
 
-def style_of(role):
-    S = theme.SIZE
-    F = theme.FONT
-    C = theme.COLOR
+def style_of(role, tokens=None):
+    tk = tokens if tokens is not None else theme.current()
+    S = tk.size
+    F = tk.font
+    C = tk.color
     if role == "mark":
         return {"size": S["mark"], "font": F["latin_bold"], "color": C["primary"]["hex"]}
     if role == "title":
@@ -165,10 +168,11 @@ def style_of(role):
     return {"size": S["body"], "font": F["body"], "color": C["ink"]["hex"]}
 
 
-def resolve(spec):
+def resolve(spec, tokens=None):
+    tk = tokens if tokens is not None else theme.current()
     out = []
     for sh in spec["sheets"]:
-        res = layout.grid_layout(sh)
+        res = layout.grid_layout(sh, tk)
         out.append({
             "id": sh["id"], "section": sh.get("section"), "title": sh.get("title"),
             "layout": "grid",

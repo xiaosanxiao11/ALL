@@ -97,13 +97,16 @@ def test_context_rejects_path_escape_and_missing_file(workdir):
 
 # ---------------------------------------------------------- 2. 令牌环境 ----
 def test_theme_load_tokens_honors_aal_tokens_env(workdir, monkeypatch):
-    orig_body = theme.SIZE["body"]
+    orig_body = theme.Tokens.load().size["body"]
     tokens = json.loads(Path(ROOT, "inputs", "令牌", "tokens.json").read_text(encoding="utf-8"))
     tokens["size"]["body"] = orig_body + 2.5
     alt = workdir / "tokens.json"
     alt.write_text(json.dumps(tokens, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setenv("AAL_TOKENS", str(alt))
     try:
+        # 显式对象：路径由环境变量决定，不再依赖模块全局状态。
+        assert theme.Tokens.load().size["body"] == pytest.approx(orig_body + 2.5)
+        # 兼容层：load_tokens() 仍会把当前令牌指向该文件。
         theme.load_tokens()
         assert theme.SIZE["body"] == pytest.approx(orig_body + 2.5)
     finally:

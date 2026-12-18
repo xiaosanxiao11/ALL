@@ -203,14 +203,15 @@ PANEL_JS = """
     if (e.target.closest && e.target.closest('.aal-panel')) return;
     var it = e.target.closest ? e.target.closest('.item') : null;
     var blk = e.target.closest ? e.target.closest('.blk') : null;
-    if (!blk) return;
-    // 图注等页面级项：自身带 data-page/data-block，但不是 .blk 的子元素
     var host = it || blk;
+    if (!host) return;
+    // 图注等页面级项：自身带 data-page/data-block，但不是 .blk 的子元素；
+    // 只要命中 .item 即可选中，块级角色此时为空。
     sel = {
       page: host.dataset.page,
       block: host.dataset.block,
       item: it ? it.dataset.item : null,
-      role: blk.dataset.role,
+      role: blk ? blk.dataset.role : null,
       item_role: it ? it.dataset.role : null
     };
     document.querySelectorAll('.aal-target').forEach(function (n) {

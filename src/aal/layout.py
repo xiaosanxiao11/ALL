@@ -233,7 +233,9 @@ def grid_layout(sheet):
             it = {"role": it_raw["role"], "text": it_raw.get("text", ""),
                   "style": _style(it_raw["role"])}
             h = item_height(it, inner_w)
-            items.append({**it, "box": [pad["x"], round(y, 2), inner_w, round(y + h, 2)],
+            # 项 box 用相对块的 [x0, y0, x1, y1]；x1 是右边界，不是宽度。
+            items.append({**it, "box": [pad["x"], round(y, 2),
+                                         round(pad["x"] + inner_w, 2), round(y + h, 2)],
                           "need_h": round(h, 1)})
             y += h + ITEM_GAP
         used = y - ITEM_GAP

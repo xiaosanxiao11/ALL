@@ -3,6 +3,9 @@
 
 用法：
     python 校验M3.py <原规格> <原大纲> <干预后规格> <干预后大纲> <重跑校验.md> <输出报告.md>
+
+    原输入哈希的期望值取干预后规格同目录的 原始哈希.json（由 干预写回.py 在写回前生成）。
+    期望值缺失或任一原输入哈希不符即判 ERR，不再把「原输入件·未改」写死为通过。
 """
 import hashlib
 import json
@@ -10,8 +13,12 @@ import os
 import sys
 
 
-def sha(p):
-    return hashlib.sha256(open(p, "rb").read()).hexdigest()[:16]
+def sha256_file(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def main():
@@ -52,7 +59,23 @@ def main():
     if "可进入下一阶段" not in b02:
         errs.append("块层 set_text 未生效")
 
-    rows.append(("原输入件·未改", "原规格哈希 %s（只写副本）" % sha(spec0), "通过"))
+    got_spec, got_md = sha256_file(spec0), sha256_file(md0)
+    baseline_path = os.path.join(os.path.dirname(os.path.abspath(spec1)), "原始哈希.json")
+    try:
+        with open(baseline_path, encoding="utf-8") as f:
+            baseline = json.load(f)
+    except (OSError, ValueError):
+        baseline = None
+    orig_ok = (isinstance(baseline, dict)
+               and baseline.get("spec") == got_spec
+               and baseline.get("outline") == got_md)
+    if orig_ok:
+        rows.append(("原输入件·未改", "原规格 %s／原大纲 %s 与写回前基线一致"
+                     % (got_spec[:16], got_md[:16]), "通过"))
+    else:
+        rows.append(("原输入件·未改", "原规格 %s／原大纲 %s 与写回前基线不符或基线缺失"
+                     % (got_spec[:16], got_md[:16]), "ERR"))
+        errs.append("原输入件哈希与写回前基线不符或基线缺失")
 
     rerun_ok = os.path.exists(rerun_md) and "一致" in open(rerun_md, encoding="utf-8").read()
     rows.append(("重跑一致", "见 重跑校验.md", "通过" if rerun_ok else "ERR"))

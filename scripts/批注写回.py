@@ -13,7 +13,7 @@
 约定：
     写回只改页规格副本（不覆盖输入件）；差异写 diff 文件；未识别的 action 报错不跳过。
     行内定位：block 为 sheets[].blocks 下标，item 为 panel/band 内 items 下标
-    （非 panel 的块 item 可省或为 0）。
+    （非 panel 的块 item 可省或为 0）；figure 图注读写块上的 caption 字段。
 
 用法：
     python 批注写回.py <页规格.json> <批注.json> <输出规格.json> [差异.md]
@@ -51,6 +51,10 @@ def find_item(block, item_idx):
     return block
 
 
+def _text_field(block):
+    return "caption" if block.get("role") == "figure" else "text"
+
+
 def apply(spec, notes):
     log = []
     for n in notes:
@@ -65,17 +69,19 @@ def apply(spec, notes):
             log.append((pid, "页批注", n.get("value", "")))
         elif act == "set_text":
             it = find_item(blk, n.get("item"))
-            old = it.get("text", "")
-            it["text"] = n.get("value", "")
+            field = _text_field(blk)
+            old = it.get(field, "")
+            it[field] = n.get("value", "")
             log.append((pid, "块%s 项%s 全文替换" % (n.get("block"), n.get("item")),
-                        "%s → %s" % (old[:40], it["text"][:40])))
+                        "%s → %s" % (old[:40], it[field][:40])))
         elif act == "replace":
             it = find_item(blk, n.get("item"))
+            field = _text_field(blk)
             old, new = n.get("old", ""), n.get("new", "")
-            if old not in it.get("text", ""):
+            if old not in it.get(field, ""):
                 raise ValueError("页 %s 块 %s：找不到待替换文字 %r"
                                  % (pid, n.get("block"), old[:30]))
-            it["text"] = it["text"].replace(old, new, 1)
+            it[field] = it.get(field, "").replace(old, new, 1)
             log.append((pid, "块%s 项%s 局部替换" % (n.get("block"), n.get("item")),
                         "%s → %s" % (old[:30], new[:30])))
         elif act == "move":
@@ -97,6 +103,10 @@ def diff_lines(before, after):
                 lines.append("| %s | 块%d | text | 改 | %s → %s |"
                              % (sb["id"], bi, (bb.get("text") or "")[:24],
                                 (ba.get("text") or "")[:24]))
+            if bb.get("caption") != ba.get("caption"):
+                lines.append("| %s | 块%d | caption | 改 | %s → %s |"
+                             % (sb["id"], bi, (bb.get("caption") or "")[:24],
+                                (ba.get("caption") or "")[:24]))
             for ii, (ib, ia) in enumerate(zip(bb.get("items", []), ba.get("items", []))):
                 if ib.get("text") != ia.get("text"):
                     lines.append("| %s | 块%d.项%d | text | 改 | %s → %s |"

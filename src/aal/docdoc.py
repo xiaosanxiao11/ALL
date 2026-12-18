@@ -192,7 +192,23 @@ def build(spec, outline, with_page_numbers=False):
     """文档级版式：目录页 → 每章章隔页 → 章内页（页规格 sheets 按章落位）。
 
     with_page_numbers=True 时，先在章内页顺序上算出「节号→页序」，回填到目录页。
+    页规格中有章或节不在大纲时显式报错，不得静默丢弃该 sheet。
     """
+    known_ch = {ch["no"] for ch in outline["chapters"]}
+    known_sec = {s["no"] for ch in outline["chapters"] for s in ch["sections"]}
+    orphan = []
+    for sh in spec.get("sheets", []):
+        sec = str(sh.get("section", ""))
+        try:
+            ch_no = int(sec.split(".")[0])
+        except ValueError:
+            ch_no = None
+        if ch_no not in known_ch or sec not in known_sec:
+            orphan.append("%s（section=%s）" % (sh.get("id", "?"), sec or "空"))
+    if orphan:
+        raise ValueError("页规格中有不在大纲的 sheet，请补大纲或移出规格：%s"
+                         % "、".join(orphan))
+
     by_chapter = {}
     for sh in spec.get("sheets", []):
         no = int(str(sh.get("section", "0")).split(".")[0])

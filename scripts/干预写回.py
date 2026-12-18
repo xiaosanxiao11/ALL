@@ -22,8 +22,10 @@
     （节改名同步 sheets[].title；节移序同步该章节 sheets 顺序）；
     页计划层改 sheets 顺序／增删；块层改块内文字与格位。
     未知层/动作即报错，不静默跳过。
+    输出目录另写 原始哈希.json：写回前原规格／原大纲的 SHA-256，供校验M3 比对。
 """
 import copy
+import hashlib
 import json
 import os
 import re
@@ -37,6 +39,14 @@ class InterventionError(Exception):
 def load_json(p):
     with open(p, encoding="utf-8") as f:
         return json.load(f)
+
+
+def sha256_file(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 # ----------------------------------------------------------------- 目录层 ----
@@ -293,6 +303,9 @@ def diff_md(before_spec, after_spec, before_md, after_md, log):
 def main():
     spec_path, md_path, notes_path, out_dir = sys.argv[1:5]
     os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "原始哈希.json"), "w", encoding="utf-8") as f:
+        json.dump({"spec": sha256_file(spec_path), "outline": sha256_file(md_path)},
+                  f, ensure_ascii=False, indent=2)
     spec = load_json(spec_path)
     md = open(md_path, encoding="utf-8").read()
     notes = load_json(notes_path)

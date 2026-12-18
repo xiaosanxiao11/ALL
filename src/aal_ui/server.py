@@ -39,7 +39,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from 批注服务 import validate as validate_notes  # noqa: E402
-from aal import pagespec, theme  # noqa: E402
+from aal import docdoc, pagespec, theme  # noqa: E402
 from aal.project import ProjectContext, create_manifest  # noqa: E402
 
 PY = sys.executable
@@ -305,8 +305,25 @@ def act_edit_block(body):
             "warnings": warns, "before": _rel(old_state.spec)}
 
 
+def _section_name(section_no):
+    """从项目大纲取节名；取不到返回空串（跨节移动时用于同步 title）。"""
+    try:
+        outline = docdoc.parse_outline(_safe(STATE.outline, must_exist=True))
+    except Exception:
+        return ""
+    for ch in outline.get("chapters", []):
+        for sec in ch.get("sections", []):
+            if str(sec.get("no")) == str(section_no):
+                return str(sec.get("name") or "")
+    return ""
+
+
 def act_page_edit(body):
-    """页计划基础：duplicate 复制相邻页 / remove 删除页 / move 同节内上下移；写副本并切换 STATE.spec。"""
+    """页计划：duplicate 复制相邻页 / remove 删除页 / move 上下移。
+
+    move 默认只在同节内移动（v0.4.0 行为）；显式传 allow_section=true 时
+    允许跨越节边界，移入后 section 改为目标节、title 跟随该节节名。
+    """
     global STATE
     if not isinstance(body, dict):
         raise ValueError("请求体必须是对象")
@@ -316,6 +333,7 @@ def act_page_edit(body):
         raise ValueError("缺 page")
     if action not in ("duplicate", "remove", "move"):
         raise ValueError("action 只支持 duplicate／remove／move")
+    allow_section = bool(body.get("allow_section"))
     spec = _read_json(STATE.spec, {})
     if not spec:
         raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
@@ -343,10 +361,32 @@ def act_page_edit(body):
         siblings = [i for i, sh in enumerate(sheets) if sh.get("section") == sec]
         pos = siblings.index(idx)
         target = pos - 1 if direction == "up" else pos + 1
-        if target < 0 or target >= len(siblings):
-            raise ValueError("同节内已无法继续%s" % ("上移" if direction == "up" else "下移"))
-        other = siblings[target]
-        sheets[idx], sheets[other] = sheets[other], sheets[idx]
+        if 0 <= target < len(siblings):
+            other = siblings[target]
+            sheets[idx], sheets[other] = sheets[other], sheets[idx]
+        elif allow_section:
+            # 跨节：与相邻节的首／末页交换，并把 section 改为目标节。
+            adj = idx - 1 if direction == "up" else idx + 1
+            if adj < 0 or adj >= len(sheets):
+                raise ValueError("已在文档%s，无法继续%s"
+                                 % ("首" if direction == "up" else "末",
+                                    "上移" if direction == "up" else "下移"))
+            target_sec = sheets[adj].get("section")
+            if not target_sec or target_sec == sec:
+                raise ValueError("相邻页无有效节，无法跨节移动")
+            moved = sheets.pop(idx)
+            moved["section"] = target_sec
+            new_name = _section_name(target_sec)
+            if new_name:
+                moved["title"] = new_name
+            # 上移跨节：成为目标节末页（插在该节最后一页之后）；
+            # 下移跨节：成为目标节首页（插在该节第一页之前）。
+            same = [i for i, sh in enumerate(sheets) if sh.get("section") == target_sec]
+            insert_at = same[-1] + 1 if direction == "up" else same[0]
+            sheets.insert(insert_at, moved)
+        else:
+            raise ValueError("同节内已无法继续%s（如需跨节请传 allow_section）"
+                             % ("上移" if direction == "up" else "下移"))
         result_page = page_id
     else:
         if len(sheets) <= 1:

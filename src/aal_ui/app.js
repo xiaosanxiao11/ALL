@@ -24,6 +24,7 @@ const S = {
   context: null,
   selPage: '',
   selBlock: -1,
+  allowCrossSection: true,   // 页上下移到节边界时允许跨入相邻节
 };
 
 /* ---------------------------- 状态与提示 ---------------------------- */
@@ -316,6 +317,8 @@ async function doPagePlan(action, direction) {
   try {
     const payload = { page, action };
     if (direction) payload.direction = direction;
+    // 跨节移动需显式允许：同节内已到边界时自动跨到相邻节。
+    if (direction && S.allowCrossSection) payload.allow_section = true;
     const r = await post('/api/spec/page', payload);
     if (!r.ok) throw new Error(r.error || '页计划操作失败');
     if (action === 'duplicate') S.selPage = r.page || page;
@@ -326,6 +329,7 @@ async function doPagePlan(action, direction) {
     if (action === 'duplicate') msg = '已复制为 ' + r.page + '，已刷新预览';
     else if (action === 'remove') msg = '已删除 ' + page + '，已刷新预览';
     else msg = (direction === 'up' ? '已上移 ' : '已下移 ') + page + '，已刷新预览';
+    if (direction && S.allowCrossSection) msg += '（允许跨节）';
     status(msg, 'ok');
     if ((r.warnings || []).length) drawer('页计划告警', r.warnings.join('\n'));
   } catch (e) {

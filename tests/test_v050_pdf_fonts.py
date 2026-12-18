@@ -86,7 +86,8 @@ def test_pdf_check_detects_wrong_page_count(workdir):
     r = _run(p, report, "--pages", "3")
     assert r.returncode != 0, "页数不符仍判通过"
     text = report.read_text(encoding="utf-8")
-    assert "ERR" in text and "页数" in text
+    # 表头恒含「ERR %d 条」、表格恒含「页数」行，不能只判这两个词；须判到 ERR 条目。
+    assert "页数不符：1 ≠ 3" in text
 
 
 def test_pdf_check_detects_wrong_size(workdir):
@@ -94,14 +95,17 @@ def test_pdf_check_detects_wrong_size(workdir):
     report = workdir / "报告-尺寸.md"
     r = _run(p, report, "--size", "420x297")
     assert r.returncode != 0, "尺寸不符仍判通过"
-    assert "ERR" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert "尺寸不符：210.0×297.0 ≠ 420×297 mm" in text
+    assert "页数不符" not in text, "页数未指定，不应报页数"
 
 
 def test_pdf_check_reports_missing_file(workdir):
     report = workdir / "报告-缺文件.md"
     r = _run(workdir / "不存在.pdf", report)
     assert r.returncode != 0
-    assert "ERR" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert "PDF 不存在：%s" % (workdir / "不存在.pdf") in text
 
 
 def test_pdf_check_flags_non_embedded_non_standard_font(workdir):
@@ -111,7 +115,7 @@ def test_pdf_check_flags_non_embedded_non_standard_font(workdir):
     r = _run(p, report)
     assert r.returncode != 0, "未嵌入非标准字体仍判通过"
     text = report.read_text(encoding="utf-8")
-    assert "ERR" in text and "字体" in text
+    assert "字体未嵌入且非标准 14：/AALNotEmbeddedSans" in text
 
 
 def test_pdf_check_accepts_standard_14_without_embedding(workdir):

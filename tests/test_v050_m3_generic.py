@@ -62,14 +62,19 @@ def test_m3_generic_detects_unsynced_section_title(workdir):
     for sh in spec["sheets"]:
         if sh.get("section") == "1.2":
             sh["title"] = "旧节名未同步"
-    bad = workdir / "spec-未同步.json"
+            synced_page = sh["id"]
+    # 篡改件须与 原始哈希.json 同目录，否则「基线缺失」的 ERR 会掩盖真实缺陷。
+    bad = out / "spec-未同步.json"
     bad.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
     report = workdir / "报告-未同步.md"
     r = _run("校验M3.py", SPEC_M1, OUTLINE_MD, bad,
              out / "目录大纲-干预.md", workdir / "重跑校验.md", report)
     assert r.returncode != 0, "节名未同步仍判通过"
     text = report.read_text(encoding="utf-8")
-    assert "ERR" in text and "联动" in text
+    # 页 id 取实际值：干预含页计划重排，写死 A-01 会随重排失效。
+    assert "节名未同步到页规格 title：%s（1.2）" % synced_page in text
+    assert "> ERR 1 条。" in text
+    assert "原输入件哈希与写回前基线不符或基线缺失" not in text, "基线缺失属噪声"
 
 
 def test_m3_generic_detects_section_missing_from_outline(workdir):
@@ -77,13 +82,17 @@ def test_m3_generic_detects_section_missing_from_outline(workdir):
     out = _apply(workdir)
     spec = json.loads((out / "spec-干预.json").read_text(encoding="utf-8"))
     spec["sheets"][0]["section"] = "9.99"
-    bad = workdir / "spec-越界节.json"
+    bad_page = spec["sheets"][0]["id"]
+    bad = out / "spec-越界节.json"
     bad.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
     report = workdir / "报告-越界节.md"
     r = _run("校验M3.py", SPEC_M1, OUTLINE_MD, bad,
              out / "目录大纲-干预.md", workdir / "重跑校验.md", report)
     assert r.returncode != 0, "页规格节不在大纲仍判通过"
-    assert "ERR" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert "页 %s 的节 9.99 不在大纲" % bad_page in text
+    assert "> ERR 1 条。" in text
+    assert "原输入件哈希与写回前基线不符或基线缺失" not in text, "基线缺失属噪声"
 
 
 def _synth_second_sample(workdir):
@@ -152,10 +161,15 @@ def test_m3_generic_second_sample_detects_regression(workdir):
             sh["blocks"][1]["items"][0]["text"] = "旧描述"
     spec["sheets"] = [sh for sh in spec["sheets"] if sh["id"] != "S-02"] + \
         [sh for sh in spec["sheets"] if sh["id"] == "S-02"]
-    bad = workdir / "spec-回退.json"
+    # 篡改件须与 原始哈希.json 同目录，否则「基线缺失」的 ERR 会掩盖真实回退。
+    bad = out / "spec-回退.json"
     bad.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
     report = workdir / "报告-回退.md"
+    # 必须传干预清单（第 7 参数）：不传时页序回退只做结构核对，查不出「未按声明排序」。
     r = _run("校验M3.py", spec_path, md_path, bad,
-             out / "目录大纲-干预.md", workdir / "重跑校验.md", report)
+             out / "目录大纲-干预.md", workdir / "重跑校验.md", report, notes_path)
     assert r.returncode != 0, "块文字与页序已回退仍判通过"
-    assert "ERR" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert "块层 replace：新描述 未出现在页 S-01 块 1" in text, text
+    assert "页计划：S-02 未按声明移到 S-01 之前" in text, text
+    assert "原输入件哈希与写回前基线不符或基线缺失" not in text, "基线缺失属噪声"

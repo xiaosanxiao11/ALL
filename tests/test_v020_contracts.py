@@ -75,7 +75,8 @@ def test_build_data_rejects_old_single_chain(workdir):
     r = _run_script("aal.py", "build-data", SPEC_M1, OUTLINE_FULL, out, "single")
     assert r.returncode == 2, (r.stdout + r.stderr)[-800:]
     assert not out.exists(), "旧的 single 链仍产出文件"
-    assert "single" in (r.stdout + r.stderr) or "旧链" in (r.stdout + r.stderr)
+    # 两个词任一即过的写法会放过任何提示；锁定 aal.py 的实际拒绝文案。
+    assert "build-data 不再支持 [single] 旧 M2 链" in (r.stdout + r.stderr)
 
 
 def test_build_data_default_uses_m4_contract(workdir):

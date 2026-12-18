@@ -79,7 +79,9 @@ def test_block_item_right_edge_matches_padding():
                     % (pg["id"], b["role"], it["box"][2], b["box"][2] - pad,
                        b["box"][2], pad))
                 checked += 1
-    assert checked > 0
+    # 「checked > 0」只证明查过至少一项；须锁定 spec-m1 的实际覆盖量（2 页 × 9 项）。
+    assert len(resolved) == 2
+    assert checked == 18, "应检查 2 页共 18 项，实际 %d" % checked
 
 
 # --------------------------------------------------- 2. docdoc 静默丢弃 sheet ----

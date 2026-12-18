@@ -66,7 +66,9 @@ def test_freeze_verify_detects_modified_byte(workdir):
     r = _run("verify", d, manifest, report)
     assert r.returncode != 0, "冻结后被改动仍判通过"
     text = report.read_text(encoding="utf-8")
-    assert "ERR" in text and "方案.pdf" in text
+    # 表头恒含「ERR %d 条」，不能只判 ERR 二字；须判到具体 ERR 条目。
+    assert "冻结后被改动：方案.pdf" in text
+    assert "> ERR 1 条；警告 0 条。" in text
 
 
 def test_freeze_verify_detects_missing_file(workdir):
@@ -77,7 +79,9 @@ def test_freeze_verify_detects_missing_file(workdir):
     report = workdir / "报告-缺失.md"
     r = _run("verify", d, manifest, report)
     assert r.returncode != 0, "冻结文件缺失仍判通过"
-    assert "ERR" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert "冻结文件缺失：方案.indd" in text
+    assert "冻结后被改动" not in text, "只删了文件，不应报改动"
 
 
 def test_freeze_verify_warns_on_extra_file(workdir):
@@ -88,7 +92,10 @@ def test_freeze_verify_warns_on_extra_file(workdir):
     report = workdir / "报告-新增.md"
     r = _run("verify", d, manifest, report)
     assert r.returncode == 0, "新增文件不应判 ERR"
-    assert "警告" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    # 表头恒含「警告 %d 条」，须判到具体警告条目。
+    assert "存在未纳入冻结清单的文件：后来加的.txt" in text
+    assert "> ERR 0 条；警告 1 条。" in text
 
 
 def test_freeze_refuses_to_overwrite_existing_manifest(workdir):
@@ -106,4 +113,5 @@ def test_freeze_verify_reports_missing_manifest(workdir):
     report = workdir / "报告-无清单.md"
     r = _run("verify", d, workdir / "不存在.json", report)
     assert r.returncode != 0
-    assert "ERR" in report.read_text(encoding="utf-8")
+    text = report.read_text(encoding="utf-8")
+    assert "冻结清单不可读或格式不符：%s" % (workdir / "不存在.json") in text

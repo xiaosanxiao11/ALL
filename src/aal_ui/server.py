@@ -47,7 +47,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from 批注服务 import validate as validate_notes  # noqa: E402
-from aal import docdoc, pagespec, theme  # noqa: E402
+from aal import docdoc, pagespec, proposal as proposal_mod, theme  # noqa: E402
 from aal import outline as outline_mod
 from aal.project import ProjectContext, create_manifest  # noqa: E402
 
@@ -1188,6 +1188,58 @@ def act_snapshot(_body):
     }
 
 
+def act_proposal_save(body):
+    """收提案：只校验结构并落盘到 <workdir>\\提案\\，不改任何正式文件。
+
+    同一 id 已存在且状态不是 pending 时拒绝覆盖，避免把已批／已拒的提案
+    改头换面重新提交。
+    """
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    raw = body.get("proposal")
+    if not isinstance(raw, dict):
+        raise ValueError("缺 proposal 对象")
+    try:
+        proposal_mod.validate(raw)
+    except proposal_mod.ProposalError as e:
+        _audit("proposal/save", target=raw.get("id"), ok=False, error=e)
+        raise ValueError("提案校验失败：%s" % e) from None
+    path = _safe(proposal_mod.proposal_path(STATE.workdir, raw["id"]), write=True)
+    if os.path.exists(path):
+        try:
+            old = proposal_mod.load(STATE.workdir, raw["id"])
+        except proposal_mod.ProposalError:
+            old = None
+        if old and old.get("status") != "pending":
+            raise ValueError("提案 %s 已是 %s 状态，不得覆盖"
+                             % (raw["id"], old.get("status")))
+    proposal_mod.save(STATE.workdir, raw)
+    _audit("proposal/save", target=_rel(path), rev_before=raw.get("base_revision"),
+           rev_after=raw.get("base_revision"))
+    return {"ok": True, "id": raw["id"], "path": _rel(path),
+            "status": raw.get("status", "pending"), "ops": len(raw["ops"])}
+
+
+def act_proposal_list(_body):
+    """列提案：按时间倒序；坏件单列，不打断整表。"""
+    got = proposal_mod.list_all(STATE.workdir)
+    return {"ok": True, "dir": _rel(proposal_mod.proposal_dir(STATE.workdir)),
+            "count": len(got["items"]), "items": got["items"], "bad": got["bad"]}
+
+
+def act_proposal_get(body):
+    """读一份提案。"""
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    pid = body.get("id")
+    try:
+        data = proposal_mod.load(STATE.workdir, pid)
+    except proposal_mod.ProposalError as e:
+        raise ValueError(str(e)) from None
+    return {"ok": True, "proposal": data,
+            "path": _rel(proposal_mod.proposal_path(STATE.workdir, pid))}
+
+
 ROUTES = {
     "/api/generate/preview": act_preview,
     "/api/notes/apply": act_notes_apply,
@@ -1196,6 +1248,9 @@ ROUTES = {
     "/api/status": act_status,
     "/api/context": act_set_context,
     "/api/snapshot": act_snapshot,
+    "/api/proposal": act_proposal_save,
+    "/api/proposal/get": act_proposal_get,
+    "/api/proposal/list": act_proposal_list,
     "/api/projects/create": act_create_project,
     "/api/spec/block": act_edit_block,
     "/api/spec/page": act_page_edit,
@@ -1276,6 +1331,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/snapshot":
                 self._json(200, act_snapshot({}))
+                return
+            if path == "/api/proposal/list":
+                self._json(200, act_proposal_list({}))
                 return
             if path == "/api/status":
                 self._json(200, act_status({}))
@@ -1368,6 +1426,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, result)
         except Conflict as e:
             self._json(409, {"ok": False, "error": str(e)})
+        except ValueError as e:
+            # 各 act_* 的输入校验一律抛 ValueError（缺字段、无此页、非法动作…），
+            # 属请求错误而非服务端故障，须回 400；SpecError 等不在此列。
+            self._json(400, {"ok": False, "error": str(e)})
         except subprocess.TimeoutExpired:
             self._json(504, {"ok": False, "error": "脚本超时"})
         except Exception as e:                                  # noqa: BLE001

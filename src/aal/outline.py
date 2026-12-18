@@ -15,6 +15,7 @@
 Markdown 只作适配格式：`from_markdown` / `parse_markdown` 读入，`to_markdown` 导出；
 现状页规格先用 `section` 编号引用，过渡期同时接受 `section_id`。
 """
+import copy
 import json
 import os
 import re
@@ -151,6 +152,81 @@ def load(path):
         validate(data)
         return data
     return from_markdown(path)
+
+
+def _chapter_index(outline, chapter_id):
+    for i, ch in enumerate(outline["chapters"]):
+        if ch["id"] == chapter_id:
+            return i
+    raise OutlineError("大纲无此章 id：%s" % chapter_id)
+
+
+def _section_location(outline, section_id):
+    for ci, ch in enumerate(outline["chapters"]):
+        for si, sec in enumerate(ch["sections"]):
+            if sec["id"] == section_id:
+                return ci, si
+    raise OutlineError("大纲无此节 id：%s" % section_id)
+
+
+def _clean_name(name, what):
+    if not isinstance(name, str) or not name.strip():
+        raise OutlineError("%s不能为空" % what)
+    return name.strip()
+
+
+def _check_target(index, length, what):
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < length:
+        raise OutlineError("%s目标序号越界：%r（共 %d 项）" % (what, index, length))
+
+
+def rename_chapter(outline, chapter_id, name):
+    """改章名不改 id；返回新大纲并递增 revision。"""
+    validate(outline)
+    new = copy.deepcopy(outline)
+    i = _chapter_index(new, chapter_id)
+    new["chapters"][i]["name"] = _clean_name(name, "章名")
+    new["revision"] = outline["revision"] + 1
+    validate(new)
+    return new
+
+
+def rename_section(outline, section_id, name):
+    """改节名不改 id；返回新大纲并递增 revision。"""
+    validate(outline)
+    new = copy.deepcopy(outline)
+    ci, si = _section_location(new, section_id)
+    new["chapters"][ci]["sections"][si]["name"] = _clean_name(name, "节名")
+    new["revision"] = outline["revision"] + 1
+    validate(new)
+    return new
+
+
+def move_chapter(outline, chapter_id, to_index):
+    """把章移到 chapters 的 to_index 位置（0 起）；不改 id／编号。"""
+    validate(outline)
+    new = copy.deepcopy(outline)
+    i = _chapter_index(new, chapter_id)
+    _check_target(to_index, len(new["chapters"]), "章")
+    ch = new["chapters"].pop(i)
+    new["chapters"].insert(to_index, ch)
+    new["revision"] = outline["revision"] + 1
+    validate(new)
+    return new
+
+
+def move_section(outline, section_id, to_index):
+    """把节移到本章 sections 的 to_index 位置（0 起）；仅章内移序，不改编号。"""
+    validate(outline)
+    new = copy.deepcopy(outline)
+    ci, si = _section_location(new, section_id)
+    secs = new["chapters"][ci]["sections"]
+    _check_target(to_index, len(secs), "节")
+    sec = secs.pop(si)
+    secs.insert(to_index, sec)
+    new["revision"] = outline["revision"] + 1
+    validate(new)
+    return new
 
 
 def audit(outline, spec):

@@ -16,12 +16,8 @@ from . import outline, theme
 
 # ----------------------------------------------------------------- 目录大纲 ----
 def parse_outline(path):
-    """读 01/02 级目录；底层唯一解析器是 aal.outline（保留旧返回形状）。"""
-    data = outline.from_markdown(path)
-    return {"chapters": [
-        {"no": ch["no"], "name": ch["name"],
-         "sections": [{"no": s["no"], "name": s["name"]} for s in ch["sections"]]}
-        for ch in data["chapters"]]}
+    """读 01/02 级目录；底层唯一解析器是 aal.outline，返回含稳定 id 的结构。"""
+    return outline.from_markdown(path)
 
 
 CN_NUM = "一二三四五六七八九十"
@@ -162,54 +158,69 @@ def footer(page_no):
 
 
 def build(spec, outline, with_page_numbers=False):
-    """文档级版式：目录页 → 每章章隔页 → 章内页（页规格 sheets 按章落位）。
+    """文档级版式：目录页 → 每章章隔页 → 章内页（页规格 sheets 按大纲章／节顺序落位）。
 
     with_page_numbers=True 时，先在章内页顺序上算出「节号→页序」，回填到目录页。
     页规格中有章或节不在大纲时显式报错，不得静默丢弃该 sheet。
+    节可用 section_id 或旧的 section 编号引用；两者都有时须一致。
     """
-    known_ch = {ch["no"] for ch in outline["chapters"]}
-    known_sec = {s["no"] for ch in outline["chapters"] for s in ch["sections"]}
+    by_no, by_id = {}, {}
+    for ch in outline["chapters"]:
+        for sec in ch["sections"]:
+            by_no[sec["no"]] = (ch, sec)
+            if sec.get("id"):
+                by_id[sec["id"]] = (ch, sec)
+    sheets_by_sec = {}
     orphan = []
     for sh in spec.get("sheets", []):
-        sec = str(sh.get("section", ""))
-        try:
-            ch_no = int(sec.split(".")[0])
-        except ValueError:
-            ch_no = None
-        if ch_no not in known_ch or sec not in known_sec:
-            orphan.append("%s（section=%s）" % (sh.get("id", "?"), sec or "空"))
+        sid = sh.get("section_id")
+        no = str(sh.get("section", "")).strip()
+        hit = None
+        if sid:
+            hit = by_id.get(sid)
+            if hit is None:
+                orphan.append("%s（section_id=%s）" % (sh.get("id", "?"), sid))
+                continue
+            if no and hit[1]["no"] != no:
+                orphan.append("%s（section_id=%s 与 section=%s 不一致）"
+                              % (sh.get("id", "?"), sid, no))
+                continue
+        elif no:
+            hit = by_no.get(no)
+        if hit is None:
+            orphan.append("%s（section=%s）" % (sh.get("id", "?"), no or "空"))
+            continue
+        sec = hit[1]
+        sheets_by_sec.setdefault(sec.get("id", sec["no"]), []).append(sh)
     if orphan:
         raise ValueError("页规格中有不在大纲的 sheet，请补大纲或移出规格：%s"
                          % "、".join(orphan))
 
-    by_chapter = {}
-    for sh in spec.get("sheets", []):
-        no = int(str(sh.get("section", "0")).split(".")[0])
-        by_chapter.setdefault(no, []).append(sh)
-
-    # 先排页面序列，确定节号→页序
+    # 按大纲章／节顺序排页面序列；节号→页序取该节首页。
     seq = 2
     page_numbers = {}
     order = []
     for ch in outline["chapters"]:
         order.append(("chapter", ch, seq))
         seq += 1
-        for sh in by_chapter.get(ch["no"], []):
-            order.append(("content", (ch, sh), seq))
-            page_numbers[sh.get("section")] = seq
-            seq += 1
+        for sec in ch["sections"]:
+            for sh in sheets_by_sec.get(sec.get("id", sec["no"]), []):
+                order.append(("content", (ch, sec, sh), seq))
+                page_numbers.setdefault(sec["no"], seq)
+                seq += 1
 
     pages = [toc_page(outline, 1, page_numbers if with_page_numbers else None)]
     for kind, data, sq in order:
         if kind == "chapter":
             pages.append(chapter_page(data, sq))
         else:
-            ch, sh = data
+            ch, sec, sh = data
             pg = dict(sh)
             pg["seq"] = sq
             pg["page_type"] = "content"
             pg["master"] = "正文母版"
-            pg["corner"] = corner_of(sh.get("section"), sh.get("title"), ch["no"], ch["name"])
+            pg["section"] = sec["no"]
+            pg["corner"] = corner_of(sec["no"], sec["name"], ch["no"], ch["name"])
             pg["footer"] = footer(sq)
             pages.append(pg)
     return {"page_size_mm": [theme.PAGE_W, theme.PAGE_H],
@@ -278,6 +289,22 @@ def audit(built, outline):
     got_no = [p.get("chapter") for p in ch_pages]
     if want_no != got_no:
         fails.append("章隔页章号与大纲不一致")
+    # 正文页须按大纲的章／节顺序出现（同节多页允许）。
+    sec_rank = {}
+    for ci, ch in enumerate(outline["chapters"]):
+        for si, sec in enumerate(ch["sections"]):
+            sec_rank[sec["no"]] = (ci, si)
+    last_rank = None
+    for p in built["pages"]:
+        if p.get("page_type") != "content":
+            continue
+        rank = sec_rank.get(p.get("section"))
+        if rank is None:
+            fails.append("正文页 %s 的节 %r 不在大纲" % (p["id"], p.get("section")))
+            continue
+        if last_rank is not None and rank < last_rank:
+            fails.append("正文页顺序与大纲节序不一致：%s 的节 %s" % (p["id"], p.get("section")))
+        last_rank = rank
     # 正文页节号唯一：页规格的 mark（独立预览用）在文档级渲染时被母版角标替换，
     # 校验母版角标存在且节号与页规格一致（2026-12-15 修）
     for p in built["pages"]:

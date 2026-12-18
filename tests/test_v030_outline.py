@@ -89,3 +89,59 @@ def test_docdoc_parse_outline_uses_structured_parser():
     assert len(data["chapters"]) == 13
     assert sum(len(c["sections"]) for c in data["chapters"]) == 66
     assert data["chapters"][0]["sections"][0]["name"] == "项目概况"
+
+
+def test_outline_rename_and_move_increment_revision():
+    data = outline.from_markdown(OUTLINE_MD)
+    renamed = outline.rename_section(data, "sec-2.1", "任务书解读（改）")
+    assert renamed["revision"] == data["revision"] + 1
+    assert renamed["chapters"][1]["sections"][0]["id"] == "sec-2.1"
+    assert renamed["chapters"][1]["sections"][0]["name"] == "任务书解读（改）"
+    assert data["chapters"][1]["sections"][0]["name"] == "任务书解读"
+    moved = outline.move_section(renamed, "sec-2.3", 0)
+    assert [s["id"] for s in moved["chapters"][1]["sections"][:3]] == [
+        "sec-2.3", "sec-2.1", "sec-2.2"]
+    assert moved["revision"] == renamed["revision"] + 1
+    moved_ch = outline.move_chapter(data, "ch-03", 0)
+    assert [c["id"] for c in moved_ch["chapters"][:3]] == ["ch-03", "ch-01", "ch-02"]
+
+
+def test_docdoc_build_follows_outline_section_order():
+    data = outline.from_markdown(OUTLINE_MD)
+    spec = pagespec.load(SPEC_CH2_B)
+    reordered = outline.move_section(data, "sec-2.3", 0)
+    built = docdoc.build(spec, reordered, with_page_numbers=True)
+    content = [p for p in built["pages"] if p.get("page_type") == "content"]
+    assert [p["id"] for p in content] == ["B-03", "B-01", "B-02"]
+    check = docdoc.audit(built, reordered)
+    assert check["ok"], check["fail"]
+    old_built = docdoc.build(spec, data, with_page_numbers=True)
+    bad = docdoc.audit(old_built, reordered)
+    assert bad["ok"] is False
+    assert any("正文页顺序" in f for f in bad["fail"])
+
+
+def test_docdoc_build_uses_outline_section_name():
+    data = outline.from_markdown(OUTLINE_MD)
+    spec = pagespec.load(SPEC_CH2_B)
+    renamed = outline.rename_section(data, "sec-2.1", "任务书解读（改）")
+    built = docdoc.build(spec, renamed, with_page_numbers=True)
+    page = next(p for p in built["pages"] if p.get("id") == "B-01")
+    assert page["corner"]["section_name"]["text"] == "任务书解读（改）"
+    check = docdoc.audit(built, renamed)
+    assert check["ok"], check["fail"]
+
+
+def test_docdoc_build_accepts_section_id_only_reference():
+    data = outline.from_markdown(OUTLINE_MD)
+    spec = pagespec.load(SPEC_CH2_B)
+    by_id = copy.deepcopy(spec)
+    for sh in by_id["sheets"]:
+        sh["section_id"] = "sec-" + sh["section"]
+        del sh["section"]
+    built = docdoc.build(by_id, data, with_page_numbers=True)
+    content = [p for p in built["pages"] if p.get("page_type") == "content"]
+    assert [p["id"] for p in content] == ["B-01", "B-02", "B-03"]
+    assert content[0]["corner"]["section_no"]["text"] == "2.1"
+    check = docdoc.audit(built, data)
+    assert check["ok"], check["fail"]

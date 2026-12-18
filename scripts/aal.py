@@ -129,6 +129,11 @@ def dispatch(argv):
             return 2
         script = "回测文档预览.py" if (len(rest) > 2 and rest[2] == "doc") else "回测预览.py"
         code, out = run_script(script, rest[:2], cmd)
+    elif cmd == "migrate-section":
+        if len(rest) < 3:
+            print("用法: aal.py migrate-section <页规格.json> <目录大纲.json> <输出规格.json>")
+            return 2
+        code, out = run_script("迁移节引用.py", rest[:3], cmd)
     elif cmd == "intervention":
         if len(rest) < 4:
             print("用法: aal.py intervention <页规格.json> <目录大纲.md> <干预.json> <输出目录>")

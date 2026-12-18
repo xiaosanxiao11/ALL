@@ -305,6 +305,62 @@ def act_edit_block(body):
             "warnings": warns, "before": _rel(old_state.spec)}
 
 
+def act_set_section(body):
+    """把某页改挂到另一节：接受 section_id（推荐）或 section 编号，二者一致时以 id 为准。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    page_id = str(body.get("page") or "").strip()
+    if not page_id:
+        raise ValueError("缺 page")
+    sid = str(body.get("section_id") or "").strip()
+    no = str(body.get("section") or "").strip()
+    if not sid and not no:
+        raise ValueError("需给出 section_id 或 section")
+    spec = _read_json(STATE.spec, {})
+    if not spec:
+        raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
+    try:
+        outline = docdoc.parse_outline(_safe(STATE.outline, must_exist=True))
+    except Exception as e:
+        raise ValueError("读大纲失败：%s" % e) from None
+    by_id, by_no = {}, {}
+    for ch in outline.get("chapters", []):
+        for sec in ch.get("sections", []):
+            if sec.get("id"):
+                by_id[sec["id"]] = sec
+            by_no[str(sec.get("no"))] = sec
+    hit = by_id.get(sid) if sid else None
+    if sid and hit is None:
+        raise ValueError("大纲无此节 id：%s" % sid)
+    if not sid:
+        hit = by_no.get(no)
+        if hit is None:
+            raise ValueError("大纲无此节编号：%s" % no)
+    if sid and no and str(hit.get("no")) != no:
+        raise ValueError("section_id=%s 与 section=%s 不一致" % (sid, no))
+    new_spec = copy.deepcopy(spec)
+    sheets = new_spec.get("sheets", [])
+    idx = next((i for i, sh in enumerate(sheets) if sh.get("id") == page_id), None)
+    if idx is None:
+        raise ValueError("无此页：%s" % page_id)
+    sheet = sheets[idx]
+    sheet["section_id"] = hit["id"]
+    sheet["section"] = str(hit["no"])
+    sheet["title"] = str(hit.get("name") or sheet.get("title") or "")
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(new_spec)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, new_spec)
+    STATE = replace(STATE, spec=out_path)
+    resolved = pagespec.resolve(new_spec)
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "page": page_id, "section_id": hit["id"],
+            "section": str(hit["no"]), "title": sheet["title"],
+            "spec": _rel(out_path), "warnings": warns}
+
+
 def _section_name(section_no):
     """从项目大纲取节名；取不到返回空串（跨节移动时用于同步 title）。"""
     try:
@@ -870,6 +926,7 @@ ROUTES = {
     "/api/spec/page_type": act_page_type,
     "/api/spec/split": act_page_split,
     "/api/spec/drag": act_drag_block,
+    "/api/spec/section": act_set_section,
     "/api/spec/merge": act_page_merge,
     "/api/spec/reset": act_reset_spec,
     "/api/spec/diff": act_spec_diff,

@@ -142,3 +142,26 @@ def test_edit_block_text_rejects_bad_arguments(workdir):
         assert not (workdir / "spec-编辑后.json").exists()
     finally:
         srv.STATE = old_state
+
+
+def test_reset_spec_restores_project_original(workdir):
+    srv = _load_server("aal_ui_server_spec_reset")
+    old_state = srv.STATE
+    source = Path(old_state.spec)
+    source_bytes = source.read_bytes()
+    original = json.loads(source.read_text(encoding="utf-8"))
+    srv.STATE = replace(old_state, workdir=str(workdir))
+    try:
+        srv.act_edit_block({"page": "B-01", "block": 0, "span": 5})
+        edited = json.loads(Path(srv.STATE.spec).read_text(encoding="utf-8"))
+        assert edited["sheets"][0]["blocks"][0]["span"] == 5
+
+        res = srv.act_reset_spec({})
+        assert res["ok"] is True
+        assert Path(srv.STATE.spec) == workdir / "spec-编辑后.json"
+        restored = json.loads(Path(srv.STATE.spec).read_text(encoding="utf-8"))
+        assert restored == original
+        assert source.read_bytes() == source_bytes
+        assert "/api/spec/reset" in srv.ROUTES
+    finally:
+        srv.STATE = old_state

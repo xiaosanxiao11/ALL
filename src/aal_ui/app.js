@@ -381,6 +381,22 @@ async function editBlockText() {
   }
 }
 
+async function resetSpec() {
+  if (!window.confirm('丢弃当前页规格副本编辑，恢复项目原规格并刷新预览？')) return;
+  try {
+    const r = await post('/api/spec/reset', {});
+    if (!r.ok) throw new Error(r.error || '恢复失败');
+    S.selPage = '';
+    S.selBlock = -1;
+    S.lastReport = '';
+    await loadSpec();
+    await doPreview();
+    status('已恢复项目原规格并刷新预览', 'ok');
+  } catch (e) {
+    status('恢复原规格失败：' + e.message, 'err');
+  }
+}
+
 function scrollToPage(pid, block) {
   const f = $('#previewFrame');
   if (!f || $('#previewScroll').hidden) return;
@@ -727,6 +743,7 @@ $('#btnDelPage').onclick = () => doPagePlan('remove');
 $('#btnPageUp').onclick = () => doPagePlan('move', 'up');
 $('#btnPageDown').onclick = () => doPagePlan('move', 'down');
 $('#btnBlockText').onclick = editBlockText;
+$('#btnResetSpec').onclick = resetSpec;
 
 /* 窗口标题栏与最小化/最大化/关闭一律用 Windows 原生控件，
    页面不再自绘，也不处理拖动。 */

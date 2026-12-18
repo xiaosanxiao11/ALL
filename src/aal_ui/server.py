@@ -426,6 +426,24 @@ def act_edit_block_text(body):
             "warnings": warns}
 
 
+def act_reset_spec(body):
+    """丢弃页规格副本编辑，恢复当前项目清单指定的原始页规格并刷新 STATE.spec。"""
+    global STATE
+    if body is not None and not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    base_ctx = ProjectContext.load(STATE.manifest, workspace_root=ROOT)
+    original = _read_json(base_ctx.spec, {})
+    if not original:
+        raise ValueError("读不到项目原始页规格：%s" % _rel(base_ctx.spec))
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(original)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, original)
+    STATE = replace(STATE, spec=out_path)
+    return {"ok": True, "spec": _rel(out_path), "restored_from": _rel(base_ctx.spec)}
+
+
 def act_set_context(body):
     """切换当前项目上下文：body.manifest 为工作区内的上下文清单路径。"""
     global STATE
@@ -447,6 +465,7 @@ ROUTES = {
     "/api/spec/block": act_edit_block,
     "/api/spec/page": act_page_edit,
     "/api/spec/text": act_edit_block_text,
+    "/api/spec/reset": act_reset_spec,
 }
 
 

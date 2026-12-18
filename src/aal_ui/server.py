@@ -304,6 +304,54 @@ def act_edit_block(body):
             "warnings": warns, "before": _rel(old_state.spec)}
 
 
+def act_page_edit(body):
+    """页计划基础：duplicate 复制相邻页 / remove 删除页；写副本并切换 STATE.spec。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    action = str(body.get("action") or "").strip()
+    page_id = str(body.get("page") or "").strip()
+    if not page_id:
+        raise ValueError("缺 page")
+    if action not in ("duplicate", "remove"):
+        raise ValueError("action 只支持 duplicate／remove")
+    spec = _read_json(STATE.spec, {})
+    if not spec:
+        raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
+    new_spec = copy.deepcopy(spec)
+    sheets = new_spec.get("sheets", [])
+    idx = next((i for i, sh in enumerate(sheets) if sh.get("id") == page_id), None)
+    if idx is None:
+        raise ValueError("无此页：%s" % page_id)
+    if action == "duplicate":
+        ids = {sh.get("id") for sh in sheets}
+        n = 2
+        new_id = "%s-%d" % (page_id, n)
+        while new_id in ids:
+            n += 1
+            new_id = "%s-%d" % (page_id, n)
+        dup = copy.deepcopy(sheets[idx])
+        dup["id"] = new_id
+        sheets.insert(idx + 1, dup)
+        result_page = new_id
+    else:
+        if len(sheets) <= 1:
+            raise ValueError("至少保留一页，不能删除最后一页")
+        sheets.pop(idx)
+        result_page = None
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(new_spec)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, new_spec)
+    STATE = replace(STATE, spec=out_path)
+    resolved = pagespec.resolve(new_spec)
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "action": action, "page": result_page if action == "duplicate" else page_id,
+            "removed": page_id if action == "remove" else None,
+            "spec": _rel(out_path), "warnings": warns}
+
+
 def act_set_context(body):
     """切换当前项目上下文：body.manifest 为工作区内的上下文清单路径。"""
     global STATE
@@ -323,6 +371,7 @@ ROUTES = {
     "/api/context": act_set_context,
     "/api/projects/create": act_create_project,
     "/api/spec/block": act_edit_block,
+    "/api/spec/page": act_page_edit,
 }
 
 

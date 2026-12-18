@@ -22,6 +22,7 @@ const S = {
   baseH: 0,
   lastReport: '',
   context: null,
+  selPage: '',
 };
 
 /* ---------------------------- 状态与提示 ---------------------------- */
@@ -211,9 +212,11 @@ function renderTree() {
   const sheets = (S.spec && S.spec.sheets) || [];
   const box = $('#treePages');
   if (!sheets.length) {
+    S.selPage = '';
     box.innerHTML = '<div class="ant-empty-simple">尚未加载</div>';
     return;
   }
+  if (!sheets.some((sh) => sh.id === S.selPage)) S.selPage = sheets[0].id;
   box.innerHTML = sheets.map((sh, i) => {
     const blocks = (sh.blocks || []).map((b, bi) => {
       const grid = b.role === 'figure'
@@ -224,8 +227,8 @@ function renderTree() {
         <span class="blk-meta">${esc(grid)}</span>
       </div>`;
     }).join('');
-    return `<div class="tree-page ${i === 0 ? 'open' : ''}" data-page="${esc(sh.id)}">
-      <div class="tree-head ${i === 0 ? 'sel' : ''}">
+    return `<div class="tree-page ${sh.id === S.selPage ? 'open' : ''}" data-page="${esc(sh.id)}">
+      <div class="tree-head ${sh.id === S.selPage ? 'sel' : ''}">
         <span class="tree-caret">▶</span>
         <span class="tree-pid">${esc(sh.id)}</span>
         <span class="tree-ptitle">${esc(sh.section || '')} ${esc(sh.title || '')}</span>
@@ -237,6 +240,7 @@ function renderTree() {
   box.querySelectorAll('.tree-head').forEach((h) => {
     h.onclick = () => {
       const pg = h.parentElement;
+      S.selPage = pg.dataset.page;
       pg.classList.toggle('open');
       box.querySelectorAll('.tree-head').forEach((x) => x.classList.remove('sel'));
       h.classList.add('sel');
@@ -246,6 +250,7 @@ function renderTree() {
   box.querySelectorAll('.tree-blk').forEach((b) => {
     b.onclick = (e) => {
       e.stopPropagation();
+      S.selPage = b.dataset.page;
       box.querySelectorAll('.tree-blk').forEach((x) => x.classList.remove('sel'));
       b.classList.add('sel');
       scrollToPage(b.dataset.page, b.dataset.block);
@@ -289,6 +294,29 @@ async function editBlockGrid(pageId, blockIdx) {
     if (n) drawer('网格编辑告警', r.warnings.join('\n'));
   } catch (e) {
     status('编辑失败：' + e.message, 'err');
+  }
+}
+
+async function doPagePlan(action) {
+  const page = S.selPage;
+  if (!page) {
+    status('先在左侧页面结构选择一页', 'err');
+    return;
+  }
+  if (action === 'remove' && !window.confirm('从页规格副本删除页 ' + page + '？')) return;
+  try {
+    const r = await post('/api/spec/page', { page, action });
+    if (!r.ok) throw new Error(r.error || '页计划操作失败');
+    if (action === 'duplicate') S.selPage = r.page || page;
+    await loadSpec();
+    S.lastReport = '';
+    await doPreview();
+    status(action === 'duplicate'
+      ? ('已复制为 ' + r.page + '，已刷新预览')
+      : ('已删除 ' + page + '，已刷新预览'), 'ok');
+    if ((r.warnings || []).length) drawer('页计划告警', r.warnings.join('\n'));
+  } catch (e) {
+    status('页计划操作失败：' + e.message, 'err');
   }
 }
 
@@ -633,6 +661,8 @@ $('#logMask').onclick = closeDrawer;
 $('#btnOpenSpec').onclick = loadSpec;
 $('#btnNewSpec').onclick = () => drawer('新建页型',
   '页规格模板位于 inputs\\页规格\\。\n复制 spec-ch2-B.json 后修改 sheets 即可。');
+$('#btnDupPage').onclick = () => doPagePlan('duplicate');
+$('#btnDelPage').onclick = () => doPagePlan('remove');
 
 /* 窗口标题栏与最小化/最大化/关闭一律用 Windows 原生控件，
    页面不再自绘，也不处理拖动。 */

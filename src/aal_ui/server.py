@@ -40,6 +40,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 from 批注服务 import validate as validate_notes  # noqa: E402
 from aal import docdoc, pagespec, theme  # noqa: E402
+from aal import outline as outline_mod
 from aal.project import ProjectContext, create_manifest  # noqa: E402
 
 PY = sys.executable
@@ -303,6 +304,95 @@ def act_edit_block(body):
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "spec": _rel(out_path), "page": page_id, "block": block_i,
             "warnings": warns, "before": _rel(old_state.spec)}
+
+
+OUTLINE_ACTIONS = ("rename_chapter", "rename_section", "move_chapter",
+                   "move_section", "reset")
+
+
+def _outline_path():
+    """当前生效的大纲路径：有编辑副本用副本，否则用项目清单里的原件。"""
+    edited = os.path.join(STATE.workdir, "outline-编辑后.json")
+    if os.path.exists(edited):
+        return edited
+    ext = os.path.splitext(STATE.outline)[1].lower()
+    if ext != ".json":
+        edited = os.path.join(STATE.workdir, "outline-编辑后.md")
+        if os.path.exists(edited):
+            return edited
+    return _safe(STATE.outline, must_exist=True)
+
+
+def get_outline():
+    """返回大纲树：章／节含 id、编号、名称，供界面渲染与编辑。"""
+    try:
+        data = outline_mod.load(_outline_path())
+    except Exception as e:
+        raise ValueError("读大纲失败：%s" % e) from None
+    chapters = []
+    for ch in data.get("chapters", []):
+        chapters.append({
+            "id": ch.get("id"), "no": ch.get("no"), "name": ch.get("name"),
+            "sections": [{"id": s.get("id"), "no": s.get("no"),
+                          "name": s.get("name")}
+                         for s in ch.get("sections", [])],
+        })
+    return {"ok": True, "revision": data.get("revision", 0),
+            "path": _rel(_outline_path()), "chapters": chapters,
+            "edited": os.path.exists(os.path.join(STATE.workdir, "outline-编辑后.json"))
+            or os.path.exists(os.path.join(STATE.workdir, "outline-编辑后.md"))}
+
+
+def act_outline(body):
+    """可视化大纲编辑：改名／移序，写副本并递增 revision；reset 恢复原件。"""
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    action = str(body.get("action") or "").strip()
+    if action not in OUTLINE_ACTIONS:
+        raise ValueError("未识别动作 %r（可用 %s）"
+                         % (action, "／".join(OUTLINE_ACTIONS)))
+    src = _outline_path()
+    if action == "reset":
+        out_dir = _safe(STATE.workdir)
+        for name in ("outline-编辑后.json", "outline-编辑后.md"):
+            p = os.path.join(out_dir, name)
+            if os.path.exists(p):
+                os.remove(p)
+        return {"ok": True, "action": "reset", "path": _rel(src),
+                "outline": get_outline()}
+    try:
+        data = outline_mod.load(src)
+    except Exception as e:
+        raise ValueError("读大纲失败：%s" % e) from None
+    try:
+        if action == "rename_chapter":
+            cid = str(body.get("chapter_id") or "").strip()
+            if not cid:
+                raise ValueError("缺 chapter_id")
+            new = outline_mod.rename_chapter(data, cid, body.get("name"))
+        elif action == "rename_section":
+            sid = str(body.get("section_id") or "").strip()
+            if not sid:
+                raise ValueError("缺 section_id")
+            new = outline_mod.rename_section(data, sid, body.get("name"))
+        elif action == "move_chapter":
+            cid = str(body.get("chapter_id") or "").strip()
+            if not cid:
+                raise ValueError("缺 chapter_id")
+            new = outline_mod.move_chapter(data, cid, body.get("to_index"))
+        else:
+            sid = str(body.get("section_id") or "").strip()
+            if not sid:
+                raise ValueError("缺 section_id")
+            new = outline_mod.move_section(data, sid, body.get("to_index"))
+    except ValueError as e:
+        raise ValueError(str(e)) from None
+    ext = os.path.splitext(src)[1].lower() or ".json"
+    out_path = os.path.join(_safe(STATE.workdir), "outline-编辑后" + ext)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    outline_mod.save(new, out_path)
+    return {"ok": True, "action": action, "revision": new.get("revision"),
+            "path": _rel(out_path), "outline": get_outline()}
 
 
 def act_set_section(body):
@@ -927,6 +1017,7 @@ ROUTES = {
     "/api/spec/split": act_page_split,
     "/api/spec/drag": act_drag_block,
     "/api/spec/section": act_set_section,
+    "/api/outline": act_outline,
     "/api/spec/merge": act_page_merge,
     "/api/spec/reset": act_reset_spec,
     "/api/spec/diff": act_spec_diff,
@@ -993,6 +1084,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/projects":
                 self._json(200, act_list_projects({}))
+                return
+            if path == "/api/outline/tree":
+                self._json(200, get_outline())
                 return
             if path == "/api/preview-file":
                 # 预览页本体（供 iframe 嵌入）

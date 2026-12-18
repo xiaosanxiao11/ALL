@@ -191,6 +191,7 @@ async function loadSpec() {
     renderSpec();
     renderTree();
     renderGridBoard();
+    loadOutline();
     status('已加载页规格 ' + (S.spec.meta?.['版本'] || ''), 'ok');
   } catch (e) {
     status('加载页规格失败：' + e.message, 'err');
@@ -443,6 +444,97 @@ function beginDrag(ev, bi) {
   };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up);
+}
+
+/* ============================ 大纲编辑 ============================
+   列出章／节，双击改名、↑↓ 调序；所有改动由服务端写副本并递增 revision。 */
+function renderOutline(data) {
+  const sec = $('#secOutline');
+  const box = $('#outlineTree');
+  if (!sec || !box) return;
+  if (!data || !data.chapters) {
+    sec.hidden = true;
+    return;
+  }
+  sec.hidden = false;
+  $('#outlineRev').textContent = 'r' + (data.revision || 0)
+    + (data.edited ? ' · 已改' : '');
+  box.innerHTML = data.chapters.map((ch, ci) => {
+    const secs = (ch.sections || []).map((sc, si) => `
+      <div class="ol-sec" data-kind="section" data-id="${esc(sc.id)}" data-index="${si}">
+        <span class="ol-no">${esc(sc.no)}</span>
+        <span class="ol-name" title="双击改名">${esc(sc.name)}</span>
+        <span class="ol-mv">
+          <button class="ol-btn" data-mv="up" ${si === 0 ? 'disabled' : ''}>↑</button>
+          <button class="ol-btn" data-mv="down" ${si === (ch.sections || []).length - 1 ? 'disabled' : ''}>↓</button>
+        </span>
+      </div>`).join('');
+    return `<div class="ol-ch" data-kind="chapter" data-id="${esc(ch.id)}" data-index="${ci}">
+      <div class="ol-ch-head">
+        <span class="ol-no">${esc(ch.no)}</span>
+        <span class="ol-name" title="双击改名">${esc(ch.name)}</span>
+        <span class="ol-mv">
+          <button class="ol-btn" data-mv="up" ${ci === 0 ? 'disabled' : ''}>↑</button>
+          <button class="ol-btn" data-mv="down" ${ci === data.chapters.length - 1 ? 'disabled' : ''}>↓</button>
+        </span>
+      </div>
+      <div class="ol-secs">${secs}</div>
+    </div>`;
+  }).join('');
+  bindOutline(box);
+}
+
+function bindOutline(box) {
+  box.querySelectorAll('.ol-name').forEach((el) => {
+    el.ondblclick = async () => {
+      const row = el.closest('[data-kind]');
+      const kind = row.dataset.kind;
+      const cur = el.textContent;
+      const ans = window.prompt('改' + (kind === 'chapter' ? '章名' : '节名'), cur);
+      if (ans === null || ans.trim() === '' || ans === cur) return;
+      await postOutline({
+        action: kind === 'chapter' ? 'rename_chapter' : 'rename_section',
+        [kind === 'chapter' ? 'chapter_id' : 'section_id']: row.dataset.id,
+        name: ans.trim(),
+      });
+    };
+  });
+  box.querySelectorAll('.ol-btn').forEach((btn) => {
+    btn.onclick = async (ev) => {
+      ev.stopPropagation();
+      const row = btn.closest('[data-kind]');
+      const kind = row.dataset.kind;
+      const idx = Number(row.dataset.index);
+      const to = btn.dataset.mv === 'up' ? idx - 1 : idx + 1;
+      if (to < 0) return;
+      await postOutline({
+        action: kind === 'chapter' ? 'move_chapter' : 'move_section',
+        [kind === 'chapter' ? 'chapter_id' : 'section_id']: row.dataset.id,
+        to_index: to,
+      });
+    };
+  });
+}
+
+async function postOutline(body) {
+  try {
+    const r = await post('/api/outline', body);
+    if (!r.ok) throw new Error(r.error || '大纲编辑失败');
+    renderOutline(r.outline);
+    status('大纲已更新 r' + r.revision + '（副本）', 'ok');
+  } catch (e) {
+    status('大纲编辑失败：' + e.message, 'err');
+  }
+}
+
+async function loadOutline() {
+  try {
+    const r = await api('/api/outline/tree');
+    renderOutline(r);
+  } catch (e) {
+    const sec = $('#secOutline');
+    if (sec) sec.hidden = true;
+  }
 }
 
 async function doSplitPage() {
@@ -966,6 +1058,10 @@ $('#btnPageUp').onclick = () => doPagePlan('move', 'up');
 $('#btnPageDown').onclick = () => doPagePlan('move', 'down');
 $('#btnPageType').onclick = () => doPageType();
 $('#btnSplitPage').onclick = () => doSplitPage();
+$('#btnOutlineReset').onclick = async () => {
+  if (!window.confirm('放弃大纲改动，恢复原件？')) return;
+  await postOutline({ action: 'reset' });
+};
 $('#btnMergePage').onclick = () => doMergePage();
 $('#btnBlockText').onclick = editBlockText;
 $('#btnResetSpec').onclick = resetSpec;

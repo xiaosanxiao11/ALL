@@ -479,3 +479,33 @@ html, body {
   cursor: nwse-resize;
 }
 .grid-tip { margin-top: 6px; font-size: 11px; color: #8c8c8c; line-height: 1.5; }
+
+/* ============================ 大纲编辑 ============================ */
+.ol-tree { margin-top: 6px; max-height: 340px; overflow: auto; }
+.ol-ch { margin-bottom: 6px; }
+.ol-ch-head, .ol-sec {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+.ol-ch-head { background: rgba(24,144,255,.07); font-weight: 600; }
+.ol-sec { padding-left: 14px; }
+.ol-sec:hover, .ol-ch-head:hover { background: rgba(24,144,255,.14); }
+.ol-no { color: #8c8c8c; min-width: 28px; font-variant-numeric: tabular-nums; }
+.ol-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+.ol-mv { display: flex; gap: 2px; opacity: .45; }
+.ol-ch-head:hover .ol-mv, .ol-sec:hover .ol-mv { opacity: 1; }
+.ol-btn {
+  border: 1px solid rgba(0,0,0,.15);
+  background: #fff;
+  border-radius: 2px;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.ol-btn:disabled { opacity: .3; cursor: default; }
+.ol-actions { margin-top: 8px; }

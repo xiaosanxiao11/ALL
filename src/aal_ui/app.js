@@ -101,6 +101,7 @@ function applyZoom(z, opts) {
   // 上限 2.5、下限 0.25：超过上限时 WebView2 会接管整页缩放，
   // 表现为整个界面（含标题栏、左右面板）一起变大，必须卡住。
   S.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+  if (!o.silent) S.fitMode = false;
   $('#zoomVal').textContent = Math.round(S.zoom * 100) + '%';
 
   const stage = $('#previewStage');
@@ -174,6 +175,7 @@ function measureBase() {
 function zoomFit() {
   const area = $('#previewScroll');
   if (!area || !S.baseW) return;
+  S.fitMode = true;
   const avail = area.clientWidth - 40;   // 减去 padding
   applyZoom(avail / S.baseW, { silent: true });
   status('适应宽度 ' + Math.round(S.zoom * 100) + '%');
@@ -332,7 +334,8 @@ async function doPreview() {
     measureBase();
     // iframe 加载完成后立刻挂钩，避免首次滚轮漏拦
     try { hookFrameWheel(f.contentDocument); } catch (_) { /* ignore */ }
-    applyZoom(1, { silent: true });
+    if (S.fitMode) zoomFit();
+    else applyZoom(1, { silent: true });
     renderMetrics();
     status('预览已生成 · ' + (S.metrics.pages || []).length + ' 页', 'ok');
   } catch (e) {

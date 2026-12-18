@@ -1240,6 +1240,143 @@ def act_proposal_get(body):
             "path": _rel(proposal_mod.proposal_path(STATE.workdir, pid))}
 
 
+def _edited_copies():
+    """提案可能改到的副本，含其修订号侧车——侧车不回滚，修订号就会停在
+    失败那次的数值，下次审批会拿错误的基线去比对。"""
+    bases = [os.path.join(STATE.workdir, "spec-编辑后.json"),
+             os.path.join(STATE.workdir, "outline-编辑后.json"),
+             os.path.join(STATE.workdir, "outline-编辑后.md")]
+    return bases + [p + REV_SUFFIX for p in bases]
+
+
+def _snapshot_copies():
+    """记下副本现状（字节＋是否存在），供整体回滚用。"""
+    got = {}
+    for p in _edited_copies():
+        got[p] = (True, open(p, "rb").read()) if os.path.exists(p) else (False, b"")
+    return got
+
+
+def _restore_copies(saved):
+    """回滚副本；被删的补回，被改的写回原字节。"""
+    for p, (existed, data) in saved.items():
+        if existed:
+            os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+            with open(p, "wb") as f:
+                f.write(data)
+        elif os.path.exists(p):
+            os.remove(p)
+
+
+def _apply_ops(ops):
+    """按序执行提案动作；任一失败即抛出，由调用方整体回滚。
+
+    动作只走 ROUTES 里已有的实现，不另开写通道；payload 原样作为请求体。
+    """
+    results = []
+    for i, op in enumerate(ops):
+        action = op["action"]
+        spec = proposal_mod.OPS.get(action)
+        if not spec:
+            raise ValueError("ops[%d] 动作不在白名单：%r" % (i, action))
+        fn = ROUTES.get(spec["route"])
+        if not fn:
+            raise ValueError("ops[%d] 动作 %s 无对应实现（%s）" % (i, action, spec["route"]))
+        payload = dict(op.get("payload") or {})
+        try:
+            res = fn(payload)
+        except (ValueError, pagespec.SpecError) as e:
+            raise ValueError("ops[%d]（%s）执行失败：%s" % (i, action, e)) from None
+        results.append({"action": action, "ok": bool(res.get("ok", True)),
+                        "revision": res.get("revision")})
+        if not res.get("ok", True):
+            raise ValueError("ops[%d]（%s）未成功：%s"
+                             % (i, action, res.get("error") or res.get("log") or ""))
+    return results
+
+
+def act_proposal_decide(body):
+    """审批提案：approve 写回副本并重预览；reject 只改状态。
+
+    三条判据：
+      1. 只有 pending 可批，已决提案不再动；
+      2. 基线已变（当前页规格 revision ≠ base_revision）即标 stale 并 409，
+         不拿旧提案套新规格；
+      3. 写回全有或全无——任一动作失败即回滚副本，提案保持 pending。
+    """
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    pid = body.get("id")
+    decision = str(body.get("decision") or "").strip().lower()
+    if decision not in ("approve", "reject"):
+        raise ValueError("decision 只支持 approve／reject，得到 %r" % (body.get("decision"),))
+    actor = str(body.get("actor") or "workbench").strip() or "workbench"
+    try:
+        proposal = proposal_mod.load(STATE.workdir, pid)
+    except proposal_mod.ProposalError as e:
+        raise ValueError(str(e)) from None
+
+    if proposal.get("status") != "pending":
+        raise ValueError("提案 %s 已是 %s 状态，不再受理" % (pid, proposal.get("status")))
+
+    path = proposal_mod.proposal_path(STATE.workdir, pid)
+
+    if decision == "reject":
+        proposal["status"] = "rejected"
+        proposal["decided_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        proposal["decided_by"] = actor
+        proposal_mod.save(STATE.workdir, proposal)
+        _audit("proposal/reject", target=_rel(path), rev_before=proposal["base_revision"],
+               rev_after=_rev_state(STATE.spec)["revision"])
+        return {"ok": True, "id": pid, "status": "rejected",
+                "applied": [], "path": _rel(path)}
+
+    current = _rev_state(STATE.spec)["revision"]
+    if proposal["base_revision"] != current:
+        proposal["status"] = "stale"
+        proposal["stale_reason"] = ("提案基于 revision=%s，当前为 %s"
+                                    % (proposal["base_revision"], current))
+        proposal_mod.save(STATE.workdir, proposal)
+        _audit("proposal/stale", target=_rel(path),
+               rev_before=proposal["base_revision"], rev_after=current, ok=False,
+               error=proposal["stale_reason"])
+        raise Conflict("提案已过期：%s；请重新取快照后再提" % proposal["stale_reason"])
+
+    saved = _snapshot_copies()
+    old_spec = STATE.spec
+    try:
+        applied = _apply_ops(proposal["ops"])
+    except Exception as e:
+        _restore_copies(saved)
+        STATE = replace(STATE, spec=old_spec)
+        _audit("proposal/apply", target=_rel(path),
+               rev_before=proposal["base_revision"], ok=False, error=e)
+        raise ValueError("提案写回失败，已整体回滚：%s" % e) from None
+
+    after = _rev_state(STATE.spec)["revision"]
+    proposal["status"] = "approved"
+    proposal["decided_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    proposal["decided_by"] = actor
+    proposal["applied"] = applied
+    proposal["revision_after"] = after
+    proposal_mod.save(STATE.workdir, proposal)
+    _audit("proposal/approve", target=_rel(path),
+           rev_before=proposal["base_revision"], rev_after=after)
+
+    preview = {"ok": False, "skipped": True}
+    if body.get("preview", True):
+        try:
+            got = act_preview({})
+            preview = {"ok": bool(got.get("ok")), "code": got.get("code"),
+                       "html": got.get("html")}
+        except Exception as e:                                   # noqa: BLE001
+            # 重预览失败不回退已批准的写回：写回是事实，预览可重跑。
+            preview = {"ok": False, "error": str(e)[:300]}
+    return {"ok": True, "id": pid, "status": "approved", "applied": applied,
+            "revision": after, "path": _rel(path), "preview": preview}
+
+
 ROUTES = {
     "/api/generate/preview": act_preview,
     "/api/notes/apply": act_notes_apply,
@@ -1251,6 +1388,7 @@ ROUTES = {
     "/api/proposal": act_proposal_save,
     "/api/proposal/get": act_proposal_get,
     "/api/proposal/list": act_proposal_list,
+    "/api/proposal/decide": act_proposal_decide,
     "/api/projects/create": act_create_project,
     "/api/spec/block": act_edit_block,
     "/api/spec/page": act_page_edit,

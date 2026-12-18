@@ -199,6 +199,24 @@ PANEL_JS = """
     $('aalCur').innerHTML = has ? describe() : '未选中：点击页面上的块或文字';
   }
 
+  // 把浏览器选区换算成「项内字符区间」：start/end 为该 .item 文本内的偏移。
+  // 为什么不用 DOM Range 直接存：批注写回是 Python 侧按字符串下标改字，
+  // 存字符偏移才能与 text[start:end] 对齐，DOM 结构变化也不受影响。
+  function readRange(host) {
+    if (!host) return null;
+    var s = window.getSelection ? window.getSelection() : null;
+    if (!s || s.rangeCount === 0 || s.isCollapsed) return null;
+    var r = s.getRangeAt(0);
+    if (!host.contains(r.startContainer) || !host.contains(r.endContainer)) return null;
+    var pre = document.createRange();
+    pre.selectNodeContents(host);
+    pre.setEnd(r.startContainer, r.startOffset);
+    var start = pre.toString().length;
+    var quote = r.toString();
+    if (!quote) return null;
+    return { start: start, end: start + quote.length, quote: quote };
+  }
+
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('.aal-panel')) return;
     var it = e.target.closest ? e.target.closest('.item') : null;
@@ -212,7 +230,8 @@ PANEL_JS = """
       block: host.dataset.block,
       item: it ? it.dataset.item : null,
       role: blk ? blk.dataset.role : null,
-      item_role: it ? it.dataset.role : null
+      item_role: it ? it.dataset.role : null,
+      range: readRange(it || blk)
     };
     document.querySelectorAll('.aal-target').forEach(function (n) {
       n.classList.remove('aal-target');
@@ -276,11 +295,19 @@ PANEL_JS = """
     if (sel.item !== null && sel.item !== undefined) n.item = Number(sel.item);
     if (editorMode === 'note') {
       n.action = 'note'; n.value = v;
+      if (sel.range) { n.start = sel.range.start; n.end = sel.range.end; n.quote = sel.range.quote; }
     } else if (editorMode === 'set_text') {
       n.action = 'set_text'; n.value = v;
     } else {
-      n.action = 'replace'; n.old = $('aalOld').value; n.new = v;
-      if (!n.old) { toast('请先在文字中选中要替换的片段'); return; }
+      // 有字符区间时用 replace_range（按偏移精确改字），否则退回全文 replace。
+      if (sel.range) {
+        n.action = 'replace_range';
+        n.start = sel.range.start; n.end = sel.range.end;
+        n.quote = sel.range.quote; n.new = v;
+      } else {
+        n.action = 'replace'; n.old = $('aalOld').value; n.new = v;
+        if (!n.old) { toast('请先在文字中选中要替换的片段'); return; }
+      }
     }
     addNote(n);
     closeEditor();

@@ -55,9 +55,66 @@ def _text_field(block):
     return "caption" if block.get("role") == "figure" else "text"
 
 
+def slice_text(text, start, end):
+    """取字符区间并校验：闭开区间 [start, end)，越界或倒序一律拒绝。"""
+    try:
+        s, e = int(start), int(end)
+    except (TypeError, ValueError):
+        raise ValueError("字符区间 start／end 必须是整数") from None
+    n = len(text)
+    if s < 0 or e < 0:
+        raise ValueError("字符区间不能为负：%s..%s" % (s, e))
+    if e < s:
+        raise ValueError("字符区间倒序：%s..%s" % (s, e))
+    if e > n:
+        raise ValueError("字符区间越界：%s..%s（文本长 %d）" % (s, e, n))
+    return text[s:e]
+
+
+def _range_of(note, text):
+    """取出并校验区间；声明了 quote 时比对区间文字，防止错位改字。"""
+    start, end = note.get("start"), note.get("end")
+    if start is None or end is None:
+        raise ValueError("字符级批注须同时给出 start 与 end")
+    got = slice_text(text, start, end)
+    quote = note.get("quote")
+    if quote is not None and got != quote:
+        raise ValueError("区间文字与 quote 不符：区间是 %r，声明是 %r"
+                         % (got, quote))
+    return int(start), int(end), got
+
+
+def _reorder_range_edits(notes):
+    """同一项上的多条字符替换按 start 降序处理。
+
+    为什么必须这样：改字会改变后续字符的下标，若从前往后改，
+    后一条批注记的 start/end 就指向了错位文字，quote 校验会失败或改错字。
+    从后往前改，前面批注的偏移不受影响。非区间批注保持原顺序。
+    """
+    indexed = list(enumerate(notes))
+    # 同项的「字符批注」也参与排序：它们虽不改字，但引用的偏移
+    # 会被同项上的改字操作破坏，必须一起按 start 降序处理。
+    ranged = [(i, n) for i, n in indexed
+              if n.get("action") in ("replace_range", "note")
+              and n.get("start") is not None]
+    if len(ranged) <= 1:
+        return notes
+    keys = {}
+    for i, n in ranged:
+        keys[i] = (n.get("page"), n.get("block"), n.get("item"))
+    out = list(notes)
+    for key in set(keys.values()):
+        idxs = [i for i in keys if keys[i] == key]
+        ordered = sorted(idxs, key=lambda i: -int(notes[i].get("start") or 0))
+        slots = sorted(idxs)
+        for slot, src in zip(slots, ordered):
+            out[slot] = notes[src]
+    return out
+
+
 def apply(spec, notes):
     log = []
-    for n in notes:
+    for n in _reorder_range_edits(notes):
         pid = n.get("page")
         sh, blk = find_block(spec, pid, n.get("block"))
         act = n.get("action")
@@ -65,8 +122,32 @@ def apply(spec, notes):
             sh["approved"] = True
             log.append((pid, "批准页 %s" % pid, "approved=true"))
         elif act == "note":
-            sh.setdefault("page_notes", []).append(n.get("value", ""))
-            log.append((pid, "页批注", n.get("value", "")))
+            if n.get("start") is None and n.get("end") is None:
+                sh.setdefault("page_notes", []).append(n.get("value", ""))
+                log.append((pid, "页批注", n.get("value", "")))
+            else:
+                # 字符级批注：记录区间与原文，供界面高亮与回查。
+                it = find_item(blk, n.get("item"))
+                text = it.get(_text_field(blk), "")
+                start, end, quote = _range_of(n, text)
+                sh.setdefault("page_notes", []).append({
+                    "value": n.get("value", ""),
+                    "block": n.get("block"),
+                    "item": n.get("item"),
+                    "start": start, "end": end, "quote": quote,
+                })
+                log.append((pid, "字符批注 %d..%d" % (start, end),
+                            "%s：%s" % (quote, n.get("value", ""))))
+        elif act == "replace_range":
+            it = find_item(blk, n.get("item"))
+            field = _text_field(blk)
+            text = it.get(field, "")
+            start, end, quote = _range_of(n, text)
+            new = n.get("new", "")
+            it[field] = text[:start] + new + text[end:]
+            log.append((pid, "块%s 项%s 字符替换 %d..%d"
+                        % (n.get("block"), n.get("item"), start, end),
+                        "%s → %s" % (quote[:30], new[:30])))
         elif act == "set_text":
             it = find_item(blk, n.get("item"))
             field = _text_field(blk)

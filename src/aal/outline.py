@@ -154,6 +154,20 @@ def load(path):
     return from_markdown(path)
 
 
+def save(outline_data, path):
+    """原子写回：.json 写结构化数据；.md 走 to_markdown 适配导出。"""
+    validate(outline_data)
+    p = os.fspath(path)
+    if os.path.splitext(p)[1].lower() == ".json":
+        text = json.dumps(outline_data, ensure_ascii=False, indent=2) + "\n"
+    else:
+        text = to_markdown(outline_data)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, p)
+
+
 def _chapter_index(outline, chapter_id):
     for i, ch in enumerate(outline["chapters"]):
         if ch["id"] == chapter_id:

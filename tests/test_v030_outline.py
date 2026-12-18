@@ -2,7 +2,11 @@
 """v0.3.0 起步：结构化目录模型、Markdown 适配、双向对账与待排报告。"""
 import copy
 import os
+import shutil
+import subprocess
 import sys
+import uuid
+from pathlib import Path
 
 import pytest
 
@@ -18,6 +22,23 @@ SPEC_CH2_B = os.path.join(ROOT, "inputs", "页规格", "spec-ch2-B.json")
 @pytest.fixture(scope="module", autouse=True)
 def load_theme():
     theme.load_tokens()
+
+
+@pytest.fixture
+def workdir():
+    p = Path(ROOT) / "outputs" / "_测试临时" / ("outline-" + uuid.uuid4().hex[:10])
+    p.mkdir(parents=True)
+    try:
+        yield p
+    finally:
+        shutil.rmtree(p, ignore_errors=True)
+
+
+def _run_script(script, *args):
+    return subprocess.run(
+        [sys.executable, "-X", "utf8", os.path.join(ROOT, "scripts", script)]
+        + [str(a) for a in args],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
 
 
 def test_outline_from_markdown_has_stable_structure():
@@ -145,3 +166,30 @@ def test_docdoc_build_accepts_section_id_only_reference():
     assert content[0]["corner"]["section_no"]["text"] == "2.1"
     check = docdoc.audit(built, data)
     assert check["ok"], check["fail"]
+
+
+def test_outline_save_json_roundtrip(workdir):
+    data = outline.rename_section(outline.from_markdown(OUTLINE_MD), "sec-2.1", "持久化测试")
+    target = workdir / "outline.json"
+    outline.save(data, target)
+    assert outline.load(str(target)) == data
+
+
+def test_outline_edit_cli_convert_rename_move(workdir):
+    target = workdir / "outline.json"
+    r = _run_script("大纲编辑.py", "convert", OUTLINE_MD, target)
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = outline.load(str(target))
+    assert len(data["chapters"]) == 13
+    r = _run_script("大纲编辑.py", "rename-section", target, "sec-2.1", "CLI 改题")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = outline.load(str(target))
+    assert data["chapters"][1]["sections"][0]["name"] == "CLI 改题"
+    assert data["revision"] == 1
+    r = _run_script("大纲编辑.py", "move-section", target, "sec-2.3", "0")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = outline.load(str(target))
+    assert data["chapters"][1]["sections"][0]["id"] == "sec-2.3"
+    assert data["revision"] == 2
+    r = _run_script("大纲编辑.py", "rename-section", target, "sec-99.99", "不存在")
+    assert r.returncode != 0

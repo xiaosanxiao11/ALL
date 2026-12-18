@@ -305,7 +305,7 @@ def act_edit_block(body):
 
 
 def act_page_edit(body):
-    """页计划基础：duplicate 复制相邻页 / remove 删除页；写副本并切换 STATE.spec。"""
+    """页计划基础：duplicate 复制相邻页 / remove 删除页 / move 同节内上下移；写副本并切换 STATE.spec。"""
     global STATE
     if not isinstance(body, dict):
         raise ValueError("请求体必须是对象")
@@ -313,8 +313,8 @@ def act_page_edit(body):
     page_id = str(body.get("page") or "").strip()
     if not page_id:
         raise ValueError("缺 page")
-    if action not in ("duplicate", "remove"):
-        raise ValueError("action 只支持 duplicate／remove")
+    if action not in ("duplicate", "remove", "move"):
+        raise ValueError("action 只支持 duplicate／remove／move")
     spec = _read_json(STATE.spec, {})
     if not spec:
         raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
@@ -334,6 +334,19 @@ def act_page_edit(body):
         dup["id"] = new_id
         sheets.insert(idx + 1, dup)
         result_page = new_id
+    elif action == "move":
+        direction = str(body.get("direction") or "").strip()
+        if direction not in ("up", "down"):
+            raise ValueError("move 需 direction=up／down")
+        sec = sheets[idx].get("section")
+        siblings = [i for i, sh in enumerate(sheets) if sh.get("section") == sec]
+        pos = siblings.index(idx)
+        target = pos - 1 if direction == "up" else pos + 1
+        if target < 0 or target >= len(siblings):
+            raise ValueError("同节内已无法继续%s" % ("上移" if direction == "up" else "下移"))
+        other = siblings[target]
+        sheets[idx], sheets[other] = sheets[other], sheets[idx]
+        result_page = page_id
     else:
         if len(sheets) <= 1:
             raise ValueError("至少保留一页，不能删除最后一页")

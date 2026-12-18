@@ -306,7 +306,7 @@ async function editBlockGrid(pageId, blockIdx) {
   }
 }
 
-async function doPagePlan(action) {
+async function doPagePlan(action, direction) {
   const page = S.selPage;
   if (!page) {
     status('先在左侧页面结构选择一页', 'err');
@@ -314,15 +314,19 @@ async function doPagePlan(action) {
   }
   if (action === 'remove' && !window.confirm('从页规格副本删除页 ' + page + '？')) return;
   try {
-    const r = await post('/api/spec/page', { page, action });
+    const payload = { page, action };
+    if (direction) payload.direction = direction;
+    const r = await post('/api/spec/page', payload);
     if (!r.ok) throw new Error(r.error || '页计划操作失败');
     if (action === 'duplicate') S.selPage = r.page || page;
     await loadSpec();
     S.lastReport = '';
     await doPreview();
-    status(action === 'duplicate'
-      ? ('已复制为 ' + r.page + '，已刷新预览')
-      : ('已删除 ' + page + '，已刷新预览'), 'ok');
+    let msg = '已刷新预览';
+    if (action === 'duplicate') msg = '已复制为 ' + r.page + '，已刷新预览';
+    else if (action === 'remove') msg = '已删除 ' + page + '，已刷新预览';
+    else msg = (direction === 'up' ? '已上移 ' : '已下移 ') + page + '，已刷新预览';
+    status(msg, 'ok');
     if ((r.warnings || []).length) drawer('页计划告警', r.warnings.join('\n'));
   } catch (e) {
     status('页计划操作失败：' + e.message, 'err');
@@ -720,6 +724,8 @@ $('#btnNewSpec').onclick = () => drawer('新建页型',
   '页规格模板位于 inputs\\页规格\\。\n复制 spec-ch2-B.json 后修改 sheets 即可。');
 $('#btnDupPage').onclick = () => doPagePlan('duplicate');
 $('#btnDelPage').onclick = () => doPagePlan('remove');
+$('#btnPageUp').onclick = () => doPagePlan('move', 'up');
+$('#btnPageDown').onclick = () => doPagePlan('move', 'down');
 $('#btnBlockText').onclick = editBlockText;
 
 /* 窗口标题栏与最小化/最大化/关闭一律用 Windows 原生控件，

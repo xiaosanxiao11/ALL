@@ -91,3 +91,34 @@ def test_page_plan_rejects_bad_operation(workdir):
         assert not (workdir / "spec-编辑后.json").exists()
     finally:
         srv.STATE = old_state
+
+
+def test_move_page_within_same_section(workdir):
+    srv = _load_server("aal_ui_server_page_order")
+    old_state = srv.STATE
+    srv.STATE = replace(old_state, workdir=str(workdir))
+    try:
+        srv.act_page_edit({"page": "B-01", "action": "duplicate"})
+        res = srv.act_page_edit({"page": "B-01", "action": "move", "direction": "down"})
+        assert res["ok"] is True
+        data = json.loads(Path(srv.STATE.spec).read_text(encoding="utf-8"))
+        assert [sh["id"] for sh in data["sheets"]] == ["B-01-2", "B-01", "B-02", "B-03"]
+
+        outline = docdoc.parse_outline(OUTLINE_JSON)
+        built = docdoc.build(data, outline, with_page_numbers=True)
+        ids = [p["id"] for p in built["pages"] if p.get("page_type") == "content"]
+        assert ids == ["B-01-2", "B-01", "B-02", "B-03"]
+        check = docdoc.audit(built, outline)
+        assert check["ok"], check["fail"]
+
+        res = srv.act_page_edit({"page": "B-01", "action": "move", "direction": "up"})
+        assert res["ok"] is True
+        data = json.loads(Path(srv.STATE.spec).read_text(encoding="utf-8"))
+        assert [sh["id"] for sh in data["sheets"]] == ["B-01", "B-01-2", "B-02", "B-03"]
+
+        with pytest.raises(ValueError):
+            srv.act_page_edit({"page": "B-01", "action": "move", "direction": "up"})
+        with pytest.raises(ValueError):
+            srv.act_page_edit({"page": "B-01", "action": "move", "direction": "left"})
+    finally:
+        srv.STATE = old_state

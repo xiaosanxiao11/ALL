@@ -35,6 +35,8 @@ PY = sys.executable
 UI_DIR = os.path.join(ROOT, "src", "aal_ui")
 OUTPUTS = os.path.join(ROOT, "outputs")
 LOGS = os.path.join(OUTPUTS, "_运行日志")
+ICON_PATH = os.path.join(ROOT, "assets", "brand", "final", "AAL.ico")
+WINDOW_TITLE = "AutoAtlasLayout"
 
 # 工作台状态：当前项目上下文（页规格、大纲、产物目录）
 STATE = {
@@ -317,7 +319,7 @@ def make_server(port=0):
 
 def main():
     import argparse
-    ap = argparse.ArgumentParser(description="AAL 工作台后端")
+    ap = argparse.ArgumentParser(description="AutoAtlasLayout 后端")
     ap.add_argument("--port", type=int, default=8770)
     ap.add_argument("--window", action="store_true", help="以独立窗口打开（pywebview）")
     a = ap.parse_args()
@@ -327,13 +329,13 @@ def main():
     url = "http://127.0.0.1:%d/" % port
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
-    print("AAL 工作台:", url)
+    print(WINDOW_TITLE + ":", url)
     if a.window:
         try:
             import webview
-            webview.create_window("AAL 工作台", url,
+            webview.create_window(WINDOW_TITLE, url,
                                   width=1440, height=920, min_size=(1100, 700))
-            webview.start()
+            webview.start(icon=ICON_PATH)
         except ImportError:
             print("未装 pywebview，改用默认浏览器")
             import webbrowser

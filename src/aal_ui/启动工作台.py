@@ -15,6 +15,8 @@ r"""AAL 工作台启动器：独立窗口，无原生标题栏，禁用 WebView 
     python 启动工作台.py              # 独立窗口
     python 启动工作台.py --browser    # 默认浏览器
     python 启动工作台.py --port 8770
+
+窗口图标使用 assets\brand\final\AAL.ico（D2c 定稿）。
 """
 import os
 import sys
@@ -25,6 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import server  # noqa: E402
+
+ICON_PATH = os.path.join(server.ROOT, "assets", "brand", "final", "AAL.ico")
 
 
 def _disable_browser_zoom(window):
@@ -48,6 +52,17 @@ def _disable_browser_zoom(window):
         print("[窗口] 初始化提示失败（不影响使用）：", e)
 
 
+def _set_windows_app_id():
+    """让 Windows 任务栏按 AAL 自己的应用标识显示窗口图标。"""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AAL.Workbench")
+    except Exception as e:                            # noqa: BLE001
+        print("[窗口] AppUserModelID 设置失败：", e)
+
+
 def main():
     args = sys.argv[1:]
     port = 8770
@@ -57,12 +72,13 @@ def main():
             port = int(args[i + 1])
     use_browser = "--browser" in args
 
+    _set_windows_app_id()
     os.makedirs(server.LOGS, exist_ok=True)
     srv = server.make_server(port)
     real_port = srv.server_address[1]
     url = "http://127.0.0.1:%d/" % real_port
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    print("AAL 工作台:", url)
+    print(server.WINDOW_TITLE + ":", url)
 
     try:
         if use_browser:
@@ -76,13 +92,13 @@ def main():
         # 无边框方案试过：拖动时好时坏、最大化遮挡任务栏、双击标题栏无响应，
         # 问题多于收益，故改回原生。
         win = webview.create_window(
-            "AAL 工作台", url,
+            server.WINDOW_TITLE, url,
             width=1440, height=920, min_size=(1100, 700),
             background_color="#ffffff",
         )
         # loaded 事件在 UI 线程触发，可安全访问 CoreWebView2
         win.events.loaded += _disable_browser_zoom
-        webview.start()
+        webview.start(icon=ICON_PATH)
     except ImportError:
         print("未装 pywebview，改用浏览器")
         import webbrowser

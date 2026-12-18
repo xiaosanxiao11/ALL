@@ -10,7 +10,7 @@
 
 | 想了解什么 | 打开 |
 | :-- | :-- |
-| **图形工作台（当前主要交付）** | 双击 `启动AAL工作台.cmd` |
+| **图形工作台（当前主要交付）** | 桌面快捷方式「AutoAtlasLayout」或双击 `启动AAL工作台.cmd` |
 | 新会话开工第一步 | `docs\交接文档-2026-12-17.md` |
 | 当前进度、待定事项、待修项 | `docs\工作台账.md` |
 | 项目结论、范围、推荐路线 | `docs\交接文档.md` |
@@ -27,8 +27,9 @@
 
 | 项 | 内容 |
 | :-- | :-- |
-| 启动 | 双击 `启动AAL工作台.cmd`；或 `python src\aal_ui\启动工作台.py` |
-| 窗口 | Windows 原生标题栏（不采用无边框自绘） |
+| 启动 | 桌面「AutoAtlasLayout」快捷方式（`Ctrl+Alt+Shift+A`）、`启动AAL工作台.cmd` 或 `python src\aal_ui\启动工作台.py` |
+| 窗口 | Windows 原生标题栏，标题 `AutoAtlasLayout`（英文全写、无空格） |
+| 图标 | `assets\brand\final\AAL.ico`（D2c 墨底 + 56 px 明黄亮框）；明亮配色变体在 `variant/light` 分支 |
 | 后端 | `src\aal_ui\server.py`，只绑 `127.0.0.1`，路径限制在工作区内 |
 | 复用 | 生成预览、批注写回、`aal.py build`／`verify`，不重复实现排版逻辑 |
 | 源码 | `src\aal_ui\`（`index.html`／`app.css`／`app.js`／`server.py`／`启动工作台.py`） |

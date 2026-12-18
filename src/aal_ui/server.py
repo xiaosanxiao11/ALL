@@ -484,6 +484,145 @@ def _blocks_type_b(sheet, texts):
     ]
 
 
+def _norm_rows(blocks):
+    """把块的 row 按最小行归零，避免拆页后新页从第 3 行开始留白。"""
+    rows = [b.get("row") for b in blocks if isinstance(b.get("row"), int)]
+    if not rows:
+        return
+    shift = min(rows)
+    if shift <= 0:
+        return
+    for b in blocks:
+        if isinstance(b.get("row"), int):
+            b["row"] = b["row"] - shift
+
+
+def act_page_split(body):
+    """拆页：按 at_row 把一页的块分成前后两组，后组成为新页（同节，紧随其后）。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    page_id = str(body.get("page") or "").strip()
+    if not page_id:
+        raise ValueError("缺 page")
+    try:
+        at_row = int(body.get("at_row"))
+    except (TypeError, ValueError):
+        raise ValueError("at_row 必须是整数（0..网格行数）") from None
+    spec = _read_json(STATE.spec, {})
+    if not spec:
+        raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
+    new_spec = copy.deepcopy(spec)
+    sheets = new_spec.get("sheets", [])
+    idx = next((i for i, sh in enumerate(sheets) if sh.get("id") == page_id), None)
+    if idx is None:
+        raise ValueError("无此页：%s" % page_id)
+    sheet = sheets[idx]
+    blocks = sheet.get("blocks", [])
+    rows = [b.get("row") for b in blocks if isinstance(b.get("row"), int)]
+    if not rows:
+        raise ValueError("该页没有可分行定位的块，无法拆页")
+    if at_row <= min(rows):
+        raise ValueError("拆分位置 %d 会把整页都推到新页，请选更大的行号" % at_row)
+    if at_row > max(rows):
+        raise ValueError("拆分位置 %d 超过最大行号 %d" % (at_row, max(rows)))
+    head, tail = [], []
+    for b in blocks:
+        r = b.get("row")
+        # 无 row 的块（如图框，用 vband 纵向定位）跟随前一组，避免丢块。
+        (tail if isinstance(r, int) and r >= at_row else head).append(b)
+    if not head or not tail:
+        raise ValueError("拆分位置 %d 会造成空页，已拒绝" % at_row)
+    sheet["blocks"] = head
+    _norm_rows(head)
+    ids = {sh.get("id") for sh in sheets}
+    n = 2
+    new_id = "%s-%d" % (page_id, n)
+    while new_id in ids:
+        n += 1
+        new_id = "%s-%d" % (page_id, n)
+    tail_sheet = copy.deepcopy(sheet)
+    tail_sheet["id"] = new_id
+    tail_sheet["blocks"] = tail
+    _norm_rows(tail_sheet["blocks"])
+    tail_sheet["split_from"] = page_id
+    sheets.insert(idx + 1, tail_sheet)
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(new_spec)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, new_spec)
+    STATE = replace(STATE, spec=out_path)
+    resolved = pagespec.resolve(new_spec)
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "page": page_id, "new_page": new_id, "at_row": at_row,
+            "spec": _rel(out_path), "warnings": warns}
+
+
+def act_page_merge(body):
+    """并页：把相邻同节两页的块合成一页，页数减一。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    page_id = str(body.get("page") or "").strip()
+    other_id = str(body.get("with_page") or "").strip()
+    if not page_id or not other_id:
+        raise ValueError("需同时给出 page 与 with_page")
+    if page_id == other_id:
+        raise ValueError("不能与自己并页")
+    spec = _read_json(STATE.spec, {})
+    if not spec:
+        raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
+    new_spec = copy.deepcopy(spec)
+    sheets = new_spec.get("sheets", [])
+    ids = [sh.get("id") for sh in sheets]
+    if page_id not in ids or other_id not in ids:
+        raise ValueError("页不存在：%s" % (page_id if page_id not in ids else other_id))
+    i, j = ids.index(page_id), ids.index(other_id)
+    if abs(i - j) != 1:
+        raise ValueError("只能合并相邻两页（%s 与 %s 不相邻）" % (page_id, other_id))
+    keep, drop = (i, j) if i < j else (j, i)
+    a, b = sheets[keep], sheets[drop]
+    if a.get("section") != b.get("section"):
+        raise ValueError("只能合并同节两页（%s 与 %s 不同节）"
+                         % (a.get("id"), b.get("id")))
+    merged = copy.deepcopy(a.get("blocks", []))
+    extra = copy.deepcopy(b.get("blocks", []))
+    _norm_rows(extra)
+    # 网格只有固定行数：两页块相加可能超行，需按可用行压缩。
+    total_rows = theme.GRID["rows"]
+    used = max([x.get("row", 0) + x.get("rows", 1) for x in merged
+                if isinstance(x.get("row"), int)] or [0])
+    room = max(1, total_rows - used)
+    extra_rows = max([x.get("row", 0) + x.get("rows", 1) for x in extra
+                      if isinstance(x.get("row"), int)] or [1])
+    # 后页内容整体压进剩余行；行数不够时按比例收缩每块的行数（至少 1 行）。
+    scale = min(1.0, float(room) / extra_rows) if extra_rows > 0 else 1.0
+    for x in extra:
+        if isinstance(x.get("row"), int):
+            x["row"] = used + int(round(x["row"] * scale))
+            if x["row"] >= total_rows:
+                x["row"] = total_rows - 1
+            if isinstance(x.get("rows"), int) and scale < 1.0:
+                x["rows"] = max(1, int(round(x["rows"] * scale)))
+            if x["row"] + x.get("rows", 1) > total_rows:
+                x["rows"] = max(1, total_rows - x["row"])
+        merged.append(x)
+    a["blocks"] = merged
+    a["merged_from"] = (a.get("merged_from") or []) + [b.get("id")]
+    sheets.pop(drop)
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(new_spec)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, new_spec)
+    STATE = replace(STATE, spec=out_path)
+    resolved = pagespec.resolve(new_spec)
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "page": a.get("id"), "removed": b.get("id"),
+            "spec": _rel(out_path), "warnings": warns}
+
+
 def act_page_type(body):
     """换页型：把页在 A（三段式）与 B（图文分栏）之间转换，文字按序保留。"""
     global STATE
@@ -647,6 +786,8 @@ ROUTES = {
     "/api/spec/page": act_page_edit,
     "/api/spec/text": act_edit_block_text,
     "/api/spec/page_type": act_page_type,
+    "/api/spec/split": act_page_split,
+    "/api/spec/merge": act_page_merge,
     "/api/spec/reset": act_reset_spec,
     "/api/spec/diff": act_spec_diff,
 }

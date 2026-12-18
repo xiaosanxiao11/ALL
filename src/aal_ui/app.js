@@ -337,6 +337,72 @@ async function doPagePlan(action, direction) {
   }
 }
 
+async function doSplitPage() {
+  const page = S.selPage;
+  if (!page) {
+    status('先在左侧页面结构选择一页', 'err');
+    return;
+  }
+  const sh = ((S.spec && S.spec.sheets) || []).find((x) => x.id === page);
+  const rows = ((sh && sh.blocks) || []).map((b) => b.row).filter((r) => typeof r === 'number');
+  if (!rows.length) {
+    status('该页没有可分行定位的块，无法拆页', 'err');
+    return;
+  }
+  const maxRow = Math.max(...rows);
+  const ans = window.prompt(
+    '从第几行之前拆开？（可选 ' + (Math.min(...rows) + 1) + '～' + maxRow + '）\n'
+    + '该行及其后的块会移到新页，原页保留前面的块。', String(maxRow));
+  if (ans === null) return;
+  const at = parseInt(ans, 10);
+  if (!Number.isFinite(at)) {
+    status('行号需为整数', 'err');
+    return;
+  }
+  try {
+    const r = await post('/api/spec/split', { page, at_row: at });
+    if (!r.ok) throw new Error(r.error || '拆页失败');
+    S.selPage = r.page;
+    S.selBlock = -1;
+    await loadSpec();
+    S.lastReport = '';
+    await doPreview();
+    status('已拆出 ' + r.new_page + '，已刷新预览', 'ok');
+    if ((r.warnings || []).length) drawer('拆页告警', r.warnings.join('\n'));
+  } catch (e) {
+    status('拆页失败：' + e.message, 'err');
+  }
+}
+
+async function doMergePage() {
+  const page = S.selPage;
+  if (!page) {
+    status('先在左侧页面结构选择一页', 'err');
+    return;
+  }
+  const sheets = (S.spec && S.spec.sheets) || [];
+  const i = sheets.findIndex((x) => x.id === page);
+  const next = i >= 0 ? sheets[i + 1] : null;
+  if (!next) {
+    status('当前页已是最后一页，无可并的下一页', 'err');
+    return;
+  }
+  if (!window.confirm('把 ' + page + ' 与下一页 ' + next.id + ' 合并为一页？\n两页须同节；块会按网格行压排。')) return;
+  try {
+    const r = await post('/api/spec/merge', { page, with_page: next.id });
+    if (!r.ok) throw new Error(r.error || '并页失败');
+    S.selPage = r.page;
+    S.selBlock = -1;
+    await loadSpec();
+    S.lastReport = '';
+    await doPreview();
+    status('已把 ' + r.removed + ' 并入 ' + r.page + '，已刷新预览', 'ok');
+    if ((r.warnings || []).length) drawer('并页告警', r.warnings.join('\n'));
+  } catch (e) {
+    status('并页失败：' + e.message, 'err');
+  }
+}
+
 async function doPageType() {
   const page = S.selPage;
   if (!page) {
@@ -791,6 +857,8 @@ $('#btnDelPage').onclick = () => doPagePlan('remove');
 $('#btnPageUp').onclick = () => doPagePlan('move', 'up');
 $('#btnPageDown').onclick = () => doPagePlan('move', 'down');
 $('#btnPageType').onclick = () => doPageType();
+$('#btnSplitPage').onclick = () => doSplitPage();
+$('#btnMergePage').onclick = () => doMergePage();
 $('#btnBlockText').onclick = editBlockText;
 $('#btnResetSpec').onclick = resetSpec;
 $('#btnSpecDiff').onclick = showSpecDiff;

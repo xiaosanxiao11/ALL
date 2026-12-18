@@ -337,6 +337,34 @@ async function doPagePlan(action, direction) {
   }
 }
 
+async function doPageType() {
+  const page = S.selPage;
+  if (!page) {
+    status('先在左侧页面结构选择一页', 'err');
+    return;
+  }
+  const sh = ((S.spec && S.spec.sheets) || []).find((x) => x.id === page);
+  const cur = (sh && sh.page_type) || 'A';
+  const target = cur === 'A' ? 'B' : 'A';
+  const label = { A: 'A 三段式', B: 'B 图文分栏' };
+  if (!window.confirm('把页 ' + page + ' 从「' + label[cur] + '」换成「'
+    + label[target] + '」？\n文字会按序保留，块结构将按目标页型重建。')) return;
+  try {
+    const r = await post('/api/spec/page_type', { page, page_type: target });
+    if (!r.ok) throw new Error(r.error || '换页型失败');
+    S.selBlock = -1;
+    await loadSpec();
+    S.lastReport = '';
+    await doPreview();
+    status(r.changed
+      ? ('已换为页型 ' + target + '，已刷新预览')
+      : ('已是页型 ' + target + '，无需切换'), 'ok');
+    if ((r.warnings || []).length) drawer('换页型告警', r.warnings.join('\n'));
+  } catch (e) {
+    status('换页型失败：' + e.message, 'err');
+  }
+}
+
 async function editBlockText() {
   const sh = ((S.spec && S.spec.sheets) || []).find((x) => x.id === S.selPage);
   const b = sh && S.selBlock >= 0 ? (sh.blocks || [])[S.selBlock] : null;
@@ -762,6 +790,7 @@ $('#btnDupPage').onclick = () => doPagePlan('duplicate');
 $('#btnDelPage').onclick = () => doPagePlan('remove');
 $('#btnPageUp').onclick = () => doPagePlan('move', 'up');
 $('#btnPageDown').onclick = () => doPagePlan('move', 'down');
+$('#btnPageType').onclick = () => doPageType();
 $('#btnBlockText').onclick = editBlockText;
 $('#btnResetSpec').onclick = resetSpec;
 $('#btnSpecDiff').onclick = showSpecDiff;

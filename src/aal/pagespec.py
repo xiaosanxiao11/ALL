@@ -27,6 +27,10 @@ class SpecError(Exception):
 ROLES = ("mark", "title", "note", "subtitle", "body", "lead",
          "conclusion", "figure", "table", "label", "stat", "panel", "band")
 
+# 页型：A 三段式（band＋三栏 panel＋结论条）、B 图文分栏（band＋文字栏＋图框）。
+# 缺省视为 A，兼容既有规格（旧规格未声明 page_type）。
+PAGE_TYPES = ("A", "B")
+
 
 def load(path):
     with open(path, encoding="utf-8") as f:
@@ -55,6 +59,10 @@ def validate(spec):
         ids.add(sid)
         if sh.get("layout", "grid") != "grid":
             raise SpecError("%s: M1 只实现 layout=grid" % sid)
+        ptype = sh.get("page_type", "A")
+        if ptype not in PAGE_TYPES:
+            raise SpecError("%s: page_type 非法 %r（%s）"
+                            % (sid, ptype, "／".join(PAGE_TYPES)))
         blocks = sh.get("blocks")
         if not isinstance(blocks, list) or not blocks:
             raise SpecError("%s: blocks 必须是非空数组" % sid)

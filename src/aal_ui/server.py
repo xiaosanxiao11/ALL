@@ -406,6 +406,125 @@ def act_page_edit(body):
             "spec": _rel(out_path), "warnings": warns}
 
 
+# ---------------------------------------------------------------- 换页型 ----
+def detect_page_type(sheet):
+    """推断页型：显式 page_type 优先；否则按块结构判断（旧规格未声明该字段）。
+
+    含 figure 块视为 B（图文分栏），否则视为 A（三段式）。
+    """
+    declared = str(sheet.get("page_type") or "").strip().upper()
+    if declared in pagespec.PAGE_TYPES:
+        return declared
+    for b in sheet.get("blocks", []):
+        if b.get("role") == "figure":
+            return "B"
+    return "A"
+
+
+def _collect_texts(sheet):
+    """按出现顺序收集页内文字：标题、栏小标／正文、结论、图注。"""
+    out = {"title": "", "subtitle": [], "body": [], "conclusion": "", "caption": ""}
+    for b in sheet.get("blocks", []):
+        role = b.get("role")
+        if role == "band":
+            for it in b.get("items", []):
+                if it.get("role") == "title" and not out["title"]:
+                    out["title"] = str(it.get("text") or "")
+        elif role == "panel":
+            for it in b.get("items", []):
+                if it.get("role") == "subtitle":
+                    out["subtitle"].append(str(it.get("text") or ""))
+                else:
+                    out["body"].append(str(it.get("text") or ""))
+        elif role == "conclusion":
+            out["conclusion"] = str(b.get("text") or "")
+        elif role == "figure":
+            out["caption"] = str(b.get("caption") or "")
+    return out
+
+
+def _blocks_type_a(sheet, texts):
+    """页型 A：band（标题）＋三栏 panel＋结论条。文字按序填入，缺则留空。"""
+    title = texts["title"] or sheet.get("title") or ""
+    subs = texts["subtitle"] + ["", "", ""]
+    bodies = texts["body"] + ["", "", ""]
+    panels = []
+    for i, col in enumerate((0, 4, 8)):
+        items = []
+        if subs[i]:
+            items.append({"role": "subtitle", "text": subs[i]})
+        items.append({"role": "body", "text": bodies[i]})
+        panels.append({"role": "panel", "col": col, "row": 1, "span": 4, "rows": 2,
+                       "items": items})
+    conclusion = texts["conclusion"] or texts["caption"] or ""
+    return [{"role": "band", "col": 0, "row": 0, "span": 12,
+             "items": [{"role": "title", "text": title}]}] + panels + [
+        {"role": "conclusion", "col": 0, "row": 3, "span": 12, "text": conclusion}]
+
+
+def _blocks_type_b(sheet, texts):
+    """页型 B：band（标题）＋左侧文字栏＋右侧图框（图注保留）。"""
+    title = texts["title"] or sheet.get("title") or ""
+    merged = [t for t in texts["body"] if t]
+    if texts["conclusion"]:
+        merged.append(texts["conclusion"])
+    panel_items = []
+    if texts["subtitle"]:
+        panel_items.append({"role": "subtitle", "text": texts["subtitle"][0]})
+    panel_items.append({"role": "body", "text": "".join(merged)})
+    return [
+        {"role": "band", "col": 0, "row": 0, "span": 6, "rows": 2,
+         "items": [{"role": "title", "text": title}]},
+        {"role": "panel", "col": 0, "row": 2, "span": 6, "rows": 1,
+         "items": panel_items},
+        {"role": "panel", "col": 0, "row": 3, "span": 6, "rows": 1,
+         "items": [{"role": "note", "text": ""}]},
+        {"role": "figure", "col": 6, "span": 6, "vband": "main",
+         "caption": texts["caption"] or ""},
+    ]
+
+
+def act_page_type(body):
+    """换页型：把页在 A（三段式）与 B（图文分栏）之间转换，文字按序保留。"""
+    global STATE
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    page_id = str(body.get("page") or "").strip()
+    target = str(body.get("page_type") or "").strip().upper()
+    if not page_id:
+        raise ValueError("缺 page")
+    if target not in pagespec.PAGE_TYPES:
+        raise ValueError("page_type 只支持 %s" % "／".join(pagespec.PAGE_TYPES))
+    spec = _read_json(STATE.spec, {})
+    if not spec:
+        raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
+    new_spec = copy.deepcopy(spec)
+    sheets = new_spec.get("sheets", [])
+    idx = next((i for i, sh in enumerate(sheets) if sh.get("id") == page_id), None)
+    if idx is None:
+        raise ValueError("无此页：%s" % page_id)
+    sheet = sheets[idx]
+    current = detect_page_type(sheet)
+    if current == target:
+        sheet["page_type"] = target
+        return {"ok": True, "changed": False, "page": page_id, "page_type": target,
+                "from": current, "spec": _rel(STATE.spec), "warnings": []}
+    texts = _collect_texts(sheet)
+    sheet["blocks"] = (_blocks_type_b(sheet, texts) if target == "B"
+                       else _blocks_type_a(sheet, texts))
+    sheet["page_type"] = target
+    theme.load_tokens(STATE.tokens)
+    pagespec.validate(new_spec)
+    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    _write_json(out_path, new_spec)
+    STATE = replace(STATE, spec=out_path)
+    resolved = pagespec.resolve(new_spec)
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "changed": True, "page": page_id, "page_type": target,
+            "from": current, "spec": _rel(out_path), "warnings": warns}
+
+
 def act_edit_block_text(body):
     """块文字编辑：items[].text、图框 caption 或块级 text；写副本并校验。"""
     global STATE
@@ -527,6 +646,7 @@ ROUTES = {
     "/api/spec/block": act_edit_block,
     "/api/spec/page": act_page_edit,
     "/api/spec/text": act_edit_block_text,
+    "/api/spec/page_type": act_page_type,
     "/api/spec/reset": act_reset_spec,
     "/api/spec/diff": act_spec_diff,
 }

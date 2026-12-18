@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>AAL-light</title>
+  <rect width="1024" height="1024" fill="#F5F0E5"/>
+  <path d="M 204,212 L 289,212 L 289,699.5 L 204,699.5 Z" fill="#161616"/>
+  <path d="M 204,614.5 L 813.86,614.5 L 813.86,699.5 L 204,699.5 Z" fill="#161616"/>
+  <path d="M 393.75,298 L 456.75,298 L 549.5,818 L 301,818 Z M 425.25,485.82 L 366,818 L 484.5,818 Z" fill="#E63B2E" fill-rule="evenodd"/>
+  <path d="M 664.25,298 L 727.25,298 L 820,818 L 571.5,818 Z M 695.75,485.82 L 636.5,818 L 755,818 Z" fill="#1E55A5" fill-rule="evenodd"/>
+</svg>

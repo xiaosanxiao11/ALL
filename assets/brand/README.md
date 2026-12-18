@@ -97,6 +97,19 @@
 | 安装脚本 | [安装工作台快捷方式.ps1](D:/ZHULEIYANG/AAL/scripts/安装工作台快捷方式.ps1) |
 | 明亮配色 | Git 分支 `variant/light`：纸底原色（纸 `#F5F0E5`、L 墨 `#161616`、A1 朱红 `#E63B2E`、A2 靛蓝 `#1E55A5`），D2c 同几何，供其他适配 |
 
+## 明亮配色适配（本分支 `variant/light`）
+
+D2c 定稿几何不变，配色换为第一轮 D1 的纸底原色，专供浅色文档、浅色界面或其他适配；不改主分支墨底应用图标。
+
+| 部位 | 色值 |
+| :-- | :-- |
+| 背景 | 纸底 `#F5F0E5` |
+| L | 墨 `#161616` |
+| 第一 A | 朱红 `#E63B2E` |
+| 第二 A | 靛蓝 `#1E55A5` |
+
+资产在 `assets\brand\light\`：[AAL-light.svg](D:/ZHULEIYANG/AAL/assets/brand/light/AAL-light.svg)、[AAL-light-1024.png](D:/ZHULEIYANG/AAL/assets/brand/light/AAL-light-1024.png)、256／128／64／48／32／24／16 PNG、7 帧 [AAL-light.ico](D:/ZHULEIYANG/AAL/assets/brand/light/AAL-light.ico)。本分支生成器用 `scene_d2c_light()` 与 `export_icon_set()` 导出；主分支 `release/v0.2.0` 不包含这些资产。
+
 ## 生成
 
 ```powershell

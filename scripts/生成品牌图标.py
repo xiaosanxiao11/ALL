@@ -21,6 +21,9 @@ r"""AAL 品牌图标概念稿生成器（v0.2.0 品牌项）。
 定稿应用图标（2026-12-18）：D2c 图形外加 56 px 明黄亮框，供窗口、
 任务栏、桌面快捷方式使用；D2c 无框原稿保留在概念稿中。
 
+本分支 `variant/light` 另保留明亮配色适配：D2c 同几何，纸底，朱红 A、
+靛蓝 A、墨黑 L；输出到 assets\brand\light\，不改主分支的墨底应用图标。
+
 配色取 style-atlas「包豪斯几何」主题（Bauhaus）：
     paper #F5F0E5 ／ ink #161616 ／ red #E63B2E ／ blue #1E55A5 ／ yellow #F2C230
     来源：https://github.com/weepwood/style-atlas `src/data/extraStyles.ts`（2026-12-17 查）
@@ -32,7 +35,8 @@ r"""AAL 品牌图标概念稿生成器（v0.2.0 品牌项）。
       对比预览.png（首轮三选一）、对比预览-共享横线.png（共享横线三风格）、
       对比预览-D2修订.png（D2 原稿与 D2b 修订对比）、
       对比预览-D2c修订.png（D2b 与 D2c 修订对比）；
-      assets\brand\final\ 下 AAL 定稿 .svg／多尺寸 .png／多帧 .ico
+      assets\brand\final\ 下 AAL 定稿 .svg／多尺寸 .png／多帧 .ico；
+      assets\brand\light\ 下 AAL-light 明亮配色 .svg／多尺寸 .png／多帧 .ico
 """
 import os
 import struct
@@ -42,6 +46,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTDIR = os.path.join(ROOT, "assets", "brand", "concepts")
 FINALDIR = os.path.join(ROOT, "assets", "brand", "final")
+LIGHTDIR = os.path.join(ROOT, "assets", "brand", "light")
 
 SIZE = 1024
 SS = 4
@@ -338,6 +343,15 @@ def scene_app_icon():
     ] + ops
 
 
+def scene_d2c_light():
+    """明亮配色适配：D2c 同几何，纸底原色（纸底、朱红 A、靛蓝 A、墨黑 L）。"""
+    return PAPER, [
+        ("glyph", _d2c_l(), INK),
+        ("glyph", _d2c_a1(), RED),
+        ("glyph", _d2c_a2(), BLUE),
+    ]
+
+
 CONCEPTS = [
     ("A_原色字组", "A · 原色字组", "纸底｜朱红 · 靛蓝 · 墨黑", scene_a),
     ("B_墨底原色", "B · 墨底原色", "墨底｜纸白 · 朱红 · 明黄 · 靛蓝线", scene_b),
@@ -490,8 +504,8 @@ def emit_concept(key, scene_fn):
     return im
 
 
-def export_final_icon(outdir=FINALDIR, scene_fn=scene_app_icon, name="AAL"):
-    """导出定稿：SVG 母版、1024 与多尺寸 PNG、Windows 多帧 ICO。"""
+def export_icon_set(outdir, scene_fn, name):
+    """导出：SVG 母版、1024 与多尺寸 PNG、Windows 多帧 ICO。"""
     os.makedirs(outdir, exist_ok=True)
     bg, ops = scene_fn()
     svg_path = os.path.join(outdir, name + ".svg")
@@ -517,6 +531,11 @@ def export_final_icon(outdir=FINALDIR, scene_fn=scene_app_icon, name="AAL"):
         f.truncate()
     print("生成", os.path.join(outdir, name + ".svg／*.png／.ico"))
     return ico_path
+
+
+def export_final_icon(outdir=FINALDIR, scene_fn=scene_app_icon, name="AAL"):
+    """导出主分支的定稿应用图标。"""
+    return export_icon_set(outdir, scene_fn, name)
 
 
 def main():
@@ -561,6 +580,7 @@ def main():
         "用户反馈｜L 加粗 15% · A 加粗 8% · 整组宽 616｜2026-12-17",
     ))
     export_final_icon()
+    export_icon_set(LIGHTDIR, scene_d2c_light, "AAL-light")
     return 0
 
 

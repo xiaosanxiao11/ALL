@@ -198,9 +198,33 @@ def _guard_revision(body, path, current=None):
     return cur
 
 
+_AUDIT_CTX = threading.local()
+
+
+def _proposal_scope(pid):
+    """把提案 id 绑到当前线程的审计上下文。
+
+    提案写回时会调既有 `act_*`，那些函数各自 `_audit` 却不认识提案；
+    用线程局部作用域把 id 传下去，写回产生的每一行审计都能归到同一提案。
+    返回 (old, new) 供调用方复原。
+    """
+    old = getattr(_AUDIT_CTX, "proposal_id", None)
+    _AUDIT_CTX.proposal_id = pid
+    return old, pid
+
+
+def _proposal_unscope(old):
+    _AUDIT_CTX.proposal_id = old
+
+
 def _audit(action, target=None, rev_before=None, rev_after=None,
-           ok=True, error=None, actor=None):
-    """追加一行审计记录；审计自身失败只告警，不反转已完成的写入。"""
+           ok=True, error=None, actor=None, proposal_id=None, phase=None):
+    """追加一行审计记录；审计自身失败只告警，不反转已完成的写入。
+
+    `proposal_id` 显式给出时用它，否则取当前线程的提案作用域；
+    两者都没有则该字段不出现（普通编辑不挂提案）。
+    """
+    pid = proposal_id or getattr(_AUDIT_CTX, "proposal_id", None)
     rec = {
         "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "actor": actor or "workbench",
@@ -210,6 +234,10 @@ def _audit(action, target=None, rev_before=None, rev_after=None,
         "revision_after": rev_after,
         "ok": bool(ok),
     }
+    if pid:
+        rec["proposal_id"] = pid
+    if phase:
+        rec["phase"] = phase
     if error:
         rec["error"] = str(error)[:500]
     try:
@@ -1202,7 +1230,9 @@ def act_proposal_save(body):
     try:
         proposal_mod.validate(raw)
     except proposal_mod.ProposalError as e:
-        _audit("proposal/save", target=raw.get("id"), ok=False, error=e)
+        _audit("proposal/save", target=raw.get("id"), ok=False, error=e,
+               proposal_id=raw.get("id") if isinstance(raw.get("id"), str) else None,
+               phase="received")
         raise ValueError("提案校验失败：%s" % e) from None
     path = _safe(proposal_mod.proposal_path(STATE.workdir, raw["id"]), write=True)
     if os.path.exists(path):
@@ -1215,7 +1245,8 @@ def act_proposal_save(body):
                              % (raw["id"], old.get("status")))
     proposal_mod.save(STATE.workdir, raw)
     _audit("proposal/save", target=_rel(path), rev_before=raw.get("base_revision"),
-           rev_after=raw.get("base_revision"))
+           rev_after=raw.get("base_revision"), proposal_id=raw["id"],
+           phase="received")
     return {"ok": True, "id": raw["id"], "path": _rel(path),
             "status": raw.get("status", "pending"), "ops": len(raw["ops"])}
 
@@ -1328,7 +1359,8 @@ def act_proposal_decide(body):
         proposal["decided_by"] = actor
         proposal_mod.save(STATE.workdir, proposal)
         _audit("proposal/reject", target=_rel(path), rev_before=proposal["base_revision"],
-               rev_after=_rev_state(STATE.spec)["revision"])
+               rev_after=_rev_state(STATE.spec)["revision"], actor=actor,
+               proposal_id=pid, phase="rejected")
         return {"ok": True, "id": pid, "status": "rejected",
                 "applied": [], "path": _rel(path)}
 
@@ -1340,19 +1372,25 @@ def act_proposal_decide(body):
         proposal_mod.save(STATE.workdir, proposal)
         _audit("proposal/stale", target=_rel(path),
                rev_before=proposal["base_revision"], rev_after=current, ok=False,
-               error=proposal["stale_reason"])
+               error=proposal["stale_reason"], actor=actor, proposal_id=pid,
+               phase="stale")
         raise Conflict("提案已过期：%s；请重新取快照后再提" % proposal["stale_reason"])
 
     saved = _snapshot_copies()
     old_spec = STATE.spec
+    scope_old, _ = _proposal_scope(pid)
     try:
         applied = _apply_ops(proposal["ops"])
     except Exception as e:
+        _proposal_unscope(scope_old)
         _restore_copies(saved)
         STATE = replace(STATE, spec=old_spec)
         _audit("proposal/apply", target=_rel(path),
-               rev_before=proposal["base_revision"], ok=False, error=e)
+               rev_before=proposal["base_revision"], ok=False,
+               error="已整体回滚：%s" % e,
+               actor=actor, proposal_id=pid, phase="apply_failed")
         raise ValueError("提案写回失败，已整体回滚：%s" % e) from None
+    _proposal_unscope(scope_old)
 
     after = _rev_state(STATE.spec)["revision"]
     proposal["status"] = "approved"
@@ -1362,7 +1400,8 @@ def act_proposal_decide(body):
     proposal["revision_after"] = after
     proposal_mod.save(STATE.workdir, proposal)
     _audit("proposal/approve", target=_rel(path),
-           rev_before=proposal["base_revision"], rev_after=after)
+           rev_before=proposal["base_revision"], rev_after=after, actor=actor,
+           proposal_id=pid, phase="approved")
 
     preview = {"ok": False, "skipped": True}
     if body.get("preview", True):

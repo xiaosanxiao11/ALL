@@ -1122,6 +1122,72 @@ def act_set_context(body):
     return {"ok": True, "state": _context_state()}
 
 
+def _sheet_brief(sh):
+    """页的只读摘要：给协作方看结构，不给整份正文。"""
+    blocks = sh.get("blocks") or []
+    return {
+        "id": sh.get("id"),
+        "section": sh.get("section"),
+        "section_id": sh.get("section_id"),
+        "title": sh.get("title"),
+        "page_type": detect_page_type(sh),
+        "block_count": len(blocks),
+        "roles": [b.get("role") for b in blocks if isinstance(b, dict)],
+    }
+
+
+def act_snapshot(_body):
+    """只读快照：协作方（DSH agent 或人）据此写变更提案，不得直接改文件。
+
+    返回当前项目的修订号、内容哈希、大纲树、页规格摘要、预览与批注位置。
+    不含正文推断，不含出件产物，不做任何写入。
+    """
+    spec = _read_json(STATE.spec, {})
+    notes = _read_json(STATE.notes, [])
+    outline_path = _outline_path()
+    try:
+        outline = outline_mod.load(outline_path)
+        outline_err = None
+    except Exception as e:                                       # noqa: BLE001
+        outline, outline_err = {}, str(e)
+    chapters = []
+    for ch in outline.get("chapters", []):
+        chapters.append({
+            "id": ch.get("id"), "no": ch.get("no"), "name": ch.get("name"),
+            "sections": [{"id": s.get("id"), "no": s.get("no"), "name": s.get("name")}
+                         for s in ch.get("sections", [])],
+        })
+    preview = os.path.join(STATE.workdir, "预览B", "预览.html")
+    files = {}
+    for key, p in (("spec", STATE.spec), ("notes", STATE.notes),
+                   ("outline", outline_path)):
+        files[key] = {"path": _rel(p), "sha": _file_sha(p),
+                      "exists": os.path.exists(p)}
+    return {
+        "ok": True,
+        "project": STATE.name,
+        "manifest": _rel(STATE.manifest),
+        "revision": _rev_state(STATE.spec)["revision"],
+        "notes_revision": _rev_state(STATE.notes)["revision"],
+        "outline_revision": outline.get("revision", 0),
+        "outline_error": outline_err,
+        "files": files,
+        "spec": {
+            "meta": spec.get("meta", {}),
+            "sheet_count": len(spec.get("sheets", [])),
+            "sheets": [_sheet_brief(sh) for sh in spec.get("sheets", [])],
+        },
+        "outline": {"path": _rel(outline_path), "chapters": chapters,
+                    "edited": os.path.exists(
+                        os.path.join(STATE.workdir, "outline-编辑后.json"))},
+        "notes": {"path": _rel(STATE.notes), "count":
+                  len(notes) if isinstance(notes, list) else 0},
+        "preview": {"path": _rel(preview), "exists": os.path.exists(preview)},
+        "workdir": _rel(STATE.workdir),
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    }
+
+
 ROUTES = {
     "/api/generate/preview": act_preview,
     "/api/notes/apply": act_notes_apply,
@@ -1129,6 +1195,7 @@ ROUTES = {
     "/api/verify": act_verify,
     "/api/status": act_status,
     "/api/context": act_set_context,
+    "/api/snapshot": act_snapshot,
     "/api/projects/create": act_create_project,
     "/api/spec/block": act_edit_block,
     "/api/spec/page": act_page_edit,
@@ -1206,6 +1273,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/notes/revision":
                 self._json(200, {"ok": True, "notes": _rel(STATE.notes),
                                  **_rev_state(STATE.notes)})
+                return
+            if path == "/api/snapshot":
+                self._json(200, act_snapshot({}))
                 return
             if path == "/api/status":
                 self._json(200, act_status({}))

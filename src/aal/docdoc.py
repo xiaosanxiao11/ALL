@@ -11,44 +11,17 @@
 几何与字号全部引用 theme 令牌；页对象带 page_type/master，块带 role，供一致性
 校验与后续 InDesign 母版映射使用。
 """
-import re
-
-from . import theme
+from . import outline, theme
 
 
 # ----------------------------------------------------------------- 目录大纲 ----
 def parse_outline(path):
-    """读 01/02 级目录：返回 {chapters:[{no,name,sections:[{no,name}]}]}。"""
-    chapters, sections = [], []
-    zone = None
-    with open(path, encoding="utf-8") as f:
-        for raw in f:
-            line = raw.strip()
-            if line.startswith("## "):
-                if "一级目录" in line:
-                    zone = "ch"
-                elif "二级目录" in line:
-                    zone = "sec"
-                else:
-                    zone = None
-                continue
-            if not line or zone not in ("ch", "sec"):
-                continue
-            if line.startswith(("|", ">", "**", "#")):
-                continue
-            m = re.match(r"^(\d+)[\u3000\s]+(.+)$", line)
-            if zone == "ch" and m:
-                chapters.append({"no": int(m.group(1)), "name": m.group(2).strip()})
-            m = re.match(r"^(\d+)\.(\d+)[\u3000\s]+(.+)$", line)
-            if zone == "sec" and m:
-                sections.append({"no": "%s.%s" % (m.group(1), m.group(2)),
-                                 "chapter": int(m.group(1)),
-                                 "name": m.group(3).strip()})
-    out = []
-    for ch in chapters:
-        out.append({"no": ch["no"], "name": ch["name"],
-                    "sections": [s for s in sections if s["chapter"] == ch["no"]]})
-    return {"chapters": out}
+    """读 01/02 级目录；底层唯一解析器是 aal.outline（保留旧返回形状）。"""
+    data = outline.from_markdown(path)
+    return {"chapters": [
+        {"no": ch["no"], "name": ch["name"],
+         "sections": [{"no": s["no"], "name": s["name"]} for s in ch["sections"]]}
+        for ch in data["chapters"]]}
 
 
 CN_NUM = "一二三四五六七八九十"

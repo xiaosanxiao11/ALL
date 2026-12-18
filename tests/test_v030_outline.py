@@ -1,0 +1,91 @@
+# -*- coding: utf-8 -*-
+"""v0.3.0 起步：结构化目录模型、Markdown 适配、双向对账与待排报告。"""
+import copy
+import os
+import sys
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+
+from aal import docdoc, outline, pagespec, theme  # noqa: E402
+
+OUTLINE_MD = os.path.join(ROOT, "inputs", "样本_滨海新区中试基地", "00_目录大纲.md")
+SPEC_CH2_B = os.path.join(ROOT, "inputs", "页规格", "spec-ch2-B.json")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def load_theme():
+    theme.load_tokens()
+
+
+def test_outline_from_markdown_has_stable_structure():
+    data = outline.from_markdown(OUTLINE_MD)
+    assert data["schema_version"] == 1
+    assert isinstance(data["revision"], int)
+    assert len(data["chapters"]) == 13
+    sections = [s for ch in data["chapters"] for s in ch["sections"]]
+    assert len(sections) == 66
+    assert data["chapters"][0]["id"] == "ch-01"
+    assert data["chapters"][0]["sections"][0] == {
+        "id": "sec-1.1", "no": "1.1", "name": "项目概况"}
+    ids = [data["chapters"][0]["id"]] + [ch["id"] for ch in data["chapters"][1:]]
+    ids += [s["id"] for s in sections]
+    assert len(ids) == len(set(ids))
+
+
+def test_outline_markdown_roundtrip():
+    data = outline.from_markdown(OUTLINE_MD)
+    again = outline.parse_markdown(outline.to_markdown(data))
+    assert again == data
+
+
+@pytest.mark.parametrize("kind", ["dup_section_id", "bad_section_prefix", "dup_chapter_no"])
+def test_outline_validate_rejects_bad_structure(kind):
+    data = outline.from_markdown(OUTLINE_MD)
+    bad = copy.deepcopy(data)
+    if kind == "dup_section_id":
+        secs = bad["chapters"][0]["sections"]
+        secs[1]["id"] = secs[0]["id"]
+    elif kind == "bad_section_prefix":
+        bad["chapters"][0]["sections"][0]["no"] = "2.1"
+    else:
+        bad["chapters"][1]["no"] = bad["chapters"][0]["no"]
+    with pytest.raises(outline.OutlineError):
+        outline.validate(bad)
+
+
+def test_outline_audit_reports_pending_without_error():
+    data = outline.from_markdown(OUTLINE_MD)
+    spec = pagespec.load(SPEC_CH2_B)
+    res = outline.audit(data, spec)
+    assert res["ok"] is True
+    assert res["errors"] == []
+    assert res["matched"] == ["sec-2.1", "sec-2.2", "sec-2.3"]
+    assert len(res["pending_chapters"]) == 12
+    assert len(res["pending_sections"]) == 63
+
+
+def test_outline_audit_reports_unmatched_sheet_and_accepts_section_id():
+    data = outline.from_markdown(OUTLINE_MD)
+    spec = pagespec.load(SPEC_CH2_B)
+    bad = copy.deepcopy(spec)
+    bad["sheets"][0]["section"] = "99.1"
+    res = outline.audit(data, bad)
+    assert res["ok"] is False
+    assert any(bad["sheets"][0]["id"] in e for e in res["errors"])
+    by_id = copy.deepcopy(spec)
+    for sh in by_id["sheets"]:
+        sh["section_id"] = "sec-" + sh["section"]
+        del sh["section"]
+    res2 = outline.audit(data, by_id)
+    assert res2["ok"] is True
+    assert res2["matched"] == ["sec-2.1", "sec-2.2", "sec-2.3"]
+
+
+def test_docdoc_parse_outline_uses_structured_parser():
+    data = docdoc.parse_outline(OUTLINE_MD)
+    assert len(data["chapters"]) == 13
+    assert sum(len(c["sections"]) for c in data["chapters"]) == 66
+    assert data["chapters"][0]["sections"][0]["name"] == "项目概况"

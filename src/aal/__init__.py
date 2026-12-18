@@ -9,4 +9,4 @@
 
 __version__ = "0.2.0"
 
-__all__ = ["theme", "pagespec", "preview", "project"]
+__all__ = ["theme", "pagespec", "preview", "project", "outline"]

@@ -19,9 +19,17 @@ r"""AAL 工作台后端：为独立窗口提供「生成 → 修改 → 并入�
 
 安全
     只绑 127.0.0.1；所有路径经 `_safe()` 限制在工作区内；不提供任意路径读写。
+    `_safe(write=True)` 另拒 `inputs\`、`references\` 等只进不改目录。
+
+并发与留痕
+    页规格带 `revision`（同目录 `.rev.json` 侧车，外部改动按内容哈希自增）；
+    写入方带上 `revision` 时，不符即 409，避免基于陈旧内容的覆盖。
+    每次写操作追加一行到 `outputs\_运行日志\审计.jsonl`：时间、操作、目标、
+    修订号前后值、结果。
 """
 import copy
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -49,6 +57,11 @@ OUTPUTS = os.path.join(ROOT, "outputs")
 LOGS = os.path.join(OUTPUTS, "_运行日志")
 ICON_PATH = os.path.join(ROOT, "assets", "brand", "final", "AAL.ico")
 WINDOW_TITLE = "AutoAtlasLayout"
+REV_SUFFIX = ".rev.json"
+AUDIT_LOG = os.path.join(LOGS, "审计.jsonl")
+AUDIT_LOCK = threading.Lock()
+# 只进不改的目录：写接口一律拒绝（AGENTS.md 硬约束 4、9）。
+NO_WRITE_DIRS = ("inputs", "references")
 
 # 工作台状态：显式项目上下文；默认读项目根 project.json，可用 AAL_PROJECT 换清单。
 STATE = ProjectContext.load(workspace_root=ROOT)
@@ -72,13 +85,18 @@ def tokens_of(manifest=None):
     return hit
 
 
-def _safe(path, must_exist=False):
-    """限定在工作区内，防目录穿越。"""
+def _safe(path, must_exist=False, write=False):
+    """限定在工作区内，防目录穿越；write=True 时另拒只进不改的目录。"""
     if not path:
         raise ValueError("空路径")
     p = os.path.abspath(path if os.path.isabs(path) else os.path.join(ROOT, path))
     if not (p == ROOT or p.startswith(ROOT + os.sep)):
         raise ValueError("越出工作区：%s" % path)
+    if write:
+        for name in NO_WRITE_DIRS:
+            base = os.path.join(ROOT, name)
+            if p == base or p.startswith(base + os.sep):
+                raise ValueError("只读目录，拒绝写入：%s" % _rel(p))
     if must_exist and not os.path.exists(p):
         raise ValueError("不存在：%s" % path)
     return p
@@ -130,11 +148,111 @@ def _write_json(path, obj):
     os.replace(tmp, path)
 
 
+class Conflict(Exception):
+    """修订号不符：客户端基于陈旧内容写入。"""
+
+
+def _file_sha(path):
+    """文件内容哈希前 16 位；读不到返回空串。"""
+    try:
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()[:16]
+    except OSError:
+        return ""
+
+
+def _rev_state(path, detect_external=True):
+    """读某文件的修订状态 {revision, sha}。
+
+    detect_external=True 时，内容哈希与侧车记录不符即视为外部改动，修订号 +1；
+    刚写完文件、侧车尚未更新时须传 False，否则会重复计数。
+    """
+    meta = _read_json(path + REV_SUFFIX, {})
+    rev = meta.get("revision")
+    if not isinstance(rev, int) or isinstance(rev, bool) or rev < 0:
+        rev = 0
+    sha = _file_sha(path)
+    if detect_external and meta.get("sha") and sha and meta["sha"] != sha:
+        rev += 1
+    return {"revision": rev, "sha": sha}
+
+
+def _rev_bump(path):
+    """写入后递增修订号并记下新内容哈希，返回新修订号。"""
+    new = _rev_state(path, detect_external=False)["revision"] + 1
+    _write_json(path + REV_SUFFIX, {"revision": new, "sha": _file_sha(path)})
+    return new
+
+
+def _guard_revision(body, path, current=None):
+    """请求体带 revision 时校验；不带则放行（编辑接口在锁内读改写，不产生陈旧）。"""
+    if not isinstance(body, dict) or "revision" not in body:
+        return None
+    want = body.get("revision")
+    if not isinstance(want, int) or isinstance(want, bool):
+        raise ValueError("revision 必须是整数")
+    cur = _rev_state(path)["revision"] if current is None else current
+    if want != cur:
+        raise Conflict("修订号不符：请求基于 revision=%s，当前为 %s；请重新读取后再写"
+                       % (want, cur))
+    return cur
+
+
+def _audit(action, target=None, rev_before=None, rev_after=None,
+           ok=True, error=None, actor=None):
+    """追加一行审计记录；审计自身失败只告警，不反转已完成的写入。"""
+    rec = {
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "actor": actor or "workbench",
+        "action": action,
+        "target": target,
+        "revision_before": rev_before,
+        "revision_after": rev_after,
+        "ok": bool(ok),
+    }
+    if error:
+        rec["error"] = str(error)[:500]
+    try:
+        os.makedirs(LOGS, exist_ok=True)
+        with AUDIT_LOCK:
+            with open(AUDIT_LOG, "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except OSError as e:
+        print("审计写入失败：%s" % e, file=sys.stderr)
+
+
+def _spec_copy_path():
+    """页规格编辑副本路径；workdir 落在只读目录时直接拒绝。"""
+    p = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"), write=True)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    return p
+
+
+def _save_spec_copy(new_spec, action, body=None, page=None):
+    """写页规格编辑副本：先校验修订号，再落盘、递增、切换 STATE 并留痕。"""
+    global STATE
+    src = STATE.spec
+    if body is not None:
+        cur = _rev_state(src)["revision"]
+        try:
+            _guard_revision(body, src, cur)
+        except (Conflict, ValueError) as e:
+            _audit(action, target=_rel(src), rev_before=cur, ok=False, error=e)
+            raise
+    out_path = _spec_copy_path()
+    before = _rev_state(out_path)["revision"] if os.path.exists(out_path) else 0
+    _write_json(out_path, new_spec)
+    after = _rev_bump(out_path)
+    STATE = replace(STATE, spec=out_path)
+    _audit(action, target=_rel(out_path), rev_before=before, rev_after=after)
+    return out_path, after
+
+
 # ---------------------------------------------------------------- 业务动作 --
 def act_preview(body):
     """生成阶段：页规格 → 预览 HTML，返回指标。"""
     spec_path = _safe(body.get("spec") or STATE.spec, must_exist=True)
-    out_dir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "预览B"))
+    out_dir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "预览B"), write=True)
     os.makedirs(out_dir, exist_ok=True)
     code, out = _run("生成预览.py", [spec_path, out_dir])
     metrics = _read_json(os.path.join(out_dir, "排布指标.json"), {"pages": []})
@@ -147,8 +265,9 @@ def act_notes_apply(body):
     """修改阶段：批注 → 应用到页规格副本（不覆盖原输入）。"""
     spec_path = _safe(body.get("spec") or STATE.spec, must_exist=True)
     notes_path = _safe(body.get("notes") or STATE.notes, must_exist=True)
-    out_spec = _safe(body.get("out") or os.path.join(STATE.workdir, "spec-批注后.json"))
-    diff_md = _safe(os.path.join(STATE.workdir, "批注差异.md"))
+    out_spec = _safe(body.get("out") or os.path.join(STATE.workdir, "spec-批注后.json"),
+                     write=True)
+    diff_md = _safe(os.path.join(STATE.workdir, "批注差异.md"), write=True)
     code, out = _run("批注写回.py", [spec_path, notes_path, out_spec, diff_md])
     return {"ok": code == 0, "code": code, "log": out[-3000:],
             "spec": _rel(out_spec),
@@ -166,10 +285,11 @@ def _read_text(p):
 def act_build(body):
     """并入阶段：出件。"""
     spec_path = _safe(body.get("spec") or STATE.spec, must_exist=True)
-    outdir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "出件"))
+    outdir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "出件"), write=True)
     name = body.get("name") or "AAL_出件"
     os.makedirs(outdir, exist_ok=True)
-    data = _safe(body.get("data") or os.path.join(STATE.workdir, "出件数据.json"))
+    data = _safe(body.get("data") or os.path.join(STATE.workdir, "出件数据.json"),
+                 write=True)
     outline = _safe(body.get("outline") or STATE.outline, must_exist=True)
     # 先由页规格生成出件数据
     c1, o1 = _run("生成M4出件数据.py", [spec_path, outline, data])
@@ -183,14 +303,14 @@ def act_build(body):
 
 def act_verify(body):
     """并入阶段：校验。"""
-    outdir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "出件"))
+    outdir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "出件"), write=True)
     data = _safe(body.get("data") or os.path.join(STATE.workdir, "出件数据.json"),
                  must_exist=True)
     outline = _safe(body.get("outline") or STATE.outline, must_exist=True)
     name = body.get("name") or _guess_name(outdir)
-    readback = _safe(os.path.join(outdir, "回读.json"))
-    pdf = _safe(os.path.join(outdir, name + ".pdf"))
-    report = _safe(os.path.join(outdir, "校验报告.md"))
+    readback = _safe(os.path.join(outdir, "回读.json"), write=True)
+    pdf = _safe(os.path.join(outdir, name + ".pdf"), write=True)
+    report = _safe(os.path.join(outdir, "校验报告.md"), write=True)
     code, out = _run("aal.py", ["verify", data, readback, outline, pdf, report])
     return {"ok": code == 0, "code": code, "log": out[-4000:],
             "report": _read_text(report) if os.path.exists(report) else ""}
@@ -269,7 +389,9 @@ def act_create_project(body):
         raw = body.get(key)
         if not isinstance(raw, str) or not raw.strip():
             raise ValueError("缺字段：%s" % key)
-        fields[key] = _rel(_safe(raw.strip())).replace("\\", "/")
+        # workdir 与 notes 是写入目标，必须落在可写目录；spec／outline／tokens 可读输入。
+        p = _safe(raw.strip(), write=key in ("workdir", "notes"))
+        fields[key] = _rel(p).replace("\\", "/")
     manifest = os.path.join(ROOT, "projects", pid + ".json")
     ctx = create_manifest(manifest, {"schema_version": 1, "name": name, **fields},
                           workspace_root=ROOT)
@@ -312,15 +434,12 @@ def act_edit_block(body):
     blk.update(edits)
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, new_spec)
-    old_state = STATE
-    STATE = replace(STATE, spec=out_path)
+    before_spec = STATE.spec
+    out_path, rev = _save_spec_copy(new_spec, "spec/block", body)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
-    return {"ok": True, "spec": _rel(out_path), "page": page_id, "block": block_i,
-            "warnings": warns, "before": _rel(old_state.spec)}
+    return {"ok": True, "spec": _rel(out_path), "revision": rev, "page": page_id,
+            "block": block_i, "warnings": warns, "before": _rel(before_spec)}
 
 
 OUTLINE_ACTIONS = ("rename_chapter", "rename_section", "move_chapter",
@@ -370,11 +489,12 @@ def act_outline(body):
                          % (action, "／".join(OUTLINE_ACTIONS)))
     src = _outline_path()
     if action == "reset":
-        out_dir = _safe(STATE.workdir)
+        out_dir = _safe(STATE.workdir, write=True)
         for name in ("outline-编辑后.json", "outline-编辑后.md"):
             p = os.path.join(out_dir, name)
             if os.path.exists(p):
                 os.remove(p)
+        _audit("outline/reset", target=_rel(out_dir))
         return {"ok": True, "action": "reset", "path": _rel(src),
                 "outline": get_outline()}
     try:
@@ -405,9 +525,13 @@ def act_outline(body):
     except ValueError as e:
         raise ValueError(str(e)) from None
     ext = os.path.splitext(src)[1].lower() or ".json"
-    out_path = os.path.join(_safe(STATE.workdir), "outline-编辑后" + ext)
+    out_path = os.path.join(_safe(STATE.workdir, write=True), "outline-编辑后" + ext)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    before = _rev_state(out_path)["revision"] if os.path.exists(out_path) else 0
     outline_mod.save(new, out_path)
+    _rev_bump(out_path)
+    _audit("outline/" + action, target=_rel(out_path), rev_before=before,
+           rev_after=new.get("revision"))
     return {"ok": True, "action": action, "revision": new.get("revision"),
             "path": _rel(out_path), "outline": get_outline()}
 
@@ -457,15 +581,12 @@ def act_set_section(body):
     sheet["title"] = str(hit.get("name") or sheet.get("title") or "")
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, new_spec)
-    STATE = replace(STATE, spec=out_path)
+    out_path, rev = _save_spec_copy(new_spec, "spec/section", body)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "section_id": hit["id"],
             "section": str(hit["no"]), "title": sheet["title"],
-            "spec": _rel(out_path), "warnings": warns}
+            "spec": _rel(out_path), "revision": rev, "warnings": warns}
 
 
 def _section_name(section_no):
@@ -558,15 +679,12 @@ def act_page_edit(body):
         result_page = None
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, new_spec)
-    STATE = replace(STATE, spec=out_path)
+    out_path, rev = _save_spec_copy(new_spec, "spec/page", body)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "action": action, "page": result_page if action == "duplicate" else page_id,
             "removed": page_id if action == "remove" else None,
-            "spec": _rel(out_path), "warnings": warns}
+            "spec": _rel(out_path), "revision": rev, "warnings": warns}
 
 
 # ---------------------------------------------------------------- 换页型 ----
@@ -720,15 +838,12 @@ def act_drag_block(body):
     blk["col"], blk["row"], blk["span"], blk["rows"] = col, row, span, rows
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, new_spec)
-    STATE = replace(STATE, spec=out_path)
+    out_path, rev = _save_spec_copy(new_spec, "spec/drag", body)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "block": bi, "clamped": clamped,
             "grid": {"col": col, "row": row, "span": span, "rows": rows},
-            "spec": _rel(out_path), "warnings": warns}
+            "spec": _rel(out_path), "revision": rev, "warnings": warns}
 
 
 def _norm_rows(blocks):
@@ -796,14 +911,11 @@ def act_page_split(body):
     sheets.insert(idx + 1, tail_sheet)
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, new_spec)
-    STATE = replace(STATE, spec=out_path)
+    out_path, rev = _save_spec_copy(new_spec, "spec/split", body)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "new_page": new_id, "at_row": at_row,
-            "spec": _rel(out_path), "warnings": warns}
+            "spec": _rel(out_path), "revision": rev, "warnings": warns}
 
 
 def act_page_merge(body):
@@ -860,14 +972,11 @@ def act_page_merge(body):
     sheets.pop(drop)
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, new_spec)
-    STATE = replace(STATE, spec=out_path)
+    out_path, rev = _save_spec_copy(new_spec, "spec/merge", body)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": a.get("id"), "removed": b.get("id"),
-            "spec": _rel(out_path), "warnings": warns}
+            "spec": _rel(out_path), "revision": rev, "warnings": warns}
 
 
 def act_page_type(body):
@@ -901,14 +1010,12 @@ def act_page_type(body):
     sheet["page_type"] = target
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, new_spec)
-    STATE = replace(STATE, spec=out_path)
+    out_path, rev = _save_spec_copy(new_spec, "spec/page_type", body)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "changed": True, "page": page_id, "page_type": target,
-            "from": current, "spec": _rel(out_path), "warnings": warns}
+            "from": current, "spec": _rel(out_path), "revision": rev,
+            "warnings": warns}
 
 
 def act_edit_block_text(body):
@@ -962,14 +1069,11 @@ def act_edit_block_text(body):
             raise ValueError("该块没有可编辑的文字字段")
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, new_spec)
-    STATE = replace(STATE, spec=out_path)
+    out_path, rev = _save_spec_copy(new_spec, "spec/text", body)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
-    return {"ok": True, "spec": _rel(out_path), "page": page_id, "block": block_i,
-            "warnings": warns}
+    return {"ok": True, "spec": _rel(out_path), "revision": rev, "page": page_id,
+            "block": block_i, "warnings": warns}
 
 
 def act_reset_spec(body):
@@ -982,11 +1086,9 @@ def act_reset_spec(body):
     if not original:
         raise ValueError("读不到项目原始页规格：%s" % _rel(base_ctx.spec))
     pagespec.validate(original, tokens_of())
-    out_path = _safe(os.path.join(STATE.workdir, "spec-编辑后.json"))
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    _write_json(out_path, original)
-    STATE = replace(STATE, spec=out_path)
-    return {"ok": True, "spec": _rel(out_path), "restored_from": _rel(base_ctx.spec)}
+    out_path, rev = _save_spec_copy(original, "spec/reset", body)
+    return {"ok": True, "spec": _rel(out_path), "revision": rev,
+            "restored_from": _rel(base_ctx.spec)}
 
 
 def act_spec_diff(body):
@@ -1094,8 +1196,16 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/spec":
                 self._json(200, _read_json(STATE.spec, {}))
                 return
+            if path == "/api/spec/revision":
+                self._json(200, {"ok": True, "spec": _rel(STATE.spec),
+                                 **_rev_state(STATE.spec)})
+                return
             if path == "/api/notes":
                 self._json(200, _read_json(STATE.notes, []))
+                return
+            if path == "/api/notes/revision":
+                self._json(200, {"ok": True, "notes": _rel(STATE.notes),
+                                 **_rev_state(STATE.notes)})
                 return
             if path == "/api/status":
                 self._json(200, act_status({}))
@@ -1123,9 +1233,38 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/spec":
                 body = self._body()
-                p = _safe(body.get("path") or STATE.spec)
-                _write_json(p, body.get("spec") or {})
-                self._json(200, {"ok": True, "path": _rel(p)})
+                if not isinstance(body, dict):
+                    self._json(400, {"ok": False, "error": "请求体必须是对象"})
+                    return
+                spec = body.get("spec")
+                if not isinstance(spec, dict):
+                    self._json(400, {"ok": False, "error": "缺 spec 对象"})
+                    return
+                try:
+                    p = _safe(body.get("path") or STATE.spec, write=True)
+                    before = _rev_state(p)["revision"]
+                    _guard_revision(body, p, before)
+                except ValueError as e:
+                    _audit("spec/save", target=body.get("path") or STATE.spec,
+                           ok=False, error=e)
+                    self._json(400, {"ok": False, "error": str(e)})
+                    return
+                except Conflict as e:
+                    _audit("spec/save", target=_rel(p), rev_before=before,
+                           ok=False, error=e)
+                    self._json(409, {"ok": False, "error": str(e), "revision": before})
+                    return
+                try:
+                    pagespec.validate(spec, tokens_of())
+                except pagespec.SpecError as e:
+                    _audit("spec/save", target=_rel(p), rev_before=before,
+                           ok=False, error=e)
+                    self._json(400, {"ok": False, "error": "页规格校验失败：%s" % e})
+                    return
+                _write_json(p, spec)
+                after = _rev_bump(p)
+                _audit("spec/save", target=_rel(p), rev_before=before, rev_after=after)
+                self._json(200, {"ok": True, "path": _rel(p), "revision": after})
                 return
             if path == "/api/notes":
                 body = self._body()
@@ -1134,9 +1273,21 @@ class Handler(BaseHTTPRequestHandler):
                 if errs:
                     self._json(400, {"ok": False, "error": "批注校验失败", "errors": errs})
                     return
-                p = _safe(STATE.notes)
+                try:
+                    p = _safe(STATE.notes, write=True)
+                    before = _rev_state(p)["revision"]
+                    _guard_revision(body if isinstance(body, dict) else {}, p, before)
+                except ValueError as e:
+                    self._json(400, {"ok": False, "error": str(e)})
+                    return
+                except Conflict as e:
+                    self._json(409, {"ok": False, "error": str(e), "revision": before})
+                    return
                 _write_json(p, notes)
-                self._json(200, {"ok": True, "count": len(notes), "path": _rel(p)})
+                after = _rev_bump(p)
+                _audit("notes/save", target=_rel(p), rev_before=before, rev_after=after)
+                self._json(200, {"ok": True, "count": len(notes), "path": _rel(p),
+                                 "revision": after})
                 return
             fn = ROUTES.get(path)
             if not fn:
@@ -1145,6 +1296,8 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 result = fn(self._body())
             self._json(200, result)
+        except Conflict as e:
+            self._json(409, {"ok": False, "error": str(e)})
         except subprocess.TimeoutExpired:
             self._json(504, {"ok": False, "error": "脚本超时"})
         except Exception as e:                                  # noqa: BLE001

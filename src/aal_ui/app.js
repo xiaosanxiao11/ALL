@@ -25,6 +25,7 @@ const S = {
   selPage: '',
   selBlock: -1,
   allowCrossSection: true,   // 页上下移到节边界时允许跨入相邻节
+  rev: { spec: null, notes: null },  // 各写目标当前修订号；写入时随请求带回，服务端据此拒陈旧覆盖
 };
 
 /* ---------------------------- 状态与提示 ---------------------------- */
@@ -62,11 +63,33 @@ async function api(path, opt) {
 }
 
 async function post(path, body) {
-  return api(path, {
+  const key = revKey(path);
+  let payload;
+  if (Array.isArray(body)) {
+    // 批注接口既可收裸数组也可收 {notes}；带修订号时统一用对象形态。
+    payload = { notes: body };
+  } else {
+    payload = Object.assign({}, body || {});
+  }
+  // 写接口要求带回修订号：服务端比对不符即 409，避免基于陈旧内容覆盖。
+  if (key && S.rev[key] != null && payload.revision === undefined) {
+    payload.revision = S.rev[key];
+  }
+  const data = await api(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body || {}),
+    body: JSON.stringify(payload),
   });
+  if (key && data && typeof data.revision === 'number') S.rev[key] = data.revision;
+  return data;
+}
+
+/* 写目标 → 修订号槽位。只认页规格编辑接口：切换项目与大纲编辑各有自己的
+   revision（大纲返回的是大纲自身的修订号），混用会污染页规格槽位。 */
+function revKey(path) {
+  if (path === '/api/notes') return 'notes';
+  if (path.indexOf('/api/spec/') === 0) return 'spec';
+  return null;
 }
 
 function esc(s) {
@@ -188,6 +211,10 @@ function zoomFit() {
 async function loadSpec() {
   try {
     S.spec = await api('/api/spec');
+    try {
+      const rev = await api('/api/spec/revision');
+      S.rev.spec = rev.revision;
+    } catch { S.rev.spec = null; }
     renderSpec();
     renderTree();
     renderGridBoard();
@@ -785,6 +812,10 @@ function renderMetrics() {
 async function loadNotes() {
   try {
     S.notes = await api('/api/notes');
+    try {
+      const rev = await api('/api/notes/revision');
+      S.rev.notes = rev.revision;
+    } catch { S.rev.notes = null; }
     renderNotes();
   } catch (e) {
     status('读取批注失败：' + e.message, 'err');

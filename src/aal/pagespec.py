@@ -70,8 +70,16 @@ def _check_block(sid, i, b):
         # 图框：横向落栏网格，纵向落 GUIDE_Y 分带；不需要 row/rows。
         if "col" not in b:
             raise SpecError("%s.blocks[%d]: figure 缺 col" % (sid, i))
-        if int(b.get("span", 0)) < 1:
+        try:
+            col = int(b["col"])
+            span = int(b.get("span", 0))
+        except (TypeError, ValueError):
+            raise SpecError("%s.blocks[%d]: figure col/span 必须整数" % (sid, i)) from None
+        if span < 1:
             raise SpecError("%s.blocks[%d]: figure 需 span ≥ 1" % (sid, i))
+        if col < 0 or col + span > theme.GRID["cols"]:
+            raise SpecError("%s.blocks[%d]: figure 横向越界（col=%d，span=%d，共 %d 栏）"
+                            % (sid, i, col, span, theme.GRID["cols"]))
         vband = b.get("vband", "main")
         if vband not in ("top", "main", "bottom"):
             raise SpecError("%s.blocks[%d]: figure.vband 非法 %r（top/main/bottom）"
@@ -82,6 +90,18 @@ def _check_block(sid, i, b):
     for k in ("col", "row"):
         if k not in b:
             raise SpecError("%s.blocks[%d]: 缺 %s" % (sid, i, k))
+    try:
+        col = int(b["col"])
+        row = int(b["row"])
+        span = int(b.get("span", 1))
+        rows = int(b.get("rows", 1))
+    except (TypeError, ValueError):
+        raise SpecError("%s.blocks[%d]: col/span/row/rows 必须整数" % (sid, i)) from None
+    if (col < 0 or row < 0 or span < 1 or rows < 1
+            or col + span > theme.GRID["cols"] or row + rows > theme.GRID["rows"]):
+        raise SpecError("%s.blocks[%d]: 越出 %d×%d 网格（col=%d span=%d row=%d rows=%d）"
+                        % (sid, i, theme.GRID["cols"], theme.GRID["rows"],
+                           col, span, row, rows))
     if role in ("panel", "band"):
         items = b.get("items")
         if not isinstance(items, list) or not items:

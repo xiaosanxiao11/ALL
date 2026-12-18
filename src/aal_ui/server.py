@@ -30,6 +30,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # 本文件位于 src\aal_ui\，向上两级才是工作区根（只上一级会得到 src）。
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "src"))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+from 批注服务 import validate as validate_notes  # noqa: E402
 
 PY = sys.executable
 UI_DIR = os.path.join(ROOT, "src", "aal_ui")
@@ -294,6 +297,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/notes":
                 body = self._body()
                 notes = body if isinstance(body, list) else body.get("notes", [])
+                errs = validate_notes(notes)
+                if errs:
+                    self._json(400, {"ok": False, "error": "批注校验失败", "errors": errs})
+                    return
                 p = _safe(STATE["notes"])
                 _write_json(p, notes)
                 self._json(200, {"ok": True, "count": len(notes), "path": _rel(p)})

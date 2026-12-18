@@ -9,8 +9,8 @@ r"""AAL 统一入口（M5 工具化）。
     preview   <页规格.json> <输出目录>              生成单页预览 HTML/PDF＋排布指标
     doc       <页规格.json> <目录大纲.md> <输出目录> [pagenum]
                                                    生成文档预览（目录/章隔页/正文）
-    build-data <页规格.json> <目录大纲.md> <输出.json> [single]
-                                                   生成 InDesign 出件数据
+    build-data <页规格.json> <目录大纲.md> <输出.json>
+                                                   生成 InDesign 出件数据（仅 M4 链）
     build     <出件数据.json> <输出目录> <名称>
                                                    出件：生成运行脚本 → 调 InDesign → 回读
     verify    <出件数据.json> <回读.json> <目录大纲.md> <PDF> <报告.md>
@@ -106,12 +106,13 @@ def dispatch(argv):
         code, out = run_script("生成文档预览.py", rest[:4], cmd)
     elif cmd == "build-data":
         if len(rest) < 3:
-            print("用法: aal.py build-data <页规格.json> <目录大纲.md> <输出.json> [single]")
+            print("用法: aal.py build-data <页规格.json> <目录大纲.md> <输出.json>")
             return 2
-        if len(rest) > 3 and rest[3] == "single":
-            code, out = run_script("生成出件数据.py", rest[:3], cmd)
-        else:
-            code, out = run_script("生成M4出件数据.py", rest[:3], cmd)
+        if len(rest) > 3:
+            print("build-data 不再支持 [single] 旧 M2 链；"
+                  "请只传 <页规格> <目录大纲> <输出.json>")
+            return 2
+        code, out = run_script("生成M4出件数据.py", rest[:3], cmd)
     elif cmd == "build":
         if len(rest) < 3:
             print("用法: aal.py build <出件数据.json> <输出目录> <名称>")

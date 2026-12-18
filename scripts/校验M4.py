@@ -196,8 +196,13 @@ def main():
     if want_toc != got_toc:
         errs.append("目录页码与正文页序不一致")
 
-    # 章隔页
-    ch_page = [g for g in got_pages[1:2]]
+    # 章隔页：从出件数据的 page_type 定位，不假定它必在索引 1（旧数据无 page_type 时回退）。
+    if any("page_type" in wp for wp in want_pages):
+        chapter_idx = [i for i, wp in enumerate(want_pages)
+                       if wp.get("page_type") == "chapter_page"]
+    else:
+        chapter_idx = [1] if len(want_pages) > 1 else []
+    ch_page = [got_pages[i] for i in chapter_idx[:1] if i < len(got_pages)]
     ch_ok = False
     want_no = want_name = None
     if ch_page:

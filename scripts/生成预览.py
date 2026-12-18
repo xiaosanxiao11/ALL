@@ -6,43 +6,38 @@
 """
 import json
 import os
-import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
+# scripts 目录放末尾：放前面会让 scripts\aal.py 遮蔽 src\aal 包。
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from aal import pagespec, preview, theme  # noqa: E402
-
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+from 浏览器 import print_pdf  # noqa: E402
 
 
 def to_pdf(html_path, pdf_path):
-    if not os.path.exists(EDGE):
-        return False, "未找到 Edge"
-    subprocess.run([EDGE, "--headless", "--disable-gpu", "--no-pdf-header-footer",
-                    "--print-to-pdf=" + pdf_path,
-                    "file:///" + html_path.replace("\\", "/")],
-                   capture_output=True, timeout=180)
-    return os.path.exists(pdf_path), ""
+    return print_pdf(html_path, pdf_path)
 
 
 def main():
     spec_path, out_dir = sys.argv[1], sys.argv[2]
     os.makedirs(out_dir, exist_ok=True)
-    theme.load_tokens()
+    tk = theme.Tokens.load()
     spec = pagespec.load(spec_path)
 
     html_path = os.path.join(out_dir, "预览.html")
     preview.write(spec, html_path,
-                  title="%s · 预览 %s" % (spec["meta"]["项目"], spec["meta"]["版本"]))
+                  title="%s · 预览 %s" % (spec["meta"]["项目"], spec["meta"]["版本"]),
+                  tokens=tk)
     print("HTML:", html_path)
 
     pdf_path = os.path.join(out_dir, "预览.pdf")
     ok, err = to_pdf(html_path, pdf_path)
     print("PDF:", pdf_path, "ok" if ok else ("跳过/" + err))
 
-    pages = pagespec.resolve(spec)
+    pages = pagespec.resolve(spec, tk)
     metrics = []
     print("页数:", len(pages))
     for pg in pages:

@@ -7,69 +7,18 @@
 产出：
     逐页文本.json   机器可读，供页规格生成
     逐页文本.md     人工核对用
+
+命名空间、仿射与故事读取统一走 `idml.py`；本脚本沿用 1 位小数。
 """
-import os
-import re
-import sys
 import json
-import xml.etree.ElementTree as ET
+import os
+import sys
 
-PT2MM = 25.4 / 72.0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-
-def local(tag):
-    return re.sub(r"^\{.*\}", "", tag)
-
-
-def children(el, name):
-    return [c for c in el if local(c.tag) == name]
-
-
-def first(el, name):
-    for c in el:
-        if local(c.tag) == name:
-            return c
-    return None
-
-
-def iter_name(el, name):
-    for c in el.iter():
-        if local(c.tag) == name:
-            yield c
-
-
-def body(root):
-    kids = list(root)
-    if len(kids) == 1 and isinstance(kids[0].tag, str):
-        return kids[0]
-    return root
-
-
-def tf(txt):
-    return [float(x) for x in (txt or "1 0 0 1 0 0").split()]
-
-
-def apply(t, x, y):
-    a, b, c, d, e, f = t
-    return (a * x + c * y + e, b * x + d * y + f)
-
-
-def bounds_of(el):
-    t = tf(el.get("ItemTransform"))
-    pts = []
-    for pt in iter_name(el, "PathPointType"):
-        a = pt.get("Anchor", "").split()
-        if len(a) == 2:
-            pts.append((float(a[0]), float(a[1])))
-    if not pts:
-        return None
-    xs = [apply(t, x, y)[0] for x, y in pts]
-    ys = [apply(t, x, y)[1] for x, y in pts]
-    return (min(xs), min(ys), max(xs), max(ys))
-
-
-def mm(v):
-    return round(v * PT2MM, 1)
+import idml  # noqa: E402
+from idml import children, first, iter_name, local, mm  # noqa: E402
+from idml import bounds_all_points  # noqa: E402
 
 
 def story_paras(stories, sid):
@@ -110,7 +59,8 @@ def story_paras(stories, sid):
             "space_before": p.get("SpaceBefore"),
             "space_after": p.get("SpaceAfter"),
             "text": plain,
-            "runs": chunks if len(chunks) > 1 else [{"text": plain, "char": chunks[0]["char"]}],
+            "runs": chunks if len(chunks) > 1 else [{"text": plain,
+                                                     "char": chunks[0]["char"]}],
         })
     return out
 
@@ -120,39 +70,29 @@ def main():
     out_dir = sys.argv[2]
     os.makedirs(out_dir, exist_ok=True)
 
-    stories = {}
-    sd = os.path.join(idml_dir, "Stories")
-    for fn in os.listdir(sd):
-        if fn.endswith(".xml"):
-            stories[fn[len("Story_"):-4]] = body(ET.parse(os.path.join(sd, fn)).getroot())
-
-    designmap = ET.parse(os.path.join(idml_dir, "designmap.xml")).getroot()
-    order = [s.get("src") for s in iter_name(designmap, "Spread")]
+    stories = idml.load_stories(idml_dir)
 
     pages = []
     seq = 0
-    for src in order:
-        root = ET.parse(os.path.join(idml_dir, src.replace("/", os.sep))).getroot()
-        sp = body(root)
+    for src in idml.spread_order(idml_dir):
+        sp, ox, oy = idml.load_spread(idml_dir, src)
         pg = first(sp, "Page")
         if pg is None:
             continue
         seq += 1
-        og = tf(pg.get("ItemTransform"))
-        ox, oy = og[4], og[5]
         items = []
         for kind in ("TextFrame", "Rectangle", "Polygon", "Oval", "Group", "GraphicLine"):
             for el in children(sp, kind):
-                b = bounds_of(el)
+                b = bounds_all_points(el)
                 if b is None:
                     continue
                 b = (b[0] - ox, b[1] - oy, b[2] - ox, b[3] - oy)
                 rec = {
                     "kind": kind,
                     "self": el.get("Self"),
-                    "box_mm": [mm(b[0]), mm(b[1]), mm(b[2]), mm(b[3])],
-                    "w_mm": mm(b[2] - b[0]),
-                    "h_mm": mm(b[3] - b[1]),
+                    "box_mm": [mm(b[0], 1), mm(b[1], 1), mm(b[2], 1), mm(b[3], 1)],
+                    "w_mm": mm(b[2] - b[0], 1),
+                    "h_mm": mm(b[3] - b[1], 1),
                     "fill": el.get("FillColor"),
                     "stroke": el.get("StrokeColor"),
                     "obj_style": (el.get("AppliedObjectStyle") or "").split("/")[-1],

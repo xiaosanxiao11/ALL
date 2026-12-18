@@ -4,73 +4,28 @@
 用法：
     python 解析IDML.py <idml目录> <输出目录>
 
-只读；不修改 IDML。
+只读；不修改 IDML。命名空间、几何与故事读取统一走 `idml.py`。
 """
-import os
-import re
-import sys
 import json
-import xml.etree.ElementTree as ET
+import os
+import sys
 
-PT2MM = 25.4 / 72.0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import idml  # noqa: E402
+from idml import child, children, first, iter_name, local, mm, root_of  # noqa: E402,F401
 
-def mm(v):
-    try:
-        return round(float(v) * PT2MM, 2)
-    except (TypeError, ValueError):
-        return None
-
-
-def attrs(el):
-    return dict(el.attrib)
+# 本脚本沿用 2 位小数（版心与母版几何取 0.01 mm 足够）。
+PT2MM = idml.PT2MM
 
 
 def parse_guide(el):
     return {
         "orientation": el.get("Orientation"),
-        "mm": mm(el.get("Location")),
+        "mm": mm(el.get("Location"), 2),
         "page": el.get("PageIndex"),
         "zone": el.get("GuideZone"),
     }
-
-
-def read_tree(root):
-    return ET.parse(root).getroot()
-
-
-def local(tag):
-    return re.sub(r"^\{.*\}", "", tag)
-
-
-def child(el, name):
-    """按本地名找第一个直接子元素，忽略命名空间前缀。"""
-    for c in el:
-        if local(c.tag) == name:
-            return c
-    return None
-
-
-def children(el, name):
-    return [c for c in el if local(c.tag) == name]
-
-
-def iter_name(el, name):
-    for c in el.iter():
-        if local(c.tag) == name:
-            yield c
-
-
-def root_of(el):
-    """返回命名空间根的包元素里的业务根（idPkg:Spread → Spread）。"""
-    kids = list(el)
-    if len(kids) == 1 and isinstance(kids[0].tag, str):
-        return kids[0]
-    return el
-
-
-def q(tag):
-    return tag
 
 
 def collect_masters(idml_dir):
@@ -79,17 +34,17 @@ def collect_masters(idml_dir):
     for fn in sorted(os.listdir(d)):
         if not fn.endswith(".xml"):
             continue
-        root = read_tree(os.path.join(d, fn))
+        root = idml.read_tree(os.path.join(d, fn))
         sp = root_of(root)
         pages = []
         for p in children(sp, "Page"):
             mp = child(p, "MarginPreference")
+            gb = p.get("GeometricBounds", "0 0 0 0").split()
             pages.append({
                 "self": p.get("Self"),
                 "name": p.get("Name"),
                 "master": p.get("AppliedMaster"),
-                "size_mm": [mm(p.get("GeometricBounds", "0 0 0 0").split()[3]),
-                            mm(p.get("GeometricBounds", "0 0 0 0").split()[2])],
+                "size_mm": [mm(gb[3], 2), mm(gb[2], 2)],
                 "margin_mm": margin_of(mp),
                 "cols": cols_of(mp),
             })
@@ -102,9 +57,9 @@ def collect_masters(idml_dir):
             frames.append({
                 "self": tf.get("Self"),
                 "parent_story": tf.get("ParentStory"),
-                "bounds_mm": [mm(gb[0]), mm(gb[1]), mm(gb[2]), mm(gb[3])],
-                "w_mm": round(mm(gb[3]) - mm(gb[1]), 2) if len(gb) == 4 else None,
-                "h_mm": round(mm(gb[2]) - mm(gb[0]), 2) if len(gb) == 4 else None,
+                "bounds_mm": [mm(gb[0], 2), mm(gb[1], 2), mm(gb[2], 2), mm(gb[3], 2)],
+                "w_mm": round(mm(gb[3], 2) - mm(gb[1], 2), 2),
+                "h_mm": round(mm(gb[2], 2) - mm(gb[0], 2), 2),
                 "obj_style": tf.get("AppliedObjectStyle"),
             })
         out.append({
@@ -122,12 +77,12 @@ def margin_of(mp):
     if mp is None:
         return None
     return {
-        "top": mm(mp.get("Top")),
-        "bottom": mm(mp.get("Bottom")),
-        "left": mm(mp.get("Left")),
-        "right": mm(mp.get("Right")),
+        "top": mm(mp.get("Top"), 2),
+        "bottom": mm(mp.get("Bottom"), 2),
+        "left": mm(mp.get("Left"), 2),
+        "right": mm(mp.get("Right"), 2),
         "column_count": mp.get("ColumnCount"),
-        "gutter": mm(mp.get("ColumnGutter")),
+        "gutter": mm(mp.get("ColumnGutter"), 2),
         "columns_positions": mp.get("ColumnsPositions"),
     }
 
@@ -137,7 +92,7 @@ def cols_of(mp):
 
 
 def collect_styles(idml_dir):
-    root = read_tree(os.path.join(idml_dir, "Resources", "Styles.xml"))
+    root = idml.read_tree(os.path.join(idml_dir, "Resources", "Styles.xml"))
     ps = []
     for st in iter_name(root, "ParagraphStyle"):
         props = {}
@@ -171,7 +126,7 @@ def collect_styles(idml_dir):
 
 
 def collect_colors(idml_dir):
-    root = read_tree(os.path.join(idml_dir, "Resources", "Graphic.xml"))
+    root = idml.read_tree(os.path.join(idml_dir, "Resources", "Graphic.xml"))
     out = []
     for c in iter_name(root, "Color"):
         space = c.get("Space")
@@ -187,7 +142,7 @@ def collect_colors(idml_dir):
 
 
 def collect_fonts(idml_dir):
-    root = read_tree(os.path.join(idml_dir, "Resources", "Fonts.xml"))
+    root = idml.read_tree(os.path.join(idml_dir, "Resources", "Fonts.xml"))
     out = []
     for f in iter_name(root, "Font"):
         out.append({
@@ -200,26 +155,26 @@ def collect_fonts(idml_dir):
 
 
 def collect_document(idml_dir):
-    root = read_tree(os.path.join(idml_dir, "designmap.xml"))
+    root = idml.read_tree(os.path.join(idml_dir, "designmap.xml"))
     doc = root
     dpref = child(doc, "DocumentPreference")
     pref = {}
     if dpref is not None:
         pref = {
-            "page_width_mm": mm(dpref.get("PageWidth")),
-            "page_height_mm": mm(dpref.get("PageHeight")),
+            "page_width_mm": mm(dpref.get("PageWidth"), 2),
+            "page_height_mm": mm(dpref.get("PageHeight"), 2),
             "facing_pages": dpref.get("FacingPages"),
             "pages_per_document": dpref.get("PagesPerDocument"),
-            "column_gutter_mm": mm(dpref.get("ColumnGutter")),
-            "document_bleed_top_mm": mm(dpref.get("DocumentBleedTopOffset")),
-            "document_bleed_bottom_mm": mm(dpref.get("DocumentBleedBottomOffset")),
-            "document_bleed_inside_mm": mm(dpref.get("DocumentBleedInsideOrLeftOffset")),
-            "document_bleed_outside_mm": mm(dpref.get("DocumentBleedOutsideOrRightOffset")),
-            "slug_top_mm": mm(dpref.get("SlugTopOffset")),
-            "page_margin_top_mm": mm(dpref.get("PageMarginTop")),
-            "page_margin_bottom_mm": mm(dpref.get("PageMarginBottom")),
-            "page_margin_left_mm": mm(dpref.get("PageMarginLeft")),
-            "page_margin_right_mm": mm(dpref.get("PageMarginRight")),
+            "column_gutter_mm": mm(dpref.get("ColumnGutter"), 2),
+            "document_bleed_top_mm": mm(dpref.get("DocumentBleedTopOffset"), 2),
+            "document_bleed_bottom_mm": mm(dpref.get("DocumentBleedBottomOffset"), 2),
+            "document_bleed_inside_mm": mm(dpref.get("DocumentBleedInsideOrLeftOffset"), 2),
+            "document_bleed_outside_mm": mm(dpref.get("DocumentBleedOutsideOrRightOffset"), 2),
+            "slug_top_mm": mm(dpref.get("SlugTopOffset"), 2),
+            "page_margin_top_mm": mm(dpref.get("PageMarginTop"), 2),
+            "page_margin_bottom_mm": mm(dpref.get("PageMarginBottom"), 2),
+            "page_margin_left_mm": mm(dpref.get("PageMarginLeft"), 2),
+            "page_margin_right_mm": mm(dpref.get("PageMarginRight"), 2),
             "custom_page_size": dpref.get("CustomPageSize"),
         }
     spreads = [s.get("src") for s in iter_name(root, "Spread")]
@@ -245,19 +200,19 @@ def collect_pages(idml_dir, order):
     page_seq = 0
     for src in order:
         path = os.path.join(idml_dir, src.replace("/", os.sep))
-        root = read_tree(path)
+        root = idml.read_tree(path)
         sp = root_of(root)
         page_list = children(sp, "Page")
         for p in page_list:
             page_seq += 1
             mp = child(p, "MarginPreference")
+            gb = p.get("GeometricBounds", "0 0 0 0").split()
             pages.append({
                 "seq": page_seq,
                 "spread": os.path.basename(src),
                 "page_self": p.get("Self"),
                 "page_name": p.get("Name"),
-                "size_mm": [mm(p.get("GeometricBounds", "0 0 0 0").split()[3]),
-                            mm(p.get("GeometricBounds", "0 0 0 0").split()[2])],
+                "size_mm": [mm(gb[3], 2), mm(gb[2], 2)],
                 "master": p.get("AppliedMaster"),
                 "margin": margin_of(mp),
                 "guides": [parse_guide(g) for g in iter_name(sp, "Guide")],
@@ -265,15 +220,19 @@ def collect_pages(idml_dir, order):
                     {
                         "self": tf.get("Self"),
                         "story": tf.get("ParentStory"),
-                        "bounds_mm": [mm(x) for x in tf.get("GeometricBounds", "").split()],
+                        "bounds_mm": [mm(x, 2) for x in
+                                      tf.get("GeometricBounds", "").split()],
                         "obj_style": tf.get("AppliedObjectStyle"),
                         "layer": tf.get("ItemLayer"),
                     }
                     for tf in iter_name(sp, "TextFrame")
-                    if tf.get("ParentStory") and len(tf.get("GeometricBounds", "").split()) == 4
+                    if tf.get("ParentStory")
+                    and len(tf.get("GeometricBounds", "").split()) == 4
                 ],
                 "rects": len(list(iter_name(sp, "Rectangle"))),
-                "graphic_frames": len(list(iter_name(sp, "Rectangle"))) + len(list(iter_name(sp, "Polygon"))) + len(list(iter_name(sp, "Oval"))),
+                "graphic_frames": (len(list(iter_name(sp, "Rectangle")))
+                                   + len(list(iter_name(sp, "Polygon")))
+                                   + len(list(iter_name(sp, "Oval")))),
                 "groups": len(list(iter_name(sp, "Group"))),
             })
     return pages
@@ -299,9 +258,9 @@ def main():
     print("pages:", len(report["pages"]))
     print("pref:", json.dumps(doc["pref"], ensure_ascii=False))
     for m in report["masters"]:
-        first = m["pages"][0] if m["pages"] else {}
+        p0 = m["pages"][0] if m["pages"] else {}
         print("master", m["file"], m["name"], "pages", [p.get("name") for p in m["pages"]],
-              "margin", json.dumps(first.get("margin"), ensure_ascii=False),
+              "margin", json.dumps(p0.get("margin"), ensure_ascii=False),
               "guides", len(m["guides"]), "frames", len(m["text_frames"]))
 
 

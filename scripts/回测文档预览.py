@@ -3,14 +3,20 @@
 
 用法：
     python 回测文档预览.py <文档预览.html> <输出json>
+
+Edge 调用与探针提取统一走 `浏览器.py`，本文件只留探针脚本与判读。
 """
 import json
-import re
-import subprocess
+import os
 import sys
 
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from 浏览器 import probe_rows  # noqa: E402
+
+PROBE_ID = "aal_probe_doc"
+
+# 探针用字符串拼接而非 % 格式化：JS 里 % 与花括号很多，格式化会误伤。
 PROBE = """
 <script>
 (function(){
@@ -27,7 +33,7 @@ PROBE = """
       out.push({kind:'item', page:(el.closest('.page')||{}).id||'', role:el.dataset.role||'',
                 overflow: el.scrollHeight > el.clientHeight + 1, text:(el.textContent||'').slice(0,20)});
     });
-    var pre=document.createElement('pre'); pre.id='aal_probe_doc';
+    var pre=document.createElement('pre'); pre.id='""" + PROBE_ID + """';
     pre.textContent=JSON.stringify(out); document.body.appendChild(pre);
   }
   if(document.readyState==='complete') run(); else window.addEventListener('load', run);
@@ -38,18 +44,7 @@ PROBE = """
 
 def main():
     html, out = sys.argv[1], sys.argv[2]
-    s = open(html, encoding="utf-8").read()
-    probe = html.replace(".html", ".probe.html")
-    open(probe, "w", encoding="utf-8").write(s.replace("</body>", PROBE + "</body>"))
-    r = subprocess.run([EDGE, "--headless", "--disable-gpu", "--virtual-time-budget=6000",
-                        "--dump-dom", "file:///" + probe.replace("\\", "/")],
-                       capture_output=True, timeout=180)
-    dom = r.stdout.decode("utf-8", "ignore")
-    m = re.search(r'<pre id="aal_probe_doc">(.*?)</pre>', dom, re.S)
-    if not m:
-        raise RuntimeError("无探针输出；DOM 长度 %d" % len(dom))
-    raw = m.group(1).replace("&quot;", '"').replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-    rows = json.loads(raw)
+    rows = probe_rows(html, PROBE, PROBE_ID)
     over = [x for x in rows if x.get("overflow")]
     print("量得元素 %d，溢出 %d" % (len(rows), len(over)))
     for x in over[:20]:

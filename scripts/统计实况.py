@@ -5,40 +5,33 @@
     python 统计实况.py <idml目录> <输出json>
 
 只读。用于区分「色板里存了什么」与「版面里真正用了什么」。
+命名空间遍历统一走 `idml.py`。
 """
-import os
-import re
-import sys
 import json
+import os
+import sys
 from collections import Counter
-import xml.etree.ElementTree as ET
 
-PT2MM = 25.4 / 72.0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-
-def local(tag):
-    return re.sub(r"^\{.*\}", "", tag)
-
-
-def iter_name(el, name):
-    for c in el.iter():
-        if local(c.tag) == name:
-            yield c
+import idml  # noqa: E402
+from idml import iter_name, local  # noqa: E402
 
 
 def scan_colors(idml_dir):
     fills = Counter()
     strokes = Counter()
     d = os.path.join(idml_dir, "Spreads")
-    for fn in os.listdir(d):
+    for fn in sorted(os.listdir(d)):
         if not fn.endswith(".xml"):
             continue
-        root = ET.parse(os.path.join(d, fn)).getroot()
+        root = idml.read_tree(os.path.join(d, fn))
         for el in root.iter():
             if not isinstance(el.tag, str):
                 continue
             t = local(el.tag)
-            if t in ("TextFrame", "Rectangle", "Polygon", "Oval", "GraphicLine", "Group", "PathGeometry"):
+            if t in ("TextFrame", "Rectangle", "Polygon", "Oval",
+                     "GraphicLine", "Group", "PathGeometry"):
                 f = el.get("FillColor")
                 if f:
                     fills[f] += 1
@@ -56,10 +49,10 @@ def scan_typography(idml_dir):
     tints = Counter()
     fills = Counter()
     d = os.path.join(idml_dir, "Stories")
-    for fn in os.listdir(d):
+    for fn in sorted(os.listdir(d)):
         if not fn.endswith(".xml"):
             continue
-        root = ET.parse(os.path.join(d, fn)).getroot()
+        root = idml.read_tree(os.path.join(d, fn))
         for csr in iter_name(root, "CharacterStyleRange"):
             ps = csr.get("PointSize")
             if ps:

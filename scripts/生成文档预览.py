@@ -11,38 +11,34 @@
 """
 import json
 import os
-import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
+# scripts 目录放末尾：放前面会让 scripts\aal.py 遮蔽 src\aal 包。
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from aal import docdoc, pagespec, preview, theme  # noqa: E402
-
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+from 浏览器 import print_pdf  # noqa: E402
 
 
 def to_pdf(html_path, pdf_path):
-    if not os.path.exists(EDGE):
-        return False
-    subprocess.run([EDGE, "--headless", "--disable-gpu", "--no-pdf-header-footer",
-                    "--print-to-pdf=" + pdf_path,
-                    "file:///" + html_path.replace("\\", "/")], capture_output=True, timeout=180)
-    return os.path.exists(pdf_path)
+    ok, _err = print_pdf(html_path, pdf_path)
+    return ok
 
 
 def main():
     spec_path, outline_path, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
     with_pagenum = len(sys.argv) > 4 and sys.argv[4] == "pagenum"
     os.makedirs(out_dir, exist_ok=True)
-    theme.load_tokens()
+    tk = theme.Tokens.load()
     spec = pagespec.load(spec_path)
     outline = docdoc.parse_outline(outline_path)
 
-    built = docdoc.build(spec, outline, with_page_numbers=with_pagenum)
+    built = docdoc.build(spec, outline, with_page_numbers=with_pagenum, tokens=tk)
     check = docdoc.audit(built, outline)
 
-    resolved = pagespec.resolve(spec)
+    resolved = pagespec.resolve(spec, tk)
     by_id = {pg["id"]: pg for pg in resolved}
     # 用页规格解出的正文块替换 built 里 content 页的 blocks
     for pg in built["pages"]:
@@ -52,7 +48,8 @@ def main():
     html_path = os.path.join(out_dir, "文档预览.html")
     html = preview.render_document(spec, built,
                                    title="%s · 版式系统预览 %s" % (
-                                       spec["meta"]["项目"], spec["meta"]["版本"]))
+                                       spec["meta"]["项目"], spec["meta"]["版本"]),
+                                   tokens=tk)
     open(html_path, "w", encoding="utf-8").write(html)
     print("HTML:", html_path)
 

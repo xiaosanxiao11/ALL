@@ -8,16 +8,20 @@ CJK 断行、标点压缩都会不同。规则 04 §二.12「查越块」必须�
     python 回测预览.py <预览.html> <输出json>
 
 做法：注入脚本把每个 .item 的 scrollHeight / clientHeight、每个 .blk 的
-溢出情况写进 document.title；Edge --dump-dom 把 DOM 返回，读回解析。
+溢出情况写进 <pre id="aal_probe">；Edge --dump-dom 把 DOM 返回，读回解析。
+Edge 调用与探针提取统一走 `浏览器.py`，本文件只留探针脚本与判读。
 """
 import json
 import os
-import re
-import subprocess
 import sys
 
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from 浏览器 import probe_rows  # noqa: E402
+
+PROBE_ID = "aal_probe"
+
+# 探针用字符串拼接而非 % 格式化：JS 里 % 与花括号很多，格式化会误伤（同 annotate 的教训）。
 PROBE_JS = """
 <script>
 (function(){
@@ -54,7 +58,7 @@ PROBE_JS = """
       });
     });
     var pre = document.createElement('pre');
-    pre.id = 'aal_probe';
+    pre.id = '""" + PROBE_ID + """';
     pre.textContent = JSON.stringify(out);
     document.body.appendChild(pre);
   }
@@ -66,25 +70,7 @@ PROBE_JS = """
 
 
 def measure(html_path):
-    src = open(html_path, encoding="utf-8").read()
-    if "aal_probe" not in src:
-        probe = os.path.splitext(html_path)[0] + ".probe.html"
-        src = src.replace("</body>", PROBE_JS + "</body>")
-        open(probe, "w", encoding="utf-8").write(src)
-    else:
-        probe = html_path
-    r = subprocess.run(
-        [EDGE, "--headless", "--disable-gpu", "--virtual-time-budget=6000",
-         "--dump-dom", "file:///" + probe.replace("\\", "/")],
-        capture_output=True, timeout=180)
-    dom = r.stdout.decode("utf-8", "ignore")
-    m = re.search(r'<pre id="aal_probe">(.*?)</pre>', dom, re.S)
-    if not m:
-        raise RuntimeError("未拿到探针输出；DOM 长度 %d，stderr=%s"
-                           % (len(dom), r.stderr.decode("utf-8", "ignore")[-300:]))
-    raw = m.group(1)
-    raw = raw.replace("&quot;", '"').replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-    return json.loads(raw)
+    return probe_rows(html_path, PROBE_JS, PROBE_ID)
 
 
 def main():

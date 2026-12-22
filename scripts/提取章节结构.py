@@ -10,6 +10,10 @@
 产出：
     content.json  结构化正文（供页规格与重排使用）
     content.md    人工核对用
+
+章隔页：没有右上角标、但页内带两位章号（如 03）与章名的页面（如第 25 页
+「03 建筑设计」）。它们不是正文页，归入 content.json 的 `chapter_pages`，
+不得并入上一小节。空白页／整页图（无文字块）仍跟随当前小节。
 """
 import json
 import os
@@ -55,16 +59,34 @@ def page_marker(page):
     return sec_no, sec_name, chap
 
 
+def chapter_marker(blocks):
+    """识别无角标的章隔页：返回 (两位章号, 章名)；不是章隔页返回 None。
+
+    章隔页版式为：两位章号（重复两次）、章名、该章节号列表。
+    目录页的章号带前缀（如「2 06」），不是纯两位数字，不会误判。
+    """
+    texts = ["".join(pa.get("text", "") for pa in b.get("paragraphs", [])).strip()
+             for b in blocks]
+    nums = [t for t in texts if t.isdigit() and len(t) == 2]
+    if not nums:
+        return None
+    names = [t for t in texts if t and not t.isdigit() and len(t) <= 20
+             and "\t" not in t]
+    return nums[0], (names[0] if names else None)
+
+
 def main():
     src, out_dir = sys.argv[1], sys.argv[2]
     os.makedirs(out_dir, exist_ok=True)
     data = json.load(open(src, encoding="utf-8"))
 
     sections = []
+    chapter_pages = []
     cur = None
     for p in data["pages"]:
         no, name, chap = page_marker(p)
         blocks = read_order(p["items"])
+        chap_hint = chapter_marker(blocks) if not (no or chap) else None
         body = [{
             "box_mm": b["box_mm"],
             "w_mm": b["w_mm"],
@@ -87,13 +109,23 @@ def main():
             "blocks": body,
             "chars": sum(b["chars"] for b in body),
         }
+        if chap_hint:
+            # 章隔页不并入上一小节；单独留档，供出件时作章隔页。
+            chapter_pages.append({
+                "seq": p["seq"], "page_name": p["page_name"], "master": p["master"],
+                "chapter_no": chap_hint[0], "chapter_name": chap_hint[1],
+                "chars": rec["chars"], "blocks": body,
+            })
+            cur = None
+            continue
         if cur is None or (no and no != cur["section_no"]) or (chap and chap != cur["chapter"]):
             cur = {"section_no": no, "section_name": name, "chapter": chap, "pages": []}
             sections.append(cur)
         cur["pages"].append(rec)
 
     with open(os.path.join(out_dir, "content.json"), "w", encoding="utf-8") as f:
-        json.dump({"sections": sections}, f, ensure_ascii=False, indent=1)
+        json.dump({"sections": sections, "chapter_pages": chapter_pages}, f,
+                  ensure_ascii=False, indent=1)
 
     lines = ["# 样本内容结构（章 → 节 → 页 → 块）", ""]
     for s in sections:
@@ -116,6 +148,8 @@ def main():
 
     print("sections:", len(sections))
     print("pages:", sum(len(s["pages"]) for s in sections))
+    print("chapter_pages:", len(chapter_pages),
+          [(c["chapter_no"], c["chapter_name"]) for c in chapter_pages])
     print("chars:", sum(pg["chars"] for s in sections for pg in s["pages"]))
     for s in sections[:8]:
         print(" ", s["chapter"], "|", s["section_no"], s["section_name"],

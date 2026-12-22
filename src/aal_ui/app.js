@@ -895,6 +895,80 @@ async function applyNotes() {
 }
 
 /* ============================ 并入 ============================ */
+const PROPOSAL_STATUS = {
+  pending: '待审', approved: '已批准', rejected: '已拒绝', stale: '已过期',
+};
+
+function proposalOpBrief(op) {
+  const p = (op && op.payload) || {};
+  const bits = [op && op.action];
+  if (p.page) bits.push('页 ' + p.page);
+  if (p.action && op.action !== 'outline') bits.push(p.action);
+  if (p.with_page) bits.push('并入 ' + p.with_page);
+  if (p.page_type) bits.push('页型 ' + p.page_type);
+  if (p.text != null) bits.push('改字');
+  if (p.name != null) bits.push('改名');
+  return bits.filter(Boolean).join(' · ');
+}
+
+function renderProposals(items) {
+  const box = $('#proposalList');
+  const cnt = $('#proposalCount');
+  if (!box) return;
+  const list = items || [];
+  const pending = list.filter((x) => (x.status || 'pending') === 'pending').length;
+  if (cnt) cnt.textContent = list.length ? `(${pending} 待审 / ${list.length})` : '';
+  if (!list.length) {
+    box.innerHTML = '<span class="block-muted">暂无提案</span>';
+    return;
+  }
+  box.innerHTML = list.map((x) => {
+    const st = x.status || 'pending';
+    const ops = (x.ops || []).map((o) => `<div class="prop-op">${esc(proposalOpBrief(o))}</div>`).join('');
+    const btns = st === 'pending'
+      ? `<div class="ol-actions">
+           <button class="ant-btn ant-btn-primary ant-btn-sm" data-prop-act="approve" data-id="${esc(x.id)}">批准</button>
+           <button class="ant-btn ant-btn-default ant-btn-dangerous ant-btn-sm" data-prop-act="reject" data-id="${esc(x.id)}">拒绝</button>
+         </div>` : '';
+    return `<div class="prop-item prop-${esc(st)}">
+      <div class="prop-head"><span class="prop-tag">${esc(PROPOSAL_STATUS[st] || st)}</span>
+        <span class="prop-id">${esc(x.id)}</span></div>
+      <div class="prop-meta">${esc(x.author || '')} · ${esc(x.created_at || '')} · 基线修订号 ${esc(x.base_revision)}</div>
+      <div class="prop-reason">${esc(x.reason || '（无理由）')}</div>
+      <div class="prop-ops">${ops || '（无动作）'}</div>
+      ${btns}
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-prop-act]').forEach((b) => {
+    b.onclick = () => decideProposal(b.dataset.id, b.dataset.propAct);
+  });
+}
+
+async function loadProposals() {
+  try {
+    const r = await api('/api/proposal/list');
+    renderProposals(r.items || []);
+  } catch (e) {
+    const box = $('#proposalList');
+    if (box) box.innerHTML = `<span class="block-muted">读取提案失败：${esc(e.message)}</span>`;
+  }
+}
+
+async function decideProposal(id, decision) {
+  try {
+    const r = await post('/api/proposal/decide', { id, decision, preview: false });
+    status(`提案 ${id}：${decision === 'approve' ? '已批准' : '已拒绝'}`, 'ok');
+    await loadProposals();
+    if (decision === 'approve') await loadSpec();
+    return r;
+  } catch (e) {
+    const msg = /409|已过期/.test(e.message) ? '提案已过期，请重新取快照' : e.message;
+    status('审批失败：' + msg, 'err');
+    await loadProposals();
+    return null;
+  }
+}
+
 async function loadStatus() {
   try {
     const st = await api('/api/status');
@@ -1055,6 +1129,7 @@ function renderReport(md) {
 
 /* ============================ 事件绑定 ============================ */
 $('#btnPreview').onclick = doPreview;
+$('#btnRefreshProposal').onclick = loadProposals;
 $('#btnRefreshNotes').onclick = loadNotes;
 $('#btnApplyNotes').onclick = applyNotes;
 $('#btnClearNotes').onclick = async () => {
@@ -1154,4 +1229,5 @@ window.addEventListener('resize', () => {
   status('就绪');
   await loadSpec();
   await loadStatus();
+  await loadProposals();
 })();

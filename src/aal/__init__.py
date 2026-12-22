@@ -7,6 +7,6 @@
     preview   由页规格渲染 HTML/SVG 预览
 """
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 __all__ = ["theme", "pagespec", "preview", "project", "outline"]

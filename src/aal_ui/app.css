@@ -318,6 +318,23 @@ html, body {
 .note-ops { margin-top: 8px; display: flex; gap: 6px; }
 
 /* 校验表 */
+.prop-item {
+  border: 1px solid var(--border-1); border-radius: var(--radius);
+  padding: 8px 10px; margin-bottom: 8px; background: var(--bg-1);
+  font-size: 12px; color: var(--text-1); line-height: 1.5;
+}
+.prop-item.prop-approved { border-left: 3px solid var(--success); }
+.prop-item.prop-rejected, .prop-item.prop-stale { border-left: 3px solid #8c8c8c; opacity: .72; }
+.prop-item.prop-pending { border-left: 3px solid var(--primary); }
+.prop-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.prop-tag { padding: 0 5px; border-radius: 3px; font-size: 10px; background: #e6f4ff; color: var(--primary); }
+.prop-id { font-size: 11px; color: var(--text-3); word-break: break-all; }
+.prop-meta { font-size: 11px; color: var(--text-4); }
+.prop-reason { margin: 3px 0; word-break: break-all; }
+.prop-op { font-size: 11px; color: var(--text-3); }
+.prop-ops { margin-bottom: 4px; }
+.block-muted { color: var(--text-4); font-size: 12px; }
+
 .vtable { width: 100%; border-collapse: collapse; font-size: 12px; }
 .vtable th {
   text-align: left; padding: 6px 8px;

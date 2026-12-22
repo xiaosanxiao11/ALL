@@ -327,6 +327,7 @@ html, body {
 .prop-item.prop-rejected, .prop-item.prop-stale { border-left: 3px solid #8c8c8c; opacity: .72; }
 .prop-item.prop-pending { border-left: 3px solid var(--primary); }
 .prop-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.prop-chk { margin: 0; cursor: pointer; }
 .prop-tag { padding: 0 5px; border-radius: 3px; font-size: 10px; background: #e6f4ff; color: var(--primary); }
 .prop-id { font-size: 11px; color: var(--text-3); word-break: break-all; }
 .prop-meta { font-size: 11px; color: var(--text-4); }

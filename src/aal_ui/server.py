@@ -1416,6 +1416,87 @@ def act_proposal_decide(body):
             "revision": after, "path": _rel(path), "preview": preview}
 
 
+MAX_BATCH = 100
+
+
+def act_proposal_batch(body):
+    """批量审批：按 ids 顺序逐份走 act_proposal_decide，逐条记结果。
+
+    语义与单条一致，不另开写通道：
+      - 每份提案各自按 base_revision 校验；批准一份会推进 revision，
+        同基线的后续提案随之判 stale——乐观并发下这是应有结果；
+      - 部分成功是正常结果：返回逐条 results 与计数，HTTP 仍 200；
+        请求本身不合法（空 ids、重复 id、非法 decision、超上限）才 400；
+      - 全部处理完只重预览一次（仅当有成功批准且 preview 未关闭）；
+      - 每份提案的审批各自由 act_proposal_decide 记审计，另加一行
+        proposal/batch 汇总（成功数、失败数、revision 前后值）。
+    """
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    decision = str(body.get("decision") or "").strip().lower()
+    if decision not in ("approve", "reject"):
+        raise ValueError("decision 只支持 approve／reject，得到 %r" % (body.get("decision"),))
+    ids = body.get("ids")
+    if not isinstance(ids, list) or not ids:
+        raise ValueError("ids 必须是非空数组")
+    if len(ids) > MAX_BATCH:
+        raise ValueError("一次最多审批 %d 份提案，得到 %d 份" % (MAX_BATCH, len(ids)))
+    seen = set()
+    for pid in ids:
+        if not isinstance(pid, str) or not pid.strip():
+            raise ValueError("ids 每项必须是非空字符串")
+        if pid in seen:
+            raise ValueError("ids 有重复：%s" % pid)
+        seen.add(pid)
+    actor = str(body.get("actor") or "workbench").strip() or "workbench"
+    rev_before = _rev_state(STATE.spec)["revision"]
+    results = []
+    for pid in ids:
+        item = {"id": pid}
+        try:
+            got = act_proposal_decide({
+                "id": pid, "decision": decision, "actor": actor, "preview": False})
+            item.update({"ok": True, "status": got.get("status"),
+                         "revision": got.get("revision"),
+                         "applied": got.get("applied")})
+        except Conflict as e:
+            item.update({"ok": False, "status": "stale", "error": str(e)})
+        except ValueError as e:
+            # 失败原因已由单条审批写审计；读回当前状态（可能仍是 pending）。
+            item.update({"ok": False, "error": str(e)})
+            try:
+                item["status"] = proposal_mod.load(STATE.workdir, pid).get("status")
+            except proposal_mod.ProposalError:
+                item["status"] = "missing"
+        results.append(item)
+
+    rev_after = _rev_state(STATE.spec)["revision"]
+    ok_n = sum(1 for x in results if x["ok"])
+    fail_n = len(results) - ok_n
+    all_ok = fail_n == 0
+    preview = {"skipped": True}
+    if (decision == "approve" and ok_n > 0 and body.get("preview", True)):
+        try:
+            got = act_preview({})
+            preview = {"ok": bool(got.get("ok")), "code": got.get("code"),
+                       "html": got.get("html")}
+        except Exception as e:                                   # noqa: BLE001
+            # 与单条一致：预览失败不回退已批准的写回。
+            preview = {"ok": False, "error": str(e)[:300]}
+    label = "批准" if decision == "approve" else "拒绝"
+    detail = "；".join("%s（%s）" % (x["id"], x.get("error") or x.get("status"))
+                      for x in results if not x["ok"])[:400]
+    _audit("proposal/batch",
+           target=_rel(proposal_mod.proposal_dir(STATE.workdir)),
+           rev_before=rev_before, rev_after=rev_after, ok=all_ok,
+           error=None if all_ok else "%s %d 成功，%d 失败：%s"
+           % (label, ok_n, fail_n, detail), actor=actor)
+    return {"ok": all_ok, "decision": decision, "total": len(results),
+            "ok_count": ok_n, "failed_count": fail_n, "results": results,
+            "revision_before": rev_before, "revision_after": rev_after,
+            "preview": preview}
+
+
 ROUTES = {
     "/api/generate/preview": act_preview,
     "/api/notes/apply": act_notes_apply,
@@ -1428,6 +1509,7 @@ ROUTES = {
     "/api/proposal/get": act_proposal_get,
     "/api/proposal/list": act_proposal_list,
     "/api/proposal/decide": act_proposal_decide,
+    "/api/proposal/batch": act_proposal_batch,
     "/api/projects/create": act_create_project,
     "/api/spec/block": act_edit_block,
     "/api/spec/page": act_page_edit,

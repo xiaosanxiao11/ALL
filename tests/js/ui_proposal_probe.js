@@ -38,6 +38,8 @@ p.renderProposals([{
 const html = p.els['#proposalList'].innerHTML;
 assert(html.includes('data-prop-act="approve"'), '待审应有批准按钮');
 assert(html.includes('data-prop-act="reject"'), '待审应有拒绝按钮');
+assert(html.includes('class="prop-chk"'), '待审应有批量勾选框');
+assert(html.includes('data-id="p-1"'), '勾选框应带提案 id');
 assert(html.includes('标题与大纲不一致'), '理由应显示');
 assert(html.includes('基线修订号 2'), '基线修订号应显示');
 assert(html.includes('spec/text · 页 B-01'), '动作摘要应含动作名与页号');
@@ -50,6 +52,7 @@ p.renderProposals([{
 }]);
 const html2 = p.els['#proposalList'].innerHTML;
 assert(!html2.includes('data-prop-act'), '已决提案不应有按钮');
+assert(!html2.includes('prop-chk'), '已决提案不应有勾选框');
 assert(html2.includes('已批准'), '状态文案应显示');
 assert.strictEqual(p.els['#proposalCount'].textContent, '(0 待审 / 1)', '计数应反映待审为 0');
 

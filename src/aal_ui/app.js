@@ -920,18 +920,22 @@ function renderProposals(items) {
   if (cnt) cnt.textContent = list.length ? `(${pending} 待审 / ${list.length})` : '';
   if (!list.length) {
     box.innerHTML = '<span class="block-muted">暂无提案</span>';
+    if (typeof document !== 'undefined') updatePropSelCount();
     return;
   }
   box.innerHTML = list.map((x) => {
     const st = x.status || 'pending';
     const ops = (x.ops || []).map((o) => `<div class="prop-op">${esc(proposalOpBrief(o))}</div>`).join('');
+    const chk = st === 'pending'
+      ? `<input type="checkbox" class="prop-chk" data-id="${esc(x.id)}" title="勾选后批量审批">`
+      : '';
     const btns = st === 'pending'
       ? `<div class="ol-actions">
            <button class="ant-btn ant-btn-primary ant-btn-sm" data-prop-act="approve" data-id="${esc(x.id)}">批准</button>
            <button class="ant-btn ant-btn-default ant-btn-dangerous ant-btn-sm" data-prop-act="reject" data-id="${esc(x.id)}">拒绝</button>
          </div>` : '';
     return `<div class="prop-item prop-${esc(st)}">
-      <div class="prop-head"><span class="prop-tag">${esc(PROPOSAL_STATUS[st] || st)}</span>
+      <div class="prop-head">${chk}<span class="prop-tag">${esc(PROPOSAL_STATUS[st] || st)}</span>
         <span class="prop-id">${esc(x.id)}</span></div>
       <div class="prop-meta">${esc(x.author || '')} · ${esc(x.created_at || '')} · 基线修订号 ${esc(x.base_revision)}</div>
       <div class="prop-reason">${esc(x.reason || '（无理由）')}</div>
@@ -942,6 +946,23 @@ function renderProposals(items) {
   box.querySelectorAll('[data-prop-act]').forEach((b) => {
     b.onclick = () => decideProposal(b.dataset.id, b.dataset.propAct);
   });
+  box.querySelectorAll('.prop-chk').forEach((c) => {
+    c.onchange = updatePropSelCount;
+  });
+  if (typeof document !== 'undefined') updatePropSelCount();
+}
+
+function selectedProposalIds() {
+  return Array.from(document.querySelectorAll('.prop-chk:checked'))
+    .map((c) => c.dataset.id);
+}
+
+function updatePropSelCount() {
+  if (typeof document === 'undefined') return;
+  const el = $('#propSelCount');
+  if (!el) return;
+  const n = selectedProposalIds().length;
+  el.textContent = n ? `已选 ${n}` : '';
 }
 
 async function loadProposals() {
@@ -964,6 +985,29 @@ async function decideProposal(id, decision) {
   } catch (e) {
     const msg = /409|已过期/.test(e.message) ? '提案已过期，请重新取快照' : e.message;
     status('审批失败：' + msg, 'err');
+    await loadProposals();
+    return null;
+  }
+}
+
+async function decideProposals(decision) {
+  const ids = selectedProposalIds();
+  if (!ids.length) {
+    status('先勾选待审提案', 'err');
+    return null;
+  }
+  const label = decision === 'approve' ? '批准' : '拒绝';
+  if (!window.confirm(`确认批量${label} ${ids.length} 份提案？`)) return null;
+  try {
+    const r = await post('/api/proposal/batch', { ids, decision, preview: false });
+    const okN = r.ok_count || 0;
+    const failN = r.failed_count || 0;
+    status(`批量${label}：成功 ${okN}，失败 ${failN}`, failN ? 'err' : 'ok');
+    await loadProposals();
+    if (decision === 'approve' && okN > 0) await loadSpec();
+    return r;
+  } catch (e) {
+    status('批量审批失败：' + e.message, 'err');
     await loadProposals();
     return null;
   }
@@ -1130,6 +1174,8 @@ function renderReport(md) {
 /* ============================ 事件绑定 ============================ */
 $('#btnPreview').onclick = doPreview;
 $('#btnRefreshProposal').onclick = loadProposals;
+$('#btnBatchApprove').onclick = () => decideProposals('approve');
+$('#btnBatchReject').onclick = () => decideProposals('reject');
 $('#btnRefreshNotes').onclick = loadNotes;
 $('#btnApplyNotes').onclick = applyNotes;
 $('#btnClearNotes').onclick = async () => {

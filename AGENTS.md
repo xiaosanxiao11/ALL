@@ -71,9 +71,14 @@ Start-Process -FilePath $py -ArgumentList @("-X","utf8","src\aal_ui\启动工作
 2. 改规则性文档前，先说明改哪几个文件、改什么，获准再动。
 3. 每次收尾：`CHANGELOG.md` 加一行、`docs\工作台账.md` 更新；长会话另存一份会话记录到 `docs\`。
 4. 结论先于依据；只报差异与异常；外部结论注出处与日期，未核实写「待核」。
-5. 提交与推送（2026-12-23 晚改定，取代 16:40 定时收账）：阶段内固定用当前活跃分支（S2 为 `feature/ui-redesign`），不按天／按机另开分支。开工先 `git pull --ff-only origin <当前分支>`；收工前跑质量门，通过后 `git commit → git push origin <当前分支>`，另一台机器即可直接拉取接力。对话中仍不逐次提交／推送，按交付边界或用户指定的收尾时点批量提交；特殊情况（用户明确要求、紧急缺陷）除外。原机下班即关机，原 16:40 定时任务随之不再触发提交、不反复提交，也不再作为提交方式（旧任务 id 仅备查：`schedule-a2ceb713-13a0-4c2a-a660-5c0cd5ea8904`）。下一阶段在上一阶段合并 `main` 后，再从最新 `main` 开新分支。本机（`qq402`）DSH 默认 `git` 为 niugit（无凭据管理器，`git push` 会报 `could not read Username`）；推送改用标准 Git `D:\Git\Git\cmd\git.exe`（Git Credential Manager 已登录 GitHub 并存凭据，2026-12-23 晚实测推送成功）。
-6. `v1.0.0` 前阶段以功能打通为准，不以美观度验收（2026-12-23 用户提醒）；版面只查有无重大错误。
-7. 单线推进（2026-12-23 用户定）：同一时段只允许一条活跃工作分支、一个目标；本阶段收尾后再开下一阶段，不并行多条。阶段门见 `docs\目标基线.md` §五。
+5. 提交、分支与合并（2026-12-23 晚用户同意补入；取代 16:40 定时收账及旧“阶段内固定当前分支”口径）：
+   - 分支命名：`<阶段>/<批次>-<主题>`，小写与连字符，如 `s3/r1-review-mainline`、`s3/r2-grid-feedback`、`s4/whole-book-dry-run`；每批开工先 `git switch main` → `git pull --ff-only origin main` → `git switch -c <分支>`；同一时段只一条活跃代码分支；阶段门与批次对应关系见 `docs\目标基线.md` §五。
+   - 分支内提交：按可独立回退的逻辑单元提交（如 `feat(ui): …`、`test(ui): …`、`docs(…)`）；不按天随意提交，不把整批压成一笔；代码、测试、证据与对应文档同笔或相邻提交；开工先拉取，开发中 `git push -u origin <分支>` 供另一台机器接力。
+   - 验收与合并：用户确认该批通过后，`git switch main` → `git pull --ff-only origin main` → `git merge --no-ff <分支> -m "merge: …"`；合并前 `ruff check src scripts tests`、`pytest tests -q`、`node --check src\aal_ui\app.js`、对比度审计通过（UI 类批次另经用户实际点击验收）；合并后在 `main` 重跑四项质量门，并以一笔 `docs(governance): …` 回填合并 hash、时间与测试结果到 `CHANGELOG.md` 与 `docs\工作台账.md`，再 `git push origin main`。
+   - 回滚与清理：已推送的合并用 `git revert -m 1 <merge-hash>`；历史分支保留到阶段关闭，不 force-push；不在 `main` 直接改代码（纯文档规划／台账／反馈归档在没有活跃代码批次时可直接提交 `main`，有活跃批次时跟随该批分支提交）。
+   - 历史分支不改名：`feature/ui-redesign`、`chore/ui-s2-closeout`、`variant/light` 保留原名备查；新阶段一律使用新命名。原机下班即关机，原 16:40 定时任务不再触发提交、不反复提交，也不再作为提交方式（旧任务 id 仅备查：`schedule-a2ceb713-13a0-4c2a-a660-5c0cd5ea8904`）。本机（`qq402`）DSH 默认 `git` 为 niugit（无凭据管理器，`git push` 会报 `could not read Username`）；推送改用标准 Git `D:\Git\Git\cmd\git.exe`（Git Credential Manager 已登录 GitHub 并存凭据，2026-12-23 晚实测推送成功）。
+6. `v1.0.0` 及此前阶段以功能打通为准，不以美观度验收（2026-12-23 用户提醒）；版面只查有无重大错误。S2 后的 v1.x 强化阶段新增“美观”北极星，视觉风格与主题化（包豪斯方向）在 S3-R5 做（见 `docs\目标基线.md` §三／§五）。
+7. 单线推进（2026-12-23 用户定）：同一时段只允许一条活跃工作分支、一个目标；本阶段收尾后再开下一阶段，不并行多条。阶段门见 `docs\目标基线.md` §五；当前进度见 `docs\工作台账.md` §一 与 `docs\交接-2026-12-23-本机.md`。
 
 ## 上下文与输出
 

@@ -1,0 +1,2157 @@
+{
+ "meta": {
+  "项目": "滨海新区高端医药与合成生物中试基地",
+  "用途": "v1.0.0 第一章验证 · 以 2026-12-06 IDML 解析原文为唯一文字来源 · 暂不置图",
+  "版本": "spec-ch1-1206-1.0",
+  "生成": "2026-12-23",
+  "说明": "文字逐字取自 outputs\\_v100验收\\整本解析\\content.json（1206 IDML 解析）；每张 sheet 对应原文一页，source_seq 记原页码；暂不置图，原图标注作为 note 保留。"
+ },
+ "page": {
+  "size_mm": [
+   420,
+   297
+  ],
+  "margin_mm": {
+   "top": 15,
+   "bottom": 15,
+   "left": 20,
+   "right": 15
+  }
+ },
+ "sheets": [
+  {
+   "id": "A-01",
+   "section": "1.1",
+   "title": "项目概况",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 5,
+   "source_page": "004",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.1"
+      },
+      {
+       "role": "title",
+       "text": "项目概况"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "浙江——绍兴滨海新区"
+      },
+      {
+       "role": "body",
+       "text": "绍兴滨海新区地处杭州湾南岸、宁绍平原北部，是绍兴融杭联甬接沪的前沿阵地与市域北部高能级战略平台。沥海片区为越城区（滨海新区）城市副中心，定位杭州湾南翼综合服务枢纽与绍兴网络大城市建设引领区，依托高铁、"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "高速、高架复合交通网纳入沪杭甬绍一小时同城圈。"
+      },
+      {
+       "role": "note",
+       "text": "浙江省"
+      },
+      {
+       "role": "note",
+       "text": "绍兴市"
+      },
+      {
+       "role": "note",
+       "text": "滨海新区"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-02",
+   "section": "1.1",
+   "title": "项目概况",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 6,
+   "source_page": "005",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.1"
+      },
+      {
+       "role": "title",
+       "text": "项目概况"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "场地现状"
+      },
+      {
+       "role": "body",
+       "text": "场地内北侧有部分河道（六七丘北塘河）穿入，场地西侧为越东快速路，场地南侧为开源西路，望江路和江渚路在此汇入。\n场地西侧有部分土丘，东侧较低；整体平坦开阔、视野良好；"
+      },
+      {
+       "role": "body",
+       "text": "场地北侧为农田，东侧为建设中的工业园区，南侧为空地。"
+      },
+      {
+       "role": "subtitle",
+       "text": "N"
+      },
+      {
+       "role": "subtitle",
+       "text": "越东快速路"
+      },
+      {
+       "role": "note",
+       "text": "望江路"
+      },
+      {
+       "role": "subtitle",
+       "text": "六七丘北塘河"
+      },
+      {
+       "role": "note",
+       "text": "二类工业用地（M2） 149,250 ㎡"
+      },
+      {
+       "role": "subtitle",
+       "text": "开元西路"
+      },
+      {
+       "role": "note",
+       "text": "现状道路"
+      },
+      {
+       "role": "note",
+       "text": "水体"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "建设用地范围线"
+      },
+      {
+       "role": "subtitle",
+       "text": "江渚路"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-03",
+   "section": "1.1",
+   "title": "项目概况",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 7,
+   "source_page": "006",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.1"
+      },
+      {
+       "role": "title",
+       "text": "项目概况"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "交通分析"
+      },
+      {
+       "role": "body",
+       "text": "G9221 杭绍甬高速与 G92 杭州湾环线高速分别在用地北侧与西南侧过境，绍兴北收费站与绍兴收费站两处出入口均可在短距离内接入，面向沪杭甬方向的对外联系不依赖单一通道"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "曹娥江自用地西北向东南穿过片区，沿线设绍兴港。水运可作为大宗原料与成品运输的补充通道，与公路运输形成分工"
+      },
+      {
+       "role": "subtitle",
+       "text": "曹\t娥\t江"
+      },
+      {
+       "role": "note",
+       "text": "绍兴北收费站"
+      },
+      {
+       "role": "note",
+       "text": "越东快速路"
+      },
+      {
+       "role": "note",
+       "text": "G9221杭绍甬高速"
+      },
+      {
+       "role": "note",
+       "text": "绍兴港"
+      },
+      {
+       "role": "note",
+       "text": "项目地块"
+      },
+      {
+       "role": "note",
+       "text": "越兴大道"
+      },
+      {
+       "role": "subtitle",
+       "text": "六七丘北塘河"
+      },
+      {
+       "role": "note",
+       "text": "开元西路"
+      },
+      {
+       "role": "subtitle",
+       "text": "开元西路：场地南侧主要出入口"
+      },
+      {
+       "role": "note",
+       "text": "二类工业用地（M2） 149,250 ㎡"
+      },
+      {
+       "role": "note",
+       "text": "致远大道"
+      },
+      {
+       "role": "note",
+       "text": "绍兴收费站"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 8,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "用地红线"
+      },
+      {
+       "role": "note",
+       "text": "城市快速路"
+      },
+      {
+       "role": "note",
+       "text": "G92杭州湾环线高速"
+      },
+      {
+       "role": "note",
+       "text": "干路"
+      },
+      {
+       "role": "note",
+       "text": "主干道"
+      },
+      {
+       "role": "note",
+       "text": "支路"
+      },
+      {
+       "role": "note",
+       "text": "规划路段"
+      },
+      {
+       "role": "note",
+       "text": "建设用地范围线"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-04",
+   "section": "1.1",
+   "title": "项目概况",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 8,
+   "source_page": "007",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.1"
+      },
+      {
+       "role": "title",
+       "text": "项目概况"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "周边配套分析"
+      },
+      {
+       "role": "body",
+       "text": "地块周边1-5公里内，相关产业积聚效应明显；\n场地东侧众多医药、生物科技企业，为中试平台提供产业基础；高校以及科研机构提供人才和科支撑；物流运输企业和便捷的交通"
+      },
+      {
+       "role": "note",
+       "text": "绍兴北收费站"
+      },
+      {
+       "role": "note",
+       "text": "绍兴港"
+      },
+      {
+       "role": "note",
+       "text": "1KM"
+      },
+      {
+       "role": "note",
+       "text": "项目地块"
+      },
+      {
+       "role": "subtitle",
+       "text": "产业积聚：周边相关产业丰富"
+      },
+      {
+       "role": "subtitle",
+       "text": "本地集成：配套完善，生产便捷"
+      },
+      {
+       "role": "note",
+       "text": "5KM"
+      },
+      {
+       "role": "note",
+       "text": "绍兴收费站"
+      },
+      {
+       "role": "note",
+       "text": "生物科技企业"
+      },
+      {
+       "role": "note",
+       "text": "医药科技企业"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "物流运输企业"
+      },
+      {
+       "role": "note",
+       "text": "高校、科研机构"
+      },
+      {
+       "role": "note",
+       "text": "建设用地范围线"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-05",
+   "section": "1.1",
+   "title": "项目概况",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 9,
+   "source_page": "008",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.1"
+      },
+      {
+       "role": "title",
+       "text": "项目概况"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "用地指标"
+      },
+      {
+       "role": "body",
+       "text": "项值用地性质二类工业用地（M2）用地面积149,250 ㎡容积率1.0–2.0建筑密度35%–50%绿地率10%–20%建筑高度≤32 m，特殊工艺的设施除外\n项\n值\n用地性质\n二类工业用地（M2）"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "用地面积\n149,250 ㎡\n容积率\n1.0–2.0\n建筑密度\n35%–50%\n绿地率\n10%–20%\n建筑高度\n≤32 m，特殊工艺的设施除外"
+      },
+      {
+       "role": "note",
+       "text": "292M"
+      },
+      {
+       "role": "note",
+       "text": "195M"
+      },
+      {
+       "role": "note",
+       "text": "700M"
+      },
+      {
+       "role": "note",
+       "text": "现状道路"
+      },
+      {
+       "role": "note",
+       "text": "建设用地范围线"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-06",
+   "section": "1.1",
+   "title": "项目概况",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 10,
+   "source_page": "009",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.1"
+      },
+      {
+       "role": "title",
+       "text": "项目概况"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 3,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "设计功能分区建设要求"
+      },
+      {
+       "role": "subtitle",
+       "text": "1、合成反应中试区"
+      },
+      {
+       "role": "body",
+       "text": "十八类危险工艺；固定床、管式、高压、电化学、聚合、精馏、离心、干燥；配物料中转与尾气"
+      },
+      {
+       "role": "subtitle",
+       "text": "2、合成原料药中试区"
+      },
+      {
+       "role": "body",
+       "text": "氢化、氯化固光、硝化、重氮化；蒸馏、精馏、洁净区、微通道、树脂分离、结晶、干燥；配物料中转"
+      },
+      {
+       "role": "subtitle",
+       "text": "3、合成生物学中试区"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 3,
+     "span": 3,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "模块化撬装、高通量反应器、发酵、细胞破碎、膜过滤、柱层析、浓缩、干燥、洁净区；配物料中转"
+      },
+      {
+       "role": "subtitle",
+       "text": "4、公共服务平台区"
+      },
+      {
+       "role": "body",
+       "text": "制品与制剂验证、菌种保存、检测服务；分析化验室、反应风险分析、连续流孵化、概念验证"
+      },
+      {
+       "role": "subtitle",
+       "text": "5、公用工程配套区间"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 6,
+     "span": 3,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "开关站、变配电、制氮、空压、液氮、纯化水、循环水、7度水、冷冻乙二醇、蒸汽、导热油、消防"
+      },
+      {
+       "role": "subtitle",
+       "text": "6、环保设施区"
+      },
+      {
+       "role": "body",
+       "text": "废气 RTO＋喷淋；废水厌氧、好氧、污泥处理；危废库、固废库、应急池"
+      },
+      {
+       "role": "note",
+       "text": "7、仓储区"
+      },
+      {
+       "role": "note",
+       "text": "甲类库；丙类库、五金库；甲B类罐组一个"
+      },
+      {
+       "role": "note",
+       "text": "8、总控区"
+      },
+      {
+       "role": "subtitle",
+       "text": "使用功能要求建设要求"
+      },
+      {
+       "role": "body",
+       "text": "中控室、实验室、机柜间、配电室、消控室、视频监控、人员定位"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 9,
+     "span": 3,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "主功能：EHS、质量、保密、三废场地、危化与原料储存"
+      },
+      {
+       "role": "subtitle",
+       "text": "9、办公区"
+      },
+      {
+       "role": "body",
+       "text": "配套服务设施：实训、检测、连续流孵化、概念验证等六项平台"
+      },
+      {
+       "role": "note",
+       "text": "办公室、会议室、食堂、更衣室、实训基地"
+      },
+      {
+       "role": "subtitle",
+       "text": "10、管架系统"
+      },
+      {
+       "role": "body",
+       "text": "辅助功能：EHS、质量、保密、三废场地、危化与原料储存"
+      },
+      {
+       "role": "body",
+       "text": "电缆桥架、仪表桥架、压缩空气、蒸汽、废水、废气管道"
+      },
+      {
+       "role": "note",
+       "text": "11、停车区"
+      },
+      {
+       "role": "note",
+       "text": "人员车辆停放"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-07",
+   "section": "1.2",
+   "title": "行业趋势",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 11,
+   "source_page": "010",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.2"
+      },
+      {
+       "role": "title",
+       "text": "行业趋势"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "全国中试基地调研"
+      },
+      {
+       "role": "subtitle",
+       "text": "全国中试基地格局"
+      },
+      {
+       "role": "body",
+       "text": "从储备到国家级，中试平台进入分级培育阶段；平台建设由分散布点转向分级培育，公共中试能力成为园区标配。"
+      },
+      {
+       "role": "subtitle",
+       "text": "重点培育数量"
+      },
+      {
+       "role": "body",
+       "text": "工信部储备库：2400+\n重点培育平台：两批合计352\n国家级中试平台：首批认定 21\n生物制造中试平台：首批名单43"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "绍兴本项目"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "浙江所处位置:\n\t国家级3家，居全国第二\n\t首批重点培育20家，居全国第四"
+    }
+   ]
+  },
+  {
+   "id": "A-08",
+   "section": "1.2",
+   "title": "行业趋势",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 12,
+   "source_page": "011",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.2"
+      },
+      {
+       "role": "title",
+       "text": "行业趋势"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "成果转化瓶颈在中试"
+      },
+      {
+       "role": "body",
+       "text": "实验室成果难以直接跨越到规模生产，工艺放大、安全验证与三废治理均在此环节完成。"
+      },
+      {
+       "role": "subtitle",
+       "text": "中试"
+      },
+      {
+       "role": "subtitle",
+       "text": "工程放大与工艺验证"
+      },
+      {
+       "role": "subtitle",
+       "text": "小试"
+      },
+      {
+       "role": "subtitle",
+       "text": "产业化"
+      },
+      {
+       "role": "note",
+       "text": "实验室合成与筛选"
+      },
+      {
+       "role": "subtitle",
+       "text": "工艺放大　安全验证"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "规模生产与市场投放"
+      },
+      {
+       "role": "note",
+       "text": "毫克至克级"
+      },
+      {
+       "role": "subtitle",
+       "text": "三废治理　工程经济"
+      },
+      {
+       "role": "note",
+       "text": "吨级至万吨级"
+      },
+      {
+       "role": "note",
+       "text": "· 本项目所处环节"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "中试是成果转化的必经环节：\n\t承接小试成果，完成放大与验证后移交产业化"
+    }
+   ]
+  },
+  {
+   "id": "A-09",
+   "section": "1.2",
+   "title": "行业趋势",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 13,
+   "source_page": "012",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.2"
+      },
+      {
+       "role": "title",
+       "text": "行业趋势"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 3,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "政策导向"
+      },
+      {
+       "role": "subtitle",
+       "text": "行业趋势"
+      },
+      {
+       "role": "subtitle",
+       "text": "区域基础"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 3,
+     "span": 3,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "国家标准\nGB/T 44710-2024\n化工园区中试基地建设导则\n地方政策\n浙江省中试平台\n发展和中试项目建设管理办法\n政策指向\n鼓励化工与生物医药\n领域中试平台建设"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 6,
+     "span": 3,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "建设速度\n全国中试基地加速布局\n化工与生物医药领域尤为集中\n运营模式\n公共平台＋市场化服务\n专业化、集约化方向演进\n功能复合\n中试熟化、检测验证\n与孵化转化一体化"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 9,
+     "span": 3,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "产业平台\n高端生物医药\n滨海新区产业平台引领\n企业集聚\n原料药与合成生物学\n上下游企业在片区集聚\n能力缺口\n专业化中试能力尚可\n补齐，缺少公共中试平台"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "政策、行业、区域三者共同指向：\n\t本项目建设专业中试平台具备现实需求与政策支撑"
+    }
+   ]
+  },
+  {
+   "id": "A-10",
+   "section": "1.3",
+   "title": "产业基础",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 14,
+   "source_page": "013",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.3"
+      },
+      {
+       "role": "title",
+       "text": "产业基础"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "绍兴本项目"
+      },
+      {
+       "role": "subtitle",
+       "text": "《绍兴滨海新区江滨片区用地空间示意》"
+      },
+      {
+       "role": "body",
+       "text": "项目用地位于产城融合示范区内的高端生物医药产业园西北，片区范围内医药、化工、机械产业众多。"
+      },
+      {
+       "role": "subtitle",
+       "text": "产业集聚"
+      },
+      {
+       "role": "note",
+       "text": "医药化工与生物制造企业集中布局"
+      },
+      {
+       "role": "note",
+       "text": "越东路"
+      },
+      {
+       "role": "subtitle",
+       "text": "链条完整"
+      },
+      {
+       "role": "note",
+       "text": "原料、中间体至制剂环节齐备"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "本案"
+      },
+      {
+       "role": "note",
+       "text": "开元西路"
+      },
+      {
+       "role": "subtitle",
+       "text": "要素齐备"
+      },
+      {
+       "role": "note",
+       "text": "蒸汽、污水、危废处理就近可依"
+      },
+      {
+       "role": "subtitle",
+       "text": "区位协同"
+      },
+      {
+       "role": "note",
+       "text": "紧邻产业协同生长轴，承接外溢"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "片区既有产业为本项目提供需求来源与配套基础；中试基地嵌入既有链条，不必从零配套，投资与运行成本可控。"
+    }
+   ]
+  },
+  {
+   "id": "A-11",
+   "section": "1.4",
+   "title": "政策与规划",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 15,
+   "source_page": "014",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.4"
+      },
+      {
+       "role": "title",
+       "text": "政策与规划"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "《绍兴滨海新区沥海片区国土空间总体划\n——（2021-2035年）》\n构建“一廊两轴，一核三区” 的国土空间开发保护总体格局"
+      },
+      {
+       "role": "subtitle",
+       "text": "一廊"
+      },
+      {
+       "role": "note",
+       "text": "曹娥江生态绿廊"
+      },
+      {
+       "role": "subtitle",
+       "text": "两轴"
+      },
+      {
+       "role": "note",
+       "text": "产业协同生长轴、城乡融合发展轴"
+      },
+      {
+       "role": "note",
+       "text": "项目用地"
+      },
+      {
+       "role": "subtitle",
+       "text": "一核"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "综合服务核心"
+      },
+      {
+       "role": "note",
+       "text": "现代农业示范、产城融合示范、乡村田园宜居"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "项目用地位于产城融合示范区内的高端生物医药产业园，紧邻产业协同生长轴，与片区产业空间布局导向一致。"
+    }
+   ]
+  },
+  {
+   "id": "A-12",
+   "section": "1.4",
+   "title": "政策与规划",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 16,
+   "source_page": "015",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.4"
+      },
+      {
+       "role": "title",
+       "text": "政策与规划"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "《绍兴滨海新区沥海片区国土空间总体划\n——（2021-2035年）》\n综合交通规划：规划形成以大运量轨道交通为骨干，常规公交为辅助，个人机动车为补充，慢行交通为基础，旅游交通为特色的多元综合交通体系。"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "铁路: 杭州湾货运铁路、杭绍甬城际、沪嘉绍金高铁\n高速公路：杭绍甬高速、常台高速\n国道：329国道\n省道：S207、S306、滨富线\n航道：娥江为三级航道，其他3条均为准七级航道\n作业区：沥海作业区。"
+      },
+      {
+       "role": "body",
+       "text": "地铁：轨道3号线"
+      },
+      {
+       "role": "subtitle",
+       "text": "项目用地"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 8,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "项目用地位北侧临开元西路，西侧为越东路（高速公路），南侧临轨道交通三号线（建设中），区位交通条件优异"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-13",
+   "section": "1.5",
+   "title": "中试引进方向",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 17,
+   "source_page": "016",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.5"
+      },
+      {
+       "role": "title",
+       "text": "中试引进方向"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "产品类别→工艺路线→载体要求"
+      },
+      {
+       "role": "body",
+       "text": "主功能为合成生物学与化学合成的中试，据此收为两条主线"
+      },
+      {
+       "role": "subtitle",
+       "text": "+"
+      },
+      {
+       "role": "subtitle",
+       "text": "化学合成"
+      },
+      {
+       "role": "subtitle",
+       "text": "合成生物"
+      },
+      {
+       "role": "body",
+       "text": "合成反应、合成原料药两向，服务创新药与原料药工艺放大"
+      },
+      {
+       "role": "body",
+       "text": "分抗体与 ADC、重组蛋白、核酸药物、高端医疗器械、医美产品"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "产品类别→工艺路线→载体要求\n\t\t据此收为两条主线，主功能为合成生物学与化学合成的中试"
+    }
+   ]
+  },
+  {
+   "id": "A-14",
+   "section": "1.5",
+   "title": "中试引进方向",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 18,
+   "source_page": "017",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.5"
+      },
+      {
+       "role": "title",
+       "text": "中试引进方向"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "+"
+      },
+      {
+       "role": "subtitle",
+       "text": "合成反应线"
+      },
+      {
+       "role": "subtitle",
+       "text": "合成原料药线"
+      },
+      {
+       "role": "subtitle",
+       "text": "合成生物线"
+      },
+      {
+       "role": "subtitle",
+       "text": "化学合成"
+      },
+      {
+       "role": "subtitle",
+       "text": "合成生物"
+      },
+      {
+       "role": "body",
+       "text": "十八类危险工艺\n配固定床、管式、高压与精馏"
+      },
+      {
+       "role": "note",
+       "text": "叠加硝化重氮化 配微通道、超重力与洁净区"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "模块化撬装为主\n配发酵、破碎、膜过滤与层析"
+      },
+      {
+       "role": "body",
+       "text": "合成反应、合成原料药两向，服务创新药与原料药工艺放大"
+      },
+      {
+       "role": "body",
+       "text": "分抗体与 ADC、重组蛋白、核酸药物、高端医疗器械、医美产品"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "产品类别→工艺谱系→单元操作\n\t\t三条线各承一条工艺谱系，十栋车间分线落位"
+    }
+   ]
+  },
+  {
+   "id": "A-15",
+   "section": "1.6",
+   "title": "功能定位",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 19,
+   "source_page": "018",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.6"
+      },
+      {
+       "role": "title",
+       "text": "功能定位"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 3,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "项目总体定位"
+      },
+      {
+       "role": "body",
+       "text": "—— 长三角地区医药与合成生物领域的一站式成果转化枢纽"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-16",
+   "section": "1.6",
+   "title": "功能定位",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 20,
+   "source_page": "019",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.6"
+      },
+      {
+       "role": "title",
+       "text": "功能定位"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "项目总体定位 \t一站式成果转化"
+      },
+      {
+       "role": "subtitle",
+       "text": "中试"
+      },
+      {
+       "role": "subtitle",
+       "text": "工程放大与工艺验证"
+      },
+      {
+       "role": "subtitle",
+       "text": "小试"
+      },
+      {
+       "role": "body",
+       "text": "#3\n中试熟化\n工程放大与安全验证\n本平台核心"
+      },
+      {
+       "role": "subtitle",
+       "text": "#1  概念验证 技术路线判断"
+      },
+      {
+       "role": "subtitle",
+       "text": "#2  小试放大 做到可中试规模"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "#4  检测验证 中间体与产品检测"
+      },
+      {
+       "role": "subtitle",
+       "text": "#5  产业化对接 成熟工艺移交"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "「一站式」同园走完从中试到验证的全过程\n——中试熟化为本平台主体功能，其余四段由平台内部或区域协作完成"
+    }
+   ]
+  },
+  {
+   "id": "A-17",
+   "section": "1.6",
+   "title": "功能定位",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 21,
+   "source_page": "020",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.6"
+      },
+      {
+       "role": "title",
+       "text": "功能定位"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "项目总体定位 \t枢纽：三层服务对象"
+      },
+      {
+       "role": "body",
+       "text": "滨海新区内企业\n1.中试熟化\n2.检测服务\n3.公用工程共享"
+      },
+      {
+       "role": "subtitle",
+       "text": "第一层"
+      },
+      {
+       "role": "body",
+       "text": "沪杭甬长三角\n1.承接成果溢出\n2.提供专业化中试能力"
+      },
+      {
+       "role": "subtitle",
+       "text": "第二层"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "平台自营孵化项目\n1.概念验证\n2.连续流技术推广\n3.对外检测"
+      },
+      {
+       "role": "subtitle",
+       "text": "第三层"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "定位不在生产端，而在中试与验证端\n——上游规模化、下游终端，中试与验证环节相对薄弱，本项目正对应该缺口"
+    }
+   ]
+  },
+  {
+   "id": "A-18",
+   "section": "1.7",
+   "title": "建设可行性与意义",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 22,
+   "source_page": "021",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.7"
+      },
+      {
+       "role": "title",
+       "text": "建设可行性与意义"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "政策合规"
+      },
+      {
+       "role": "subtitle",
+       "text": "技术满足"
+      },
+      {
+       "role": "subtitle",
+       "text": "经济可行"
+      },
+      {
+       "role": "body",
+       "text": "GB/T 44710-2024\n《化工园区中试基地建设导则》\n首部中试基地建设国家标准\n《浙江省化工医药试验基地和试验项目安全管理办法（试行）》\n《滨海新区高端生物医药「万亩千亿」新产业平台》"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "中试装置工程放大、连续流工艺、三废处理均有成熟工程做法可循。\n项目按设计总承包组织，工艺、自控、三废专项联合编制，建筑、结构、机电由设计单位统筹，技术路径清晰。"
+      },
+      {
+       "role": "subtitle",
+       "text": "分期建设总投资约 12 亿元"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 8,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "body",
+       "text": "一期约 5 亿元、二期约 7 亿元，分期投入与中试线投产节奏匹配\n片区产业集聚提供需求来源"
+      },
+      {
+       "role": "subtitle",
+       "text": "国标落地 用地对位"
+      },
+      {
+       "role": "subtitle",
+       "text": "工程可循 专业可联"
+      },
+      {
+       "role": "subtitle",
+       "text": "分期投入 需求就近"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "三项成立：\n\t政策、技术、经济三方面条件均已落实，项目具备实施条件"
+    }
+   ]
+  },
+  {
+   "id": "A-19",
+   "section": "1.7",
+   "title": "建设可行性与意义",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 23,
+   "source_page": "022",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.7"
+      },
+      {
+       "role": "title",
+       "text": "建设可行性与意义"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "subtitle",
+       "text": "补齐 中试短板"
+      },
+      {
+       "role": "subtitle",
+       "text": "示范带动"
+      },
+      {
+       "role": "subtitle",
+       "text": "集约共享"
+      },
+      {
+       "role": "subtitle",
+       "text": "安全可控"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "一座平台承接多条中试线，补齐环节、集约、安全，形成可复制的建设范式。"
+    }
+   ]
+  },
+  {
+   "id": "A-20",
+   "section": "1.8",
+   "title": "建设运营机制",
+   "layout": "grid",
+   "page_type": "A",
+   "source_seq": 24,
+   "source_page": "023",
+   "rules": [
+    [
+     20,
+     15,
+     405,
+     "#C0392B"
+    ]
+   ],
+   "blocks": [
+    {
+     "role": "band",
+     "col": 0,
+     "span": 12,
+     "row": 0,
+     "rows": 1,
+     "valign": "top",
+     "items": [
+      {
+       "role": "mark",
+       "text": "1.8"
+      },
+      {
+       "role": "title",
+       "text": "建设运营机制"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 0,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "孵化基金"
+      },
+      {
+       "role": "note",
+       "text": "受托加工"
+      },
+      {
+       "role": "note",
+       "text": "技术转让"
+      },
+      {
+       "role": "note",
+       "text": "产业园承接"
+      },
+      {
+       "role": "note",
+       "text": "分期建设总投资约 12 亿元"
+      },
+      {
+       "role": "note",
+       "text": "一期约 5 亿元、二期约 7 亿元，分期投入与中试线投产节奏匹配\n片区产业集聚提供需求来源"
+      },
+      {
+       "role": "note",
+       "text": "基地提供中试条件，配套孵化空间与产业基金，对优质项目进行股权投资，分享后续产业化收益。\n该模式收益弹性大，但对运营方的投资能力要求高。"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 4,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "基地以 CMO/CDMO 方式承接客户的工艺开发与样品生产，\n按批次或按工时收费。\n该模式现金流稳定，适合起步阶段"
+      },
+      {
+       "role": "note",
+       "text": "基地在完成中试后，将成熟工艺包转让给生产企业，收取技术转让费或按销售额提成。"
+      },
+      {
+       "role": "note",
+       "text": "基地与周边产业园区形成定向承接关系，中试成功的品种优先在园区内落地建厂，基地通过服务延伸获得收益"
+      },
+      {
+       "role": "note",
+       "text": "远期培育"
+      },
+      {
+       "role": "note",
+       "text": "当期主业"
+      },
+      {
+       "role": "note",
+       "text": "择优出让"
+      },
+      {
+       "role": "note",
+       "text": "定向落园"
+      }
+     ]
+    },
+    {
+     "role": "panel",
+     "col": 8,
+     "span": 4,
+     "row": 1,
+     "rows": 2,
+     "valign": "top",
+     "items": [
+      {
+       "role": "note",
+       "text": "本项目建议："
+      },
+      {
+       "role": "note",
+       "text": "以中试加受托加工为基础现金流，以中试加产业园承接为主通道，逐步培育中试加孵化加基金的模式。"
+      }
+     ]
+    },
+    {
+     "role": "conclusion",
+     "col": 0,
+     "span": 12,
+     "row": 3,
+     "rows": 1,
+     "text": "三项成立：\n\t政策、技术、经济三方面条件均已落实，项目具备实施条件"
+    }
+   ]
+  }
+ ]
+}

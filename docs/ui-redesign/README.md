@@ -1,7 +1,7 @@
 # AAL 工作台 UI 重设计 · S2 评审包与 P0 实施
 
-> 日期：2026-12-23；分支：已合并入 `main`（merge commit `cccd68a`，2026-12-23 21:17+08；`feature/ui-redesign` @ `fa5569d` 保留备查；约定：收工前提交推送、开工先拉取，见 `AGENTS.md` 工作方式第 5 条）；阶段：**08 前置已由用户确认 → P0 功能断点已修并验证 → 01 只读审计与 A 阶段等价收口已完成 → 对比度实测已完成 → 用户选定 B（只改令牌值）完成 → 用户选定 C（经批准的局部重绘）完成：只覆盖 B 残留 16 条，对比度 PASS 90／FAIL 0／参考 7 → 用户已接受 B＋C 试皮结果 → 验收单与合并准备完成 → 用户「行，按计划进行吧」确认后，2026-12-23 21:17 已 `--no-ff` 合并 `main`（`cccd68a`）并推送，合并后复测通过**。
-> 边界：P0 实施改了工作台 UI 与其前端调用、新增一个受控打开目录接口；B 试皮只改 `src\aal_ui\tokens.css` 取值与对应守卫断言；C 试皮在 `app.css` 新增 AntD 按钮／输入框覆盖到语义令牌并调整 3 处 opacity；`vendor\antd.min.css`／`index.html`／`app.js`／`server.py` 未改；未改页规格、版面令牌、页型、出件数据契约与输入件；**已合并 main（merge `cccd68a`）**；S3 等后续不并行、不自动开始；3～5 人参与者测试按用户 2026-12-23 要求暂时搁置。
+> 日期：2026-12-23；分支：已合并入 `main`（S2 merge `cccd68a`，2026-12-23 21:17+08；收尾补测 merge `4ad5618`，22:33+08；`feature/ui-redesign` @ `fa5569d` 与 `chore/ui-s2-closeout` @ `a3293c7` 保留备查；约定：收工前提交推送、开工先拉取，见 `AGENTS.md` 工作方式第 5 条）；阶段：**08 前置已由用户确认 → P0 功能断点已修并验证 → 01 只读审计与 A 阶段等价收口已完成 → 对比度实测已完成 → 用户选定 B（只改令牌值）完成 → 用户选定 C（经批准的局部重绘）完成：只覆盖 B 残留 16 条，对比度 PASS 90／FAIL 0／参考 7 → 用户已接受 B＋C 试皮结果 → 验收单与合并准备完成 → 用户「行，按计划进行吧」确认后，2026-12-23 21:17 已 `--no-ff` 合并 `main`（`cccd68a`）并推送，合并后复测通过 → 用户「再完整的收好s2吧」：收尾补测完成（交互态 25 样本／34 图、键盘与焦点环修复、实点批准／拒绝／删除、参考 7 条收口、对比度入收工检查清单）并合并 `main`（修复 `a3293c7`／merge `4ad5618`），`pytest` **347 passed**，S2 收尾完成**。
+> 边界：P0 实施改了工作台 UI 与其前端调用、新增一个受控打开目录接口；B 试皮只改 `src\aal_ui\tokens.css` 取值与对应守卫断言；C 试皮在 `app.css` 新增 AntD 按钮／输入框覆盖到语义令牌并调整 3 处 opacity；收尾补测另修键盘激活／焦点环／Esc 与 favicon（`app.css`／`app.js`／`index.html`，merge `4ad5618`），未动令牌与 vendor；`vendor\antd.min.css` 始终未改；未改页规格、版面令牌、页型、出件数据契约与输入件；**已合并 main（S2 `cccd68a`、收尾 `4ad5618`）**；S3 等后续不并行、不自动开始；3～5 人参与者测试按用户 2026-12-23 要求暂时搁置。
 
 ## 一、先看结论
 
@@ -11,7 +11,7 @@
 | 2 | P0 已实施并验证：主按钮不再出界（1440×920 与 1100×700 溢出 0）、右栏按阶段收敛、工作台内可选中文字并录入批注、应用批注切换生效副本并重预览、Ctrl+S 守卫、提案批准后实际重预览、打开产物目录接口与结果视图。 |
 | 3 | 质量门：`ruff` 通过、`pytest` **336 passed**（原 329＋新增 7）、`node --check app.js` 通过；浏览器 E2E 无 JS 异常，详见 `05-P0实施与验收.md`。 |
 | 4 | 01 只读审计与 A 阶段等价收口已完成：`tokens.css` 建 23 原始色锚点＋85 语义／状态令牌＋22 旧别名；`app.css` 无裸色值／字号／圆角；7 个固定状态前后 PNG 一致、计算样式 0 差异；质量门 **343 passed**。2026-12-23 用户选定先补对比度实测、不改样式：实测 **97 对，PASS 41／FAIL 49／参考 7**。随后用户选定 **B（只改令牌值）**：仅改 `tokens.css` 19 个语义色值＋4 个新增原始锚点，`app.css`／`index.html`／`app.js` 零改动；同口径复测 **PASS 74／FAIL 16／参考 7**（33 条 FAIL→PASS，无新增 FAIL）；7 状态前后截图见 `b-trial\`。之后用户选定 **C（经批准的局部重绘）**：按 B 残留 16 条——`app.css` 新增 AntD 按钮／输入框覆盖到语义令牌（vendor 文件不改）＋调整 3 处 opacity；同口径复测 **PASS 90／FAIL 0／参考 7**（16 条 FAIL→PASS，无新增 FAIL）；7 状态前后截图见 `c-trial\`。 |
-| 5 | 用户 2026-12-23 晚已「接受」B＋C 试皮结果，随后回复「行，按计划进行吧」确认合并。**已执行**：`git merge --no-ff feature/ui-redesign` 生成合并提交 `cccd68ae056dde41d30f583b69cf097c14fcb42f`（短 `cccd68a`，2026-12-23T21:17:32+08:00，父 `14e5211`／`fa5569d`）；合并树 `e6fad26`＝feature 树，`git diff main..feature/ui-redesign` 0 文件；合并后复测 `ruff` 通过、`pytest` **343 passed in 16.11s**、`node --check` 通过、对比度重跑 **PASS 90／FAIL 0／参考 7**；`main` 与 `origin/main` 已同步（最终 HEAD 以 `git log -1` 为准）；详见 `11-S2验收单与合并准备.md` §七。3～5 人走查按用户要求暂时搁置，不伪造；下一阶段不自动开始。 |
+| 5 | 用户 2026-12-23 晚已「接受」B＋C 试皮结果，随后回复「行，按计划进行吧」确认合并。**已执行**：`git merge --no-ff feature/ui-redesign` 生成合并提交 `cccd68ae056dde41d30f583b69cf097c14fcb42f`（短 `cccd68a`，2026-12-23T21:17:32+08:00，父 `14e5211`／`fa5569d`）；合并树 `e6fad26`＝feature 树，`git diff main..feature/ui-redesign` 0 文件；合并后复测 `ruff` 通过、`pytest` **343 passed in 16.11s**、`node --check` 通过、对比度重跑 **PASS 90／FAIL 0／参考 7**；`main` 与 `origin/main` 已同步。随后用户「再完整的收好s2吧」：完成 S2 收尾补测并合并 `main`（修复提交 `a3293c7`、合并提交 `4ad5618`，2026-12-23T22:33:16+08:00，合并树 `4938f1a`＝修复树）；合并后 `ruff` 通过、`pytest` **347 passed in 15.96s**、`node --check` 通过、对比度 97 对 **PASS 90／FAIL 0／参考 7**；详见 `12-S2收尾补测.md` §八。S2 收尾完成；3～5 人走查按用户要求暂时搁置，不伪造；下一阶段不自动开始。 |
 
 ## 二、阅读顺序
 
@@ -29,11 +29,13 @@
 | 10 | `09-B试皮记录.md` | B 试皮（只改令牌值）：19 个语义色值＋4 个新增原始锚点；对比度 PASS 41／FAIL 49→PASS 74／FAIL 16；残留 16 条归属；7 状态前后截图与 diff |
 | 11 | `10-C试皮记录.md` | C 试皮（经批准的局部重绘）：AntD 按钮／输入框覆盖＋3 处 opacity；16 条 FAIL→PASS；PASS 90／FAIL 0／参考 7；7 状态 before／after＋计算样式采样 |
 | 12 | `11-S2验收单与合并准备.md` | 用户接受后的验收单：手册 07 验收清单对照、C HEAD 质量门复跑、未测项、合并预演／回滚点／待用户明确合并指令（未合并 main） |
+| 13 | `12-S2收尾补测.md` | S2 收尾补测：交互态实测 25 样本、键盘／焦点／Esc／Ctrl+S、实点批准／拒绝／删除、参考 7 条收口、对比度入检查清单、合并记录与未测边界 |
 | 附 | `p0-verification\` | P0 验证截图（p0-01～p0-12）、`p0-observations.json`、`layout-probe.json`、`quality-gates.txt` |
 | 附 | `tokens\` | `06-界面令牌审计.csv`、`08-对比度实测.csv`、`09-B试皮-对比度实测.csv`、`09-B试皮-对比度前后对照.csv`、`10-C试皮-对比度实测.csv`、`10-C试皮-对比度前后对照.csv`、`baseline-hashes.txt`、`audit-summary.json` |
 | 附 | `equivalence\` | 令牌化前后 7 个状态 PNG、`summary.json`（PNG／计算样式结论）、`quality-gates.txt` |
 | 附 | `b-trial\` | B 试皮前后 7 状态 PNG（`before\`、`after\`）、各自 `meta.json`、`summary.json`（哈希与逐状态 diff） |
 | 附 | `c-trial\` | C 试皮 before（＝B after）／after 各 7 状态 PNG、`after\styles.json`、`meta.json`、`summary.json` |
+| 附 | `closeout\` | S2 收尾补测：`interaction.json`、`keyboard-before.json`／`keyboard-after.json`、`clicks.json`、`reject.json`、`ratios.json`、`meta.json`、`shots\` 34 张 PNG |
 | 附 | `wireframes.html`＋`wireframes\` | 灰盒线框源与 PNG（W1、W1b、W2、W3、W4a、W4b） |
 | 附 | `baseline\` | 修复前现状截图、观察／几何 JSON、质量门记录 |
 
@@ -63,7 +65,8 @@
 | C 试皮（经批准的局部重绘） | **已完成并经用户接受（2026-12-23 晚）**；`10-C试皮记录.md`、`c-trial\`、`tokens\10-C试皮-对比度实测.csv`／前后对照；只覆盖 B 残留 16 条（AntD 按钮／输入框覆盖＋3 处 opacity）；PASS 90／FAIL 0／参考 7；`vendor\antd.min.css` 未改；未合并 main |
 | 验收单与合并准备 | **已完成**；`11-S2验收单与合并准备.md`；用户「接受」B＋C 后确认合并计划；验收对象（代码）`b48baf4`，合并前 feature `fa5569d` 对 `main` `14e5211` 领先 10／落后 0，merge-tree 无冲突 |
 | 合并 main 与合并后复测 | **已完成**（2026-12-23T21:17:32+08:00）：`--no-ff` 合并提交 `cccd68a`；合并后 `ruff` 通过、`pytest` **343 passed in 16.11s**、`node --check` 通过、对比度 **PASS 90／FAIL 0／参考 7**；`feature/ui-redesign` @ `fa5569d` 保留；已推送 `origin/main`；详见 `11-S2验收单与合并准备.md` §七 |
-| 交互态截图、走查 | hover／focus／active／disabled 只做计算样式核对与声明审计，**未逐态强制伪状态截图**；3～5 人走查仍搁置 |
+| 收尾补测（交互态／键盘／实点） | **已完成并合并 main（`4ad5618`，2026-12-23 22:33+08）**：`12-S2收尾补测.md`＋`closeout\`；25 个交互态实测样本／34 张 PNG；步骤键盘激活、抽屉 Esc 与焦点恢复、AntD focus-visible 焦点环、favicon 404 修复；实点提案批准／拒绝、批注删除取消／确认；参考 7 条收口；`pytest` **347 passed**；`tokens.css`／vendor 未改 |
+| 仍保留未测 | 3～5 人走查仍搁置；完整 WCAG 认证、读屏、完整键盘全流程、真实资源管理器弹窗、其余危险动作逐项实点未做；见 `12-S2收尾补测.md` §六 |
 | 整本扩展与其他阶段门 | **不并行**；仍排队 |
 
 ## 五、依据与边界
@@ -71,3 +74,4 @@
 - 方法依据：`references\设计令牌试点手册\解包\design-tokens-pilot-handbook-v1.1\08_ui-design-before-tokens.md`、`09_ui-design-worksheets.md`；界面令牌审计规则见 `01_handbook.md`。只借原则，不照搬 WinForms 案例的五色、字号或命名。
 - 契约边界：`docs\目标基线.md` §五、§六；新增 `/api/open-output` 与 `replace_range` 白名单已获用户同意并在 `docs\v1.0契约稳定性清单.md` §七登记；既有字段与状态码未改。
 - 事实口径：现状证据全部来自本机代码、基线截图与实测；推断与待定已标注，无未验证的「已通过」。
+- 收工检查清单（2026-12-23 收尾补测增列）：`ruff check src scripts tests`、`pytest tests -q`、`node --check src\aal_ui\app.js`、`D:\Python\python.exe -X utf8 scripts\审计界面对比度.py --out <csv>`；后续 UI 改动收工须四项通过（见 `12-S2收尾补测.md` §七）。

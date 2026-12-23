@@ -1,0 +1,21 @@
+{
+  "capturedAt": "2026-12-23T11:30:39.268Z",
+  "base": "http://127.0.0.1:8795/",
+  "viewport": [
+    1440,
+    920
+  ],
+  "dpr": 1,
+  "states": [
+    "01-initial",
+    "02-preview",
+    "03-modify",
+    "04-note-editor",
+    "05-tools-plan",
+    "06-proposals",
+    "07-merge"
+  ],
+  "errors": [
+    "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "viewport": [
+    1440,
+    920
+  ],
+  "dpr": 1,
+  "base": "http://127.0.0.1:8795/",
+  "states": [
+    {
+      "state": "01-initial",
+      "before_sha256": "70fb8be1bad5d0136670aba295940ade1ca387f8c52368f7ab12223a43aca475",
+      "after_sha256": "e03fcc404b0e8e56b46106c26783ae1b89902ff97f6267b143728f85fdc18cab",
+      "diff_pixels": 29333,
+      "diff_bbox": [
+        0,
+        9,
+        1440,
+        914
+      ]
+    },
+    {
+      "state": "02-preview",
+      "before_sha256": "588798cee0ab0cd442bffe42bb0ec61c0a6d1dc54e60e0b62dddf61dfa7c595c",
+      "after_sha256": "f4ab1534912aa83822335023c059ab3a596ef356fe54cc30ff33dadcccab49b7",
+      "diff_pixels": 28972,
+      "diff_bbox": [
+        0,
+        9,
+        1440,
+        912
+      ]
+    },
+    {
+      "state": "03-modify",
+      "before_sha256": "d5eb93f512eaed4ec0faa17c17177732d83eacc2e123559a8731d86ae873fc69",
+      "after_sha256": "70a2cef9ed587bdf1118afd428d7624877e8f2dfcb09e0d7e741cf96391fb395",
+      "diff_pixels": 24771,
+      "diff_bbox": [
+        0,
+        9,
+        1440,
+        912
+      ]
+    },
+    {
+      "state": "04-note-editor",
+      "before_sha256": "5e9ec57e66894f82b306bd2402726e27df1164c3d867dc481d40577922d68a4c",
+      "after_sha256": "cd59c083b9f3269bc5c928b6aad45faf3b958fffd97323a76515572d185320ef",
+      "diff_pixels": 30035,
+      "diff_bbox": [
+        0,
+        9,
+        1440,
+        912
+      ]
+    },
+    {
+      "state": "05-tools-plan",
+      "before_sha256": "117790965e17d6b5f79393a8b5f0b09c9d20199cf2661fbce95c86e2e95a0a13",
+      "after_sha256": "0475dc303c903b03e885375ec512d7a94ba6abd05f9bee41797acb3d92499856",
+      "diff_pixels": 22132,
+      "diff_bbox": [
+        0,
+        9,
+        1440,
+        912
+      ]
+    },
+    {
+      "state": "06-proposals",
+      "before_sha256": "3408f2fbb5f1aecb6f9c243c18549d076f33ebf5598b37a6ea98bd0c07b41022",
+      "after_sha256": "9017b5fe739fb87e858feb7c902589daf680f404c2bac64942b75e93c99774e2",
+      "diff_pixels": 19325,
+      "diff_bbox": [
+        0,
+        9,
+        1440,
+        912
+      ]
+    },
+    {
+      "state": "07-merge",
+      "before_sha256": "947866bd94a5642e302b9f72a0e4736763eed6f018dc5c7dbae7fe94f240e329",
+      "after_sha256": "353b67a611e8fabbbfeafaf75624e36a3d386408dc0e8a0ac31940f1fbb6c296",
+      "diff_pixels": 46077,
+      "diff_bbox": [
+        0,
+        9,
+        1440,
+        912
+      ]
+    }
+  ],
+  "before_meta": {
+    "capturedAt": "2026-12-23T11:29:16.786Z",
+    "base": "http://127.0.0.1:8795/",
+    "viewport": [
+      1440,
+      920
+    ],
+    "dpr": 1,
+    "states": [
+      "01-initial",
+      "02-preview",
+      "03-modify",
+      "04-note-editor",
+      "05-tools-plan",
+      "06-proposals",
+      "07-merge"
+    ],
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "after_meta": {
+    "capturedAt": "2026-12-23T11:30:39.268Z",
+    "base": "http://127.0.0.1:8795/",
+    "viewport": [
+      1440,
+      920
+    ],
+    "dpr": 1,
+    "states": [
+      "01-initial",
+      "02-preview",
+      "03-modify",
+      "04-note-editor",
+      "05-tools-plan",
+      "06-proposals",
+      "07-merge"
+    ],
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "reproducibility": "before-run2 vs before-run3 and after-run1 vs after-run2: 01/03/04/05/06/07 diff 0 px; 02-preview 5 px anti-alias transient (same in both baselines)",
+  "console_note": "both captures have one console resource error: GET /favicon.ico 404; no JS exception (errors list contains no exception entries)",
+  "contrast": {
+    "baseline_csv": "tokens/08-对比度实测.csv",
+    "after_csv": "tokens/09-B试皮-对比度实测.csv",
+    "before": {
+      "PASS": 41,
+      "FAIL": 49,
+      "参考": 7
+    },
+    "after": {
+      "PASS": 74,
+      "FAIL": 16,
+      "参考": 7
+    },
+    "fail_to_pass": 33,
+    "new_fail": 0
+  }
+}

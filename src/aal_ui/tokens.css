@@ -1,14 +1,16 @@
 /* ============================================================
-   AAL 工作台界面令牌（S2 · 手册 01 等价阶段 A）
+   AAL 工作台界面令牌（S2 · 手册 01）
    原始层 → 语义／状态层 → 兼容别名 → 消费层（app.css）
-   本文件只集中登记界面令牌；值来自只读审计，不改视觉取值。
-   审计：docs/ui-redesign/06-界面令牌审计.md
+   A 阶段（等价收口）只集中登记原值；B 试皮（2026-12-23）只改本文件取值，
+   不改消费层结构。审计：docs/ui-redesign/06-界面令牌审计.md；
+   B 试皮：docs/ui-redesign/09-B试皮记录.md
    ============================================================ */
 
 :root {
   /* ---------- 原始层：不透明色锚点（不直接被页面消费） ---------- */
   --ui-palette-white: #ffffff;
   --ui-palette-neutral-900: #222222;
+  --ui-palette-neutral-600: #707070;
   --ui-palette-neutral-500: #8c8c8c;
   --ui-palette-neutral-300: #d9d9d9;
   --ui-palette-neutral-200: #f0f0f0;
@@ -21,9 +23,12 @@
   --ui-palette-blue-legacy: #1890ff;
   --ui-palette-blue-100: #bae0ff;
   --ui-palette-blue-50: #e6f4ff;
+  --ui-palette-green-800: #237804;
   --ui-palette-green-700: #389e0d;
   --ui-palette-green-600: #52c41a;
   --ui-palette-green-50: #f6ffed;
+  --ui-palette-gold-900: #874d00;
+  --ui-palette-gold-800: #ad6800;
   --ui-palette-gold-700: #d48806;
   --ui-palette-gold-500: #faad14;
   --ui-palette-gold-200: #ffe58f;
@@ -32,18 +37,18 @@
   --ui-palette-red-500: #ff4d4f;
 
   /* ---------- 语义／状态层：颜色 ---------- */
-  --ui-color-accent: var(--ui-palette-blue-600);
-  --ui-color-accent-hover: var(--ui-palette-blue-500);
-  --ui-color-accent-pressed: var(--ui-palette-blue-700);
-  /* 网格编辑沿用旧 #1890ff，与 accent 同色系不同值；A 阶段保留，待设计归一 */
-  --ui-color-accent-vivid: var(--ui-palette-blue-legacy);
+  --ui-color-accent: var(--ui-palette-blue-700);
+  --ui-color-accent-hover: var(--ui-palette-blue-600);
+  --ui-color-accent-pressed: var(--ui-palette-blue-900);
+  /* B 试皮：accent-vivid 归一为 accent；旧 #1890ff 锚点保留备查、不再消费 */
+  --ui-color-accent-vivid: var(--ui-palette-blue-700);
   --ui-color-accent-subtle: var(--ui-palette-blue-50);
   --ui-color-accent-subtle-strong: var(--ui-palette-blue-100);
   --ui-color-accent-ink: var(--ui-palette-blue-900);
   --ui-color-accent-ghost: rgba(24, 144, 255, .07);
   --ui-color-accent-soft: rgba(24, 144, 255, .14);
   --ui-color-accent-selected: rgba(24, 144, 255, .28);
-  --ui-color-accent-border: rgba(24, 144, 255, .55);
+  --ui-color-accent-border: var(--ui-color-accent);
   --ui-color-on-accent: var(--ui-palette-white);
 
   --ui-color-bg: var(--ui-palette-neutral-100);
@@ -53,30 +58,30 @@
   --ui-color-inverse-surface: var(--ui-palette-neutral-900);
 
   --ui-color-fg: rgba(0, 0, 0, .88);
-  --ui-color-fg-soft: rgba(0, 0, 0, .65);
-  --ui-color-fg-muted: rgba(0, 0, 0, .45);
-  --ui-color-fg-disabled: rgba(0, 0, 0, .25);
+  --ui-color-fg-soft: rgba(0, 0, 0, .75);
+  --ui-color-fg-muted: rgba(0, 0, 0, .64);
+  --ui-color-fg-disabled: rgba(0, 0, 0, .58);
   /* 非白底上的实色弱化文本（旧 #8c8c8c）；与半透明 fg-muted 不等价，拆开保留 */
-  --ui-color-fg-muted-solid: var(--ui-palette-neutral-500);
+  --ui-color-fg-muted-solid: var(--ui-palette-neutral-600);
 
-  --ui-color-line: var(--ui-palette-neutral-300);
-  --ui-color-line-subtle: var(--ui-palette-neutral-200);
+  --ui-color-line: var(--ui-palette-neutral-600);
+  --ui-color-line-subtle: var(--ui-palette-neutral-500);
   --ui-color-line-muted: var(--ui-palette-neutral-500);
-  --ui-color-control-border: rgba(0, 0, 0, .15);
-  --ui-color-grid-line: rgba(0, 0, 0, .08);
-  --ui-color-grid-border: rgba(0, 0, 0, .14);
+  --ui-color-control-border: var(--ui-palette-neutral-500);
+  --ui-color-grid-line: rgba(0, 0, 0, .45);
+  --ui-color-grid-border: var(--ui-palette-neutral-500);
   --ui-color-overlay: rgba(0, 0, 0, .25);
   --ui-color-overlay-loading: rgba(255, 255, 255, .72);
   --ui-color-transparent: transparent;
 
-  --ui-color-success: var(--ui-palette-green-600);
+  --ui-color-success: var(--ui-palette-green-800);
   --ui-color-success-subtle: var(--ui-palette-green-50);
-  --ui-color-success-text: var(--ui-palette-green-700);
-  --ui-color-warning: var(--ui-palette-gold-500);
+  --ui-color-success-text: var(--ui-palette-green-800);
+  --ui-color-warning: var(--ui-palette-gold-800);
   --ui-color-warning-subtle: var(--ui-palette-gold-50);
   --ui-color-warning-border: var(--ui-palette-gold-200);
-  --ui-color-warning-text: var(--ui-palette-gold-700);
-  --ui-color-danger: var(--ui-palette-red-500);
+  --ui-color-warning-text: var(--ui-palette-gold-900);
+  --ui-color-danger: var(--ui-palette-red-700);
   --ui-color-danger-text: var(--ui-palette-red-700);
 
   --ui-color-scrollbar-thumb: rgba(0, 0, 0, .15);

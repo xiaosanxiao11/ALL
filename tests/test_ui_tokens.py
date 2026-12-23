@@ -50,8 +50,8 @@ def _read(name):
 def test_tokens_file_layers_and_legacy_aliases():
     css = _read("tokens.css")
     assert ":root {" in css
-    assert "--ui-palette-blue-600: #1677ff" in css
-    assert "--ui-color-accent: var(--ui-palette-blue-600)" in css
+    assert "--ui-palette-blue-700: #0958d9" in css
+    assert "--ui-color-accent: var(--ui-palette-blue-700)" in css
     for old, new in LEGACY_ALIASES.items():
         assert re.search(rf"{re.escape(old)}\s*:\s*var\({re.escape(new)}\)\s*;", css), (old, new)
     assert css.count("--docbar-h:") == 1
@@ -101,9 +101,13 @@ def test_all_token_references_are_defined_and_semantic_count_is_85():
     used_in_app = set(re.findall(r"var\((--[\w-]+)", app))
     assert used_in_app <= defined
     used_anywhere = set(re.findall(r"var\((--[\w-]+)", app + tokens))
+    # B 试皮只改令牌值：部分历史原始色锚点保留备查、不再被语义层消费；
+    # 语义／状态令牌仍须全部有消费方，原始锚点不得被 app.css 直接消费。
+    assert not {name for name in used_in_app if name.startswith("--ui-palette-")}
     unused_ui = {
         name for name in defined
-        if name.startswith("--ui-") and name not in used_anywhere
+        if name.startswith("--ui-") and not name.startswith("--ui-palette-")
+        and name not in used_anywhere
     }
     assert not unused_ui
     semantic = {

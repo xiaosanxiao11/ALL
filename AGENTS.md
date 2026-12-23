@@ -9,14 +9,15 @@
 | 要什么 | 读 |
 | :-- | :-- |
 | 项目总览（用户入口） | `README.md` |
-| 新会话开工第一步 | `docs\当前版本.md` → `docs\工作台账.md` §一 |
+| 新会话开工第一步 | `docs\交接-2026-12-23.md` → `docs\当前版本.md` → `docs\目标基线.md` → `docs\工作台账.md` §一 |
 | 当前版本、怎么用、如何验收 | `docs\当前版本.md` |
-| 现在做到哪、待定事项、待修项 | `docs\工作台账.md` |
-| 重整方案与版本路线 | `docs\重整方案-2026-12-17.md` |
+| 现在做到哪、待定事项、待修项 | `docs\工作台账.md`（v0.x 历史在 `docs\archive\工作台账-v0.x-至2026-12-22.md`） |
+| 目标基线（定位、北极星、非目标、单线阶段门） | `docs\目标基线.md`；旧重整方案在 `docs\archive\重整方案-2026-12-17.md` |
 | 历史阶段文档（M1～M6、旧交接） | `docs\archive\` |
 | 外部产品、开源项目、工程案例 | `docs\方案与工程实例.md` |
 | 技术路线、页规格、预览与干预 | `docs\技术路线与可行性.md` |
-| Harness 讲义要点 | `docs\讲义要点.md` |
+| Harness 讲义要点（历史） | `docs\archive\讲义要点.md` |
+| UI 设计／设计令牌资料 | `references\设计令牌试点手册\解包\design-tokens-pilot-handbook-v1.1\00_README.md` |
 | 变更与教训 | `CHANGELOG.md`、`docs\经验沉淀.md` |
 | 外部讲义原文 | `references\外部讲义\docs\zh\index.md` |
 
@@ -24,7 +25,7 @@
 
 | 路径 | 放什么 |
 | :-- | :-- |
-| `docs\` | 现行版本、台账、重整方案、路线、经验；项目自身文档 |
+| `docs\` | 入口：当前版本、目标基线、台账、交接；参考：技术路线、契约清单、经验、方案实例、项目简报；历史在 `docs\archive\` |
 | `docs\archive\` | 历史阶段文档，只作追溯 |
 | `project.json` | 默认项目上下文清单（`AAL_PROJECT` 可换） |
 | `references\` | 外部资料；`外部讲义\` 为只读快照 |
@@ -52,7 +53,7 @@
 ## 常用命令
 
 ```powershell
-$py = "C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+$py = "D:\Python\python.exe"   # 装有 pytest／ruff／Pillow；dsh-runtimes 内置 python 无 pytest
 & $py "AAL\scripts\更新讲义.py"           # 只查上游，有更新退出码 2
 & $py "AAL\scripts\更新讲义.py" --apply   # 有更新则整体替换快照
 
@@ -72,6 +73,7 @@ Start-Process -FilePath $py -ArgumentList @("-X","utf8","src\aal_ui\启动工作
 4. 结论先于依据；只报差异与异常；外部结论注出处与日期，未核实写「待核」。
 5. 提交与推送（2026-12-23 定）：由工作日 16:40 的定时任务统一「检查 → 质量门 → 提交 → 推远端」，对话中不逐次提交／推送；特殊情况（用户明确要求、紧急缺陷）除外。定时任务 id：`schedule-a2ceb713-13a0-4c2a-a660-5c0cd5ea8904`。
 6. `v1.0.0` 前阶段以功能打通为准，不以美观度验收（2026-12-23 用户提醒）；版面只查有无重大错误。
+7. 单线推进（2026-12-23 用户定）：同一时段只允许一条活跃工作分支、一个目标；本阶段收尾后再开下一阶段，不并行多条。阶段门见 `docs\目标基线.md` §五。
 
 ## 上下文与输出
 

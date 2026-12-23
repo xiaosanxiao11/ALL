@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AAL 工作流程图</title>
+<style>
+  :root {
+    --ink: #262626; --muted: #737373; --line: #d9d9d9;
+    --red: #C0392B; --green: #1F5C4A; --paper: #f7f5f1; --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font-family: "Microsoft YaHei", "思源黑体 CN", sans-serif; }
+  .wrap { width: 1500px; margin: 0 auto; padding: 44px 56px 40px; }
+  h1 { font-size: 40px; margin: 0 0 6px; color: var(--red); letter-spacing: 1px; }
+  .sub { color: var(--muted); font-size: 17px; margin-bottom: 26px; }
+  .flow { display: grid; grid-template-columns: 1fr 388px; column-gap: 26px; }
+  .col-main { min-width: 0; }
+  .stage { display: flex; gap: 16px; align-items: stretch; }
+  .num { flex: 0 0 46px; height: 46px; border-radius: 50%; background: var(--red);
+         color: #fff; font-weight: 700; font-size: 21px; display: flex;
+         align-items: center; justify-content: center; margin-top: 20px; }
+  .stage.alt .num { background: var(--green); }
+  .card { flex: 1; background: var(--card); border: 1px solid var(--line);
+          border-left: 5px solid var(--red); border-radius: 8px; padding: 14px 22px 13px; }
+  .stage.alt .card { border-left-color: var(--green); }
+  .card h3 { margin: 0 0 5px; font-size: 22px; }
+  .card h3 small { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .card p { margin: 3px 0; font-size: 16px; line-height: 1.55; color: #3a3a3a; }
+  .card .ok { color: var(--green); font-weight: 600; }
+  .card .warn { color: var(--red); font-weight: 600; }
+  .arrow { display: flex; align-items: center; gap: 14px;
+           margin: 4px 0 4px 24px; color: var(--muted); font-size: 14px; height: 34px; }
+  .arrow .stem { width: 2px; height: 34px; background: #b9b2a7; }
+  .arrow .lbl { white-space: nowrap; }
+  .arrow .head { color: #b9b2a7; font-size: 20px; line-height: 1; }
+  .side-col { padding-top: 18px; }
+  .side-box { background: #fff; border: 1px dashed #b8a99a; border-radius: 8px;
+              padding: 14px 18px; margin-bottom: 16px; }
+  .side-box h4 { margin: 0 0 6px; font-size: 18px; color: var(--green); }
+  .side-box p { margin: 4px 0; font-size: 15px; line-height: 1.55; color: #404040; }
+  .side-box .k { color: var(--red); font-weight: 600; }
+  .legend { margin-top: 4px; background: #fff; border: 1px solid var(--line);
+            border-radius: 8px; padding: 10px 16px; font-size: 14px; color: #4f4f4f;
+            line-height: 1.7; }
+  .legend b { color: var(--ink); }
+
+  /* 版本阶段条 */
+  .versions { margin-top: 26px; border-top: 1px solid #cfc6b8; padding-top: 18px; }
+  .versions h2 { font-size: 22px; margin: 0 0 10px; }
+  .vtrack { display: flex; align-items: stretch; gap: 8px; }
+  .vbox { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 7px;
+          padding: 9px 10px; font-size: 14px; text-align: center; }
+  .vbox b { display: block; font-size: 16px; margin-bottom: 2px; }
+  .vbox.done { border-top: 4px solid var(--green); }
+  .vbox.now { border: 2px solid var(--red); background: #fff6f2; flex: 1.55; }
+  .vbox.now b { color: var(--red); }
+  .vbox.later { border-top: 4px solid #b9b2a7; color: var(--muted); }
+  .vsep { display: flex; align-items: center; color: #b9b2a7; font-size: 18px; }
+  .vnote { margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .vnote .cur { color: var(--red); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AAL 工作流程图</h1>
+  <div class="sub">AutoAtlasLayout · 页规格 → 预览 → 人工干预 → InDesign 原生出件 → 回读校验 · 2026-12-23 · 当前版本 v1.0.0（第一章验证）</div>
+
+  <div class="flow">
+    <div class="col-main">
+
+      <div class="stage">
+        <div class="num">1</div>
+        <div class="card">
+          <h3>项目输入 <small>project.json 项目上下文</small></h3>
+          <p>页规格 JSON（12×4 网格，页型 A／B） · 结构化大纲（schema_version=1） · 设计令牌 tokens.json · 工作目录 workdir</p>
+          <p>正文与数据只来自项目输入；只进不改（inputs\）</p>
+        </div>
+      </div>
+      <div class="arrow"><div class="stem"></div><span class="lbl">读取并校验</span><span class="head">▼</span></div>
+
+      <div class="stage">
+        <div class="num">2</div>
+        <div class="card">
+          <h3>结构与越权校验 <small>pagespec.validate / outline.validate / _safe(write=True)</small></h3>
+          <p>网格越界、非法页型、坏 id → <span class="warn">SpecError → HTTP 400，不落盘</span></p>
+          <p>写 inputs\／references\ → 拒绝；写接口 rev 不符 → <span class="warn">HTTP 409</span></p>
+        </div>
+      </div>
+      <div class="arrow"><div class="stem"></div><span class="lbl">通过</span><span class="head">▼</span></div>
+
+      <div class="stage">
+        <div class="num">3</div>
+        <div class="card">
+          <h3>预览 <small>生成预览.py／生成文档预览.py</small></h3>
+          <p>单页：预览.html · 预览.pdf · 排布指标.json（HTML／SVG 与 InDesign 共用同一页规格与规则）</p>
+          <p>文档：目录 1 ＋ 每章章隔页 1 ＋ 正文页 N；docdoc.audit 一致性自检</p>
+          <p><span class="warn">resolve 告警</span>（溢出／空行／字数超限／分块&gt;4）→ 回到页规格修正</p>
+        </div>
+      </div>
+      <div class="arrow"><div class="stem"></div><span class="lbl">人工审校</span><span class="head">▼</span></div>
+
+      <div class="stage alt">
+        <div class="num">4</div>
+        <div class="card">
+          <h3>人工审校 / 干预 <small>只写 workdir 副本，原件不动</small></h3>
+          <p>工作台编辑：块网格／文字／页计划／页型／拆并页／拖拽／改挂节；批注写回；恢复原规格；差异对比</p>
+          <p>DSH 协作：提案 → 人工审批 → 写回副本 → 重预览；写回全有或全无，失败整体回滚</p>
+          <p><span class="ok">改动后重新预览</span>；若 revision 已变，旧提案标 stale 并拒绝（409）</p>
+        </div>
+      </div>
+      <div class="arrow"><div class="stem"></div><span class="lbl">定稿</span><span class="head">▼</span></div>
+
+      <div class="stage">
+        <div class="num">5</div>
+        <div class="card">
+          <h3>出件数据 <small>docdoc.build → 生成M4出件数据.py</small></h3>
+          <p>swatches · styles · masters · pages（toc／chapter_page／content，带 label、box、rects、lines）</p>
+          <p>图框 src（工作区相对路径）／fit 交给出件，供真实置图</p>
+        </div>
+      </div>
+      <div class="arrow"><div class="stem"></div><span class="lbl">调用 InDesign（COM／ExtendScript）</span><span class="head">▼</span></div>
+
+      <div class="stage">
+        <div class="num">6</div>
+        <div class="card">
+          <h3>InDesign 原生出件 <small>出件M4.jsx → 原生对象</small></h3>
+          <p>.indd（可编辑） ＋ .pdf ＋ 回读.json ＋ build.log（<span class="ok">RESULT=OK</span> 判定）</p>
+          <p>母版承载角标／页脚（自动页码）；图框置图；只对新件操作，不在已打开 .indd 上跑自动化</p>
+        </div>
+      </div>
+      <div class="arrow"><div class="stem"></div><span class="lbl">回读</span><span class="head">▼</span></div>
+
+      <div class="stage">
+        <div class="num">7</div>
+        <div class="card">
+          <h3>回读校验 <small>校验M4.py ＋ 校验PDF.py</small></h3>
+          <p>校验M4：页数、文本项逐条比对、溢出、链接、母版应用、样式命名、目录页码、章隔页</p>
+          <p>校验PDF：页数、尺寸、字体嵌入、图像、链接</p>
+          <p><span class="warn">ERR&gt;0</span> → 回到第 4 步修正页规格后重出件；<span class="ok">ERR 0</span> → 通过</p>
+        </div>
+      </div>
+      <div class="arrow"><div class="stem"></div><span class="lbl">校验通过</span><span class="head">▼</span></div>
+
+      <div class="stage alt">
+        <div class="num">8</div>
+        <div class="card">
+          <h3>冻结交付 <small>冻结版.py freeze / verify</small></h3>
+          <p>冻结清单.json（SHA-256，逐文件）→ verify：改动／缺失 ERR，新增警告</p>
+          <p><span class="ok">交付：.indd ＋ .pdf ＋ 校验报告 ＋ 冻结校验报告</span></p>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="side-col">
+      <div class="side-box">
+        <h4>DSH 协作支路（v0.6.0）</h4>
+        <p><span class="k">看</span>：GET /api/snapshot（只读快照：revision、哈希、页摘要、大纲）</p>
+        <p><span class="k">提</span>：POST /api/proposal（九动作白名单，七动作禁止，≤50 ops）</p>
+        <p><span class="k">批</span>：POST /api/proposal/decide（人工；base_revision 不符→stale 409）</p>
+        <p><span class="k">回</span>：写回副本 → 自动重预览；批量 POST /api/proposal/batch</p>
+        <p><span class="k">痕</span>：审计 outputs\_运行日志\审计.jsonl：proposal_id、phase、修订前后值</p>
+        <p><span class="k">导</span>：.dsh\skills\aal-propose\SKILL.md</p>
+      </div>
+      <div class="side-box">
+        <h4>当前验证范围（v1.0.0）</h4>
+        <p>基线：1206 整本 IDML（121 页）</p>
+        <p>只做第一章：8 节 · 20 页正文 ＋ 目录 1 ＋ 章隔页 1 ＝ <b>22 页</b></p>
+        <p>页规格：inputs\页规格\spec-ch1-1206.json（A 型机械重排，原文逐字覆盖）</p>
+        <p>结果：校验M4 ERR 0 · 校验PDF ERR 0 · 冻结 verify ERR 0</p>
+        <p>未做：整本其余 101 页 · 置图 · UI 重设计</p>
+      </div>
+      <div class="legend">
+        <b>图例</b>　红框＝必过闸门　绿框＝人工／交付环节<br>
+        <b>状态</b>　v1.0.0 已发布（标签 v1.0.0，2026-12-23）<br>
+        <b>提交约定</b>　工作日 16:40 定时任务检查 → 质量门 → 提交 → 推送
+      </div>
+    </div>
+  </div>
+
+  <div class="versions">
+    <h2>版本推进阶段（按重整方案 §四）</h2>
+    <div class="vtrack">
+      <div class="vbox done"><b>v0.1</b>原型基线</div>
+      <div class="vsep">›</div>
+      <div class="vbox done"><b>v0.2</b>工程基线</div>
+      <div class="vsep">›</div>
+      <div class="vbox done"><b>v0.3</b>结构化目录</div>
+      <div class="vsep">›</div>
+      <div class="vbox done"><b>v0.4</b>真实编辑</div>
+      <div class="vsep">›</div>
+      <div class="vbox done"><b>v0.5</b>成稿可靠性</div>
+      <div class="vsep">›</div>
+      <div class="vbox done"><b>v0.6</b>DSH 协作</div>
+      <div class="vsep">›</div>
+      <div class="vbox now"><b>v1.0.0 ← 当前</b>第一章验证已发布</div>
+      <div class="vsep">›</div>
+      <div class="vbox later"><b>下一步</b>整本扩展 / UI 重设计</div>
+    </div>
+    <div class="vnote"><span class="cur">当前位置：</span>v1.0.0 已发布（2026-12-23，第一章验证范围）；整本其余页与 UI 重设计待定。</div>
+  </div>
+</div>
+</body>
+</html>

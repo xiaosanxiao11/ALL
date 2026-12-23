@@ -11,13 +11,14 @@
 | 想了解什么 | 打开 |
 | :-- | :-- |
 | **图形工作台（当前主要交付）** | 桌面快捷方式「AutoAtlasLayout」或双击 `启动AAL工作台.cmd` |
-| 新会话开工第一步 | `docs\当前版本.md`（再读 `docs\工作台账.md` §一） |
-| 当前进度、待定事项、待修项 | `docs\工作台账.md` |
-| 重整方案与版本路线 | `docs\重整方案-2026-12-17.md` |
+| 新会话开工第一步 | `docs\交接-2026-12-23.md`（再读 `docs\当前版本.md`、`docs\目标基线.md`、`docs\工作台账.md` §一） |
+| 当前进度、待定事项、待修项 | `docs\工作台账.md`（现行；v0.x 历史在 `docs\archive\工作台账-v0.x-至2026-12-22.md`） |
+| 目标基线与版本路线（定位、北极星、单线阶段门） | `docs\目标基线.md`；旧重整方案在 `docs\archive\重整方案-2026-12-17.md` |
 | 历史归档（M1～M6 判据、旧交接） | `docs\archive\` |
 | 外部产品、开源项目与工程实例 | `docs\方案与工程实例.md` |
 | 技术路线、页规格、预览与干预设计 | `docs\技术路线与可行性.md` |
-| Harness 讲义要点 | `docs\讲义要点.md` |
+| Harness 讲义要点（历史） | `docs\archive\讲义要点.md` |
+| UI 设计／设计令牌资料 | `references\设计令牌试点手册\解包\design-tokens-pilot-handbook-v1.1\00_README.md` |
 | 变更记录与踩坑经验 | `CHANGELOG.md`、`docs\经验沉淀.md` |
 | 外部讲义原文（中文） | `references\外部讲义\docs\zh\index.md` |
 

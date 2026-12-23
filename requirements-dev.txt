@@ -1,0 +1,9 @@
+# AAL 开发／测试依赖（2026-12-23 本机实测版本）
+# 安装：python -m pip install -r requirements-dev.txt
+pytest==9.2.0
+ruff==0.17.8
+Pillow==13.0.0
+pypdf==7.2.0
+
+# 可选：仅桌面窗口需要；缺失时工作台自动回退默认浏览器，不参与 pytest 质量门
+# pywebview==6.2.1

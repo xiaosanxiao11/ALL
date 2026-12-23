@@ -2,7 +2,8 @@
 """v0.6.0 子项5：DSH 侧 skill。
 
 DSH 项目级 skill 约定（读自安装包 dsh-skill-filesystem 的文档）：
-  扫描根 `<项目根>/.dsh/skills` 与 `<项目根>/.agents/skills`；
+ 扫描根 `<项目根>/.dsh/skills` 与 `<项目根>/.agents/skills`；
+ 2026-12-23：.dsh/skills 在本机被 Windows 权限拒绝访问，skill 迁至 .agents/skills（同一扫描约定，rank 200）；
   只认 `<root>/<name>/SKILL.md` 或 `<root>/<name>.md`，不认嵌套树；
   YAML frontmatter 必填 `name`（kebab-case）与 `description`。
 
@@ -18,7 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 
 from aal import proposal  # noqa: E402
 
-SKILL = os.path.join(ROOT, ".dsh", "skills", "aal-propose", "SKILL.md")
+SKILL = os.path.join(ROOT, ".agents", "skills", "aal-propose", "SKILL.md")
 
 
 def _read():
@@ -42,7 +43,7 @@ def test_skill_at_discovered_path():
     """项目级扫描根下，目录包形态 <root>/<name>/SKILL.md 存在。"""
     assert os.path.isfile(SKILL)
     rel = os.path.relpath(SKILL, ROOT).replace("\\", "/")
-    assert rel == ".dsh/skills/aal-propose/SKILL.md"
+    assert rel == ".agents/skills/aal-propose/SKILL.md"
 
 
 def test_frontmatter_valid():

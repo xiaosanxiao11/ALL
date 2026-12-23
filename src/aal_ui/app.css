@@ -87,7 +87,7 @@ html, body {
 .step-desc {
   margin-left: auto; font-size: var(--ui-font-size-sm); color: var(--text-4);
 }
-.step-item.active .step-desc { color: var(--primary); opacity: .7; }
+.step-item.active .step-desc { color: var(--primary); }
 
 /* 页面结构树 */
 .tree-wrap { flex: 1; overflow: auto; padding: 0 var(--ui-space-8) var(--ui-space-12); }
@@ -288,7 +288,7 @@ html, body {
   font-size: var(--ui-font-size-base); color: var(--text-1); line-height: 1.5;
 }
 .prop-item.prop-approved { border-left: var(--ui-stroke-thick) solid var(--success); }
-.prop-item.prop-rejected, .prop-item.prop-stale { border-left: var(--ui-stroke-thick) solid var(--ui-color-line-muted); opacity: .72; }
+.prop-item.prop-rejected, .prop-item.prop-stale { border-left: var(--ui-stroke-thick) solid var(--ui-color-line-muted); background: var(--ui-color-surface-subtle); }
 .prop-item.prop-pending { border-left: var(--ui-stroke-thick) solid var(--primary); }
 .prop-head { display: flex; align-items: center; gap: var(--ui-space-6); margin-bottom: var(--ui-space-3); }
 .prop-chk { margin: 0; cursor: pointer; }
@@ -478,7 +478,7 @@ html, body {
 .ol-sec:hover, .ol-ch-head:hover { background: var(--ui-color-accent-soft); }
 .ol-no { color: var(--ui-color-fg-muted-solid); min-width: 28px; font-variant-numeric: tabular-nums; }
 .ol-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
-.ol-mv { display: flex; gap: var(--ui-space-2); opacity: .45; }
+.ol-mv { display: flex; gap: var(--ui-space-2); opacity: .75; }
 .ol-ch-head:hover .ol-mv, .ol-sec:hover .ol-mv { opacity: 1; }
 .ol-btn {
   border: var(--ui-stroke-thin) solid var(--ui-color-control-border);
@@ -577,3 +577,93 @@ html, body {
 .artifact-meta { margin-left: auto; color: var(--text-4); font-size: var(--ui-font-size-sm); white-space: nowrap; }
 .result-empty { padding: var(--ui-space-14) var(--ui-space-12); color: var(--text-4); font-size: var(--ui-font-size-base); }
 .result-area .vtable { background: var(--bg-1); }
+
+/* ============================================================
+   S2 · C 试皮（2026-12-23）：AntD 组件覆盖到界面令牌
+   B 试皮残留的 AntD 硬编码色在消费层用语义令牌覆盖；
+   不改 vendor\antd.min.css，不改 DOM 结构；范围仅按钮与输入框。
+   证据：docs/ui-redesign/10-C试皮记录.md
+   ============================================================ */
+
+/* ---- 按钮通用（默认态；专有变体在后面的块里覆盖） ---- */
+.ant-btn {
+  color: var(--ui-color-fg);
+  background: var(--ui-color-surface);
+  border-color: var(--ui-color-line-subtle);
+}
+.ant-btn:hover, .ant-btn:focus {
+  color: var(--ui-color-accent);
+  background: var(--ui-color-surface);
+  border-color: var(--ui-color-accent);
+}
+.ant-btn:active {
+  color: var(--ui-color-accent-pressed);
+  background: var(--ui-color-surface);
+  border-color: var(--ui-color-accent-pressed);
+}
+
+/* ---- 主按钮 ---- */
+.ant-btn-primary {
+  color: var(--ui-color-on-accent);
+  background: var(--ui-color-accent);
+  border-color: var(--ui-color-accent);
+}
+.ant-btn-primary:hover, .ant-btn-primary:focus {
+  color: var(--ui-color-on-accent);
+  background: var(--ui-color-accent-pressed);
+  border-color: var(--ui-color-accent-pressed);
+}
+.ant-btn-primary:active {
+  color: var(--ui-color-on-accent);
+  background: var(--ui-color-accent-pressed);
+  border-color: var(--ui-color-accent-pressed);
+}
+
+/* ---- 危险按钮（白底红字） ---- */
+.ant-btn-dangerous {
+  color: var(--ui-color-danger);
+  background: var(--ui-color-surface);
+  border-color: var(--ui-color-danger);
+}
+.ant-btn-dangerous:hover, .ant-btn-dangerous:focus {
+  color: var(--ui-color-danger);
+  background: var(--ui-color-surface-subtle);
+  border-color: var(--ui-color-danger);
+}
+.ant-btn-dangerous:active {
+  color: var(--ui-color-danger);
+  background: var(--ui-color-surface-subtle);
+  border-color: var(--ui-color-danger);
+}
+
+/* ---- 文字按钮 ---- */
+.ant-btn-text {
+  color: var(--ui-color-fg);
+  background: var(--ui-color-transparent);
+  border-color: var(--ui-color-transparent);
+}
+.ant-btn-text:hover, .ant-btn-text:focus {
+  color: var(--ui-color-fg);
+  background: var(--ui-color-surface-subtle);
+  border-color: var(--ui-color-transparent);
+}
+.ant-btn-text:active {
+  color: var(--ui-color-fg);
+  background: var(--ui-color-bg);
+  border-color: var(--ui-color-transparent);
+}
+
+/* ---- 输入框（.ne-field／.proj-field 自己的边框规则更具体，仍优先） ---- */
+.ant-input {
+  border-color: var(--ui-color-line-subtle);
+}
+.ant-input:hover {
+  border-color: var(--ui-color-accent);
+}
+.ant-input:focus {
+  border-color: var(--ui-color-accent);
+  box-shadow: 0 0 0 var(--ui-stroke-medium) var(--ui-color-accent);
+}
+.ant-input::placeholder {
+  color: var(--ui-color-fg-muted);
+}

@@ -1,0 +1,268 @@
+[
+  {
+    "tag": "01-initial",
+    "styles": {
+      "#btnPreview": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(9, 88, 217)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnOpenSpec": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnSpecTools": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      ".step-item.active .step-no": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(9, 88, 217)",
+        "borderTopColor": "rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      ".step-item.active .step-desc": {
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      ".step-item.active .step-txt": {
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      ".ft-dot.ok": {
+        "color": "rgba(0, 0, 0, 0.64)",
+        "backgroundColor": "rgb(35, 120, 4)",
+        "borderTopColor": "rgba(0, 0, 0, 0.64)",
+        "boxShadow": "none",
+        "opacity": "1"
+      }
+    }
+  },
+  {
+    "tag": "02-preview",
+    "styles": {
+      "#btnToModify": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(9, 88, 217)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnPreview": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      }
+    }
+  },
+  {
+    "tag": "03-modify",
+    "styles": {
+      "#btnApplyNotes": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(9, 88, 217)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnRefreshNotes": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnSpecDiff": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      ".note-item .note-tag": {
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgb(230, 244, 255)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      ".note-item.is-approve .note-tag": {
+        "color": "rgb(35, 120, 4)",
+        "backgroundColor": "rgb(246, 255, 237)",
+        "borderTopColor": "rgb(35, 120, 4)",
+        "boxShadow": "none",
+        "opacity": "1"
+      }
+    }
+  },
+  {
+    "tag": "04-note-editor",
+    "styles": {
+      "#noteOld": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(112, 112, 112)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      "#noteNew": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(112, 112, 112)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      "#btnReplaceText": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 1.99494px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnApprovePage": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 1.99494px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnNoteCancel": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      }
+    }
+  },
+  {
+    "tag": "05-tools-plan",
+    "styles": {
+      ".tool-tab.active": {
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      ".tool-tab:not(.active)": {
+        "color": "rgba(0, 0, 0, 0.75)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopColor": "rgba(0, 0, 0, 0.75)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      "#btnDupPage": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnDelPage": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      }
+    }
+  },
+  {
+    "tag": "06-proposals",
+    "styles": {
+      "#btnBatchApprove": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(9, 88, 217)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnBatchReject": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnRefreshProposal": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      ".prop-item": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      ".prop-tag": {
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgb(230, 244, 255)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "none",
+        "opacity": "1"
+      }
+    }
+  },
+  {
+    "tag": "07-merge",
+    "styles": {
+      "#btnBuild": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnVerify": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(9, 88, 217)",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#btnOpenOut": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1"
+      },
+      "#resultIcon": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(9, 88, 217)",
+        "borderTopColor": "rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "opacity": "1"
+      },
+      ".metric-card .mv": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopColor": "rgba(0, 0, 0, 0.88)",
+        "boxShadow": "none",
+        "opacity": "1"
+      }
+    }
+  }
+]

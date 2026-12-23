@@ -1,0 +1,98 @@
+﻿id,category,use,selector,before_ratio,after_ratio,before_result,after_result,change,before_fg,before_bg,after_fg,after_bg,after_threshold
+TX-01,正文,主文字／白底,.kv dd；.note-txt；.prop-item；.vtable td,16.48,16.48,PASS,PASS,PASS 仍通过,#1f1f1f,#ffffff,#1f1f1f,#ffffff,4.5
+TX-02,正文,主文字／浅表面,.rp-head,15.97,15.97,PASS,PASS,PASS 仍通过,#1e1e1e,#fafafa,#1e1e1e,#fafafa,4.5
+TX-03,正文,主文字／页面底（顶栏按钮悬停）,.top-btn:hover,15.46,15.46,PASS,PASS,PASS 仍通过,#1d1d1d,#f5f5f5,#1d1d1d,#f5f5f5,4.5
+TX-04,正文,次文字／白底,.sb-title；.tree-ptitle；.doc-bar .db-proj；.proj-field,10.37,10.37,PASS,PASS,PASS 仍通过,#404040,#ffffff,#404040,#ffffff,4.5
+TX-05,正文,次文字／浅表面,.sel-text；.tool-tab；.log-body,10.25,10.25,PASS,PASS,PASS 仍通过,#3e3e3e,#fafafa,#3e3e3e,#fafafa,4.5
+TX-06,正文,次文字／页面底,.zoom-val（底 .tb-zoom）,9.96,9.96,PASS,PASS,PASS 仍通过,#3d3d3d,#f5f5f5,#3d3d3d,#f5f5f5,4.5
+TX-07,正文,次文字／下沉底,.tree-pid；.blk-role；.metric-row .mid；.step-no,9.68,9.68,PASS,PASS,PASS 仍通过,#3c3c3c,#f0f0f0,#3c3c3c,#f0f0f0,4.5
+TX-08,正文,弱文字／白底,.kv dt；.prop-id；.prop-op；.tool-note；.app-footer；.rb-sub,6.69,6.69,PASS,PASS,PASS 仍通过,#5c5c5c,#ffffff,#5c5c5c,#ffffff,4.5
+TX-09,正文,弱文字／浅表面,.vtable th,6.61,6.61,PASS,PASS,PASS 仍通过,#5a5a5a,#fafafa,#5a5a5a,#fafafa,4.5
+TX-10,正文,弱文字／页面底,.doc-bar .db-doc；.pe-title,6.53,6.53,PASS,PASS,PASS 仍通过,#585858,#f5f5f5,#585858,#f5f5f5,4.5
+TX-11,正文,弱化文字／白底,.step-desc；.tree-caret；.blk-meta；.note-meta；.metric-card .mk/.mn,5.33,5.33,PASS,PASS,PASS 仍通过,#6b6b6b,#ffffff,#6b6b6b,#ffffff,4.5
+TX-12,正文,弱化文字／浅表面,.rp-head span,5.26,5.26,PASS,PASS,PASS 仍通过,#696969,#fafafa,#696969,#fafafa,4.5
+TX-13,正文,弱化文字／页面底,.preview-empty；.pe-hint,5.19,5.19,PASS,PASS,PASS 仍通过,#676767,#f5f5f5,#676767,#f5f5f5,4.5
+TX-14,正文,弱文字／下沉底（零计数徽标）,.top-badge.zero,6.44,6.44,PASS,PASS,PASS 仍通过,#565656,#f0f0f0,#565656,#f0f0f0,4.5
+TX-15,正文,实色弱化文字／白底,.grid-tip；.ol-no,4.95,4.95,PASS,PASS,PASS 仍通过,#707070,#ffffff,#707070,#ffffff,4.5
+TX-16,正文,强调色文字／白底,.sb-cnt,6.16,6.16,PASS,PASS,PASS 仍通过,#0958d9,#ffffff,#0958d9,#ffffff,4.5
+TX-17,正文,强调色文字／浅表面,.tool-tab.active,5.90,5.90,PASS,PASS,PASS 仍通过,#0958d9,#fafafa,#0958d9,#fafafa,4.5
+TX-18,正文,强调色文字／强调浅底,.step-item.active .step-txt；.note-tag；.prop-tag,5.50,5.50,PASS,PASS,PASS 仍通过,#0958d9,#e6f4ff,#0958d9,#e6f4ff,4.5
+TX-19,正文,强调深色文字／强调 100 底,.tree-head.sel .tree-pid；.tree-blk.sel .blk-role,6.33,6.33,PASS,PASS,PASS 仍通过,#1f4d7a,#bae0ff,#1f4d7a,#bae0ff,4.5
+TX-20,正文,强调底上白字（步骤圆标）,.step-item.active .step-no,6.16,6.16,PASS,PASS,PASS 仍通过,#ffffff,#0958d9,#ffffff,#0958d9,4.5
+TX-21,正文,强调底上白字（顶栏徽标）,.top-badge,6.16,6.16,PASS,PASS,PASS 仍通过,#ffffff,#0958d9,#ffffff,#0958d9,4.5
+TX-22,正文,强调墨色文字／网格块底（未选）,.grid-blk,7.47,7.47,PASS,PASS,PASS 仍通过,#1f4d7a,#dfefff,#1f4d7a,#dfefff,4.5
+TX-23,正文,强调墨色文字／网格块底（选中）,.grid-blk.sel,6.37,6.37,PASS,PASS,PASS 仍通过,#1f4d7a,#bee0ff,#1f4d7a,#bee0ff,4.5
+TX-24,正文,主文字／强调浅底（选中树块）,.tree-blk.sel,15.06,15.06,PASS,PASS,PASS 仍通过,#1c1d1f,#e6f4ff,#1c1d1f,#e6f4ff,4.5
+TX-25,正文,品牌字／深色底,.brand,15.91,15.91,PASS,PASS,PASS 仍通过,#ffffff,#222222,#ffffff,#222222,4.5
+TX-26,正文,选中步骤说明（primary × opacity .7）,.step-item.active .step-desc,3.19,5.50,FAIL,PASS,FAIL→PASS,#4b87e4,#e6f4ff,#0958d9,#e6f4ff,4.5
+TX-27,正文,输入文字／白底,.ne-field input；.ne-field textarea；.proj-field input/select,16.48,16.48,PASS,PASS,PASS 仍通过,#1f1f1f,#ffffff,#1f1f1f,#ffffff,4.5
+TX-28,正文,主文字／强调幽灵底,.ol-ch-head,15.44,15.44,PASS,PASS,PASS 仍通过,#1d1e1f,#eff7ff,#1d1e1f,#eff7ff,4.5
+TX-29,正文,主文字／强调柔底（悬停）,.ol-sec:hover；.ol-ch-head:hover,14.43,14.43,PASS,PASS,PASS 仍通过,#1b1d1f,#dfefff,#1b1d1f,#dfefff,4.5
+BT-01,按钮／控件,主按钮文字（AntD 默认）,.ant-btn-primary,3.24,6.16,FAIL,PASS,FAIL→PASS,#ffffff,#1890ff,#ffffff,#0958d9,4.5
+BT-02,按钮／控件,主按钮文字（AntD hover／focus）,".ant-btn-primary:hover,:focus",2.52,8.75,FAIL,PASS,FAIL→PASS,#ffffff,#40a9ff,#ffffff,#1f4d7a,4.5
+BT-03,按钮／控件,主按钮文字（AntD active）,.ant-btn-primary:active,5.00,8.75,PASS,PASS,PASS 仍通过,#ffffff,#096dd9,#ffffff,#1f4d7a,4.5
+BT-04,按钮／控件,主按钮文字（AntD disabled）,.ant-btn-primary[disabled],1.82,1.82,参考,参考,参考（不判）,#b8b8b8,#f5f5f5,#b8b8b8,#f5f5f5,
+BT-05,按钮／控件,默认按钮文字（AntD）,.ant-btn,15.13,16.48,PASS,PASS,PASS 仍通过,#262626,#ffffff,#1f1f1f,#ffffff,4.5
+BT-06,按钮／控件,默认按钮文字（AntD hover／focus）,".ant-btn:hover,:focus",2.52,6.16,FAIL,PASS,FAIL→PASS,#40a9ff,#ffffff,#0958d9,#ffffff,4.5
+BT-07,按钮／控件,默认按钮文字（AntD active）,.ant-btn:active,5.00,8.75,PASS,PASS,PASS 仍通过,#096dd9,#ffffff,#1f4d7a,#ffffff,4.5
+BT-08,按钮／控件,默认按钮文字（AntD disabled）,.ant-btn[disabled],1.82,1.82,参考,参考,参考（不判）,#b8b8b8,#f5f5f5,#b8b8b8,#f5f5f5,
+BT-09,按钮／控件,危险按钮文字（AntD 默认）,.ant-btn-dangerous,3.27,5.57,FAIL,PASS,FAIL→PASS,#ff4d4f,#ffffff,#cf1322,#ffffff,4.5
+BT-10,按钮／控件,危险按钮文字（AntD hover／focus）,".ant-btn-dangerous:hover,:focus",2.56,5.34,FAIL,PASS,FAIL→PASS,#ff7875,#ffffff,#cf1322,#fafafa,4.5
+BT-11,按钮／控件,危险按钮文字（AntD active）,.ant-btn-dangerous:active,4.62,5.34,PASS,PASS,PASS 仍通过,#d9363e,#ffffff,#cf1322,#fafafa,4.5
+BT-12,按钮／控件,文字按钮（AntD 默认）,.ant-btn-text,15.13,16.48,PASS,PASS,PASS 仍通过,#262626,#ffffff,#1f1f1f,#ffffff,4.5
+BT-13,按钮／控件,文字按钮（AntD hover／focus）,".ant-btn-text:hover,:focus",14.50,15.97,PASS,PASS,PASS 仍通过,#262626,#fafafa,#1e1e1e,#fafafa,4.5
+BT-14,按钮／控件,文字按钮（AntD active）,.ant-btn-text:active,14.43,15.46,PASS,PASS,PASS 仍通过,#252525,#f8f8f8,#1d1d1d,#f5f5f5,4.5
+BT-15,按钮／控件,默认按钮边框（AntD）,.ant-btn,1.41,3.36,FAIL,PASS,FAIL→PASS,#d9d9d9,#ffffff,#8c8c8c,#ffffff,3.0
+BT-16,按钮／控件,默认按钮边框（AntD hover／focus）,".ant-btn:hover,:focus",2.52,6.16,FAIL,PASS,FAIL→PASS,#40a9ff,#ffffff,#0958d9,#ffffff,3.0
+BT-17,按钮／控件,默认按钮边框（AntD active）,.ant-btn:active,5.00,8.75,PASS,PASS,PASS 仍通过,#096dd9,#ffffff,#1f4d7a,#ffffff,3.0
+BT-18,按钮／控件,默认按钮边框（AntD disabled）,.ant-btn[disabled],1.29,1.29,参考,参考,参考（不判）,#d9d9d9,#f5f5f5,#d9d9d9,#f5f5f5,
+BT-19,按钮／控件,主按钮填充对白底（AntD）,.ant-btn-primary,3.24,6.16,PASS,PASS,PASS 仍通过,#1890ff,#ffffff,#0958d9,#ffffff,3.0
+BT-20,按钮／控件,输入框边框（AntD 默认）,.ant-input,1.41,3.36,FAIL,PASS,FAIL→PASS,#d9d9d9,#ffffff,#8c8c8c,#ffffff,3.0
+BT-21,按钮／控件,输入框边框（AntD hover）,.ant-input:hover,2.52,6.16,FAIL,PASS,FAIL→PASS,#40a9ff,#ffffff,#0958d9,#ffffff,3.0
+BT-22,按钮／控件,输入框边框（AntD focus）,.ant-input:focus,2.52,6.16,FAIL,PASS,FAIL→PASS,#40a9ff,#ffffff,#0958d9,#ffffff,3.0
+BT-23,按钮／控件,输入框占位文字（AntD）,.ant-input::placeholder,1.84,6.69,FAIL,PASS,FAIL→PASS,#bfbfbf,#ffffff,#5c5c5c,#ffffff,4.5
+BT-24,按钮／控件,输入框已输入文字（AntD）,.ant-input,15.13,15.13,PASS,PASS,PASS 仍通过,#262626,#ffffff,#262626,#ffffff,4.5
+BT-25,按钮／控件,输入框文字（AntD disabled）,.ant-input[disabled],1.82,1.82,参考,参考,参考（不判）,#b8b8b8,#f5f5f5,#b8b8b8,#f5f5f5,
+BT-26,按钮／控件,输入框边框（AntD disabled）,.ant-input[disabled],1.29,1.29,参考,参考,参考（不判）,#d9d9d9,#f5f5f5,#d9d9d9,#f5f5f5,
+BT-27,按钮／控件,表单输入／下拉边框,".proj-field input, .proj-field select",3.36,3.36,PASS,PASS,PASS 仍通过,#8c8c8c,#ffffff,#8c8c8c,#ffffff,3.0
+BT-28,按钮／控件,批注编辑输入／文本域边框,".ne-field input, .ne-field textarea",4.95,4.95,PASS,PASS,PASS 仍通过,#707070,#ffffff,#707070,#ffffff,3.0
+BT-29,按钮／控件,大纲移动按钮边框,.ol-btn,3.36,3.36,PASS,PASS,PASS 仍通过,#8c8c8c,#ffffff,#8c8c8c,#ffffff,3.0
+BT-30,按钮／控件,大纲移动按钮文字（默认 opacity .45）,.ol-mv .ol-btn,2.81,7.23,FAIL,PASS,FAIL→PASS,#9a9a9a,#ffffff,#575757,#ffffff,4.5
+BT-31,按钮／控件,步骤菜单键盘焦点环,.step-item:focus-visible,6.16,6.16,PASS,PASS,PASS 仍通过,#0958d9,#ffffff,#0958d9,#ffffff,3.0
+BT-32,按钮／控件,工具页签激活下划线,.tool-tab.active,5.90,5.90,PASS,PASS,PASS 仍通过,#0958d9,#fafafa,#0958d9,#fafafa,3.0
+BT-33,按钮／控件,大纲移动按钮文字（disabled opacity .3）,.ol-btn:disabled,1.90,1.90,参考,参考,参考（不判）,#bcbcbc,#ffffff,#bcbcbc,#ffffff,
+BT-34,按钮／控件,危险按钮边框（AntD 默认）,.ant-btn-dangerous,3.27,5.57,PASS,PASS,PASS 仍通过,#ff4d4f,#ffffff,#cf1322,#ffffff,3.0
+BT-35,按钮／控件,危险按钮边框（AntD hover／focus）,".ant-btn-dangerous:hover,:focus",2.56,5.34,FAIL,PASS,FAIL→PASS,#ff7875,#ffffff,#cf1322,#fafafa,3.0
+BT-36,按钮／控件,危险按钮边框（AntD active）,.ant-btn-dangerous:active,4.62,5.34,PASS,PASS,PASS 仍通过,#d9363e,#ffffff,#cf1322,#fafafa,3.0
+BT-37,按钮／控件,输入框焦点外圈阴影（AntD）,.ant-input:focus,1.25,6.16,FAIL,PASS,FAIL→PASS,#d1e9ff,#ffffff,#0958d9,#ffffff,3.0
+ST-01,状态,校验通过文字,.vpass,5.59,5.59,PASS,PASS,PASS 仍通过,#237804,#ffffff,#237804,#ffffff,4.5
+ST-02,状态,校验失败文字,.vfail,5.57,5.57,PASS,PASS,PASS 仍通过,#cf1322,#ffffff,#cf1322,#ffffff,4.5
+ST-03,状态,告警标签文字／底,.warn-tag,6.53,6.53,PASS,PASS,PASS 仍通过,#874d00,#fffbe6,#874d00,#fffbe6,4.5
+ST-04,状态,已批准批注标签文字／底,.note-item.is-approve .note-tag,5.44,5.44,PASS,PASS,PASS 仍通过,#237804,#f6ffed,#237804,#f6ffed,4.5
+ST-05,状态,建档错误提示文字,.proj-msg,5.57,5.57,PASS,PASS,PASS 仍通过,#cf1322,#ffffff,#cf1322,#ffffff,4.5
+ST-06,状态,结果图标：成功底白字,.rb-icon.ok,5.59,5.59,PASS,PASS,PASS 仍通过,#ffffff,#237804,#ffffff,#237804,3.0
+ST-07,状态,结果图标：失败底白字,.rb-icon.err,5.57,5.57,PASS,PASS,PASS 仍通过,#ffffff,#cf1322,#ffffff,#cf1322,3.0
+ST-08,状态,结果图标：进行中底白字,.rb-icon.busy,6.16,6.16,PASS,PASS,PASS 仍通过,#ffffff,#0958d9,#ffffff,#0958d9,3.0
+ST-09,状态,结果图标：中性底,.rb-icon,9.68,9.68,PASS,PASS,PASS 仍通过,#3c3c3c,#f0f0f0,#3c3c3c,#f0f0f0,3.0
+ST-10,状态,状态栏成功圆点,.ft-dot.ok,5.59,5.59,PASS,PASS,PASS 仍通过,#237804,#ffffff,#237804,#ffffff,3.0
+ST-11,状态,状态栏失败圆点,.ft-dot.err,5.57,5.57,PASS,PASS,PASS 仍通过,#cf1322,#ffffff,#cf1322,#ffffff,3.0
+ST-12,状态,状态栏告警圆点,.ft-dot.warn,4.41,4.41,PASS,PASS,PASS 仍通过,#ad6800,#ffffff,#ad6800,#ffffff,3.0
+ST-13,状态,状态栏进行中圆点,.ft-dot.busy,6.16,6.16,PASS,PASS,PASS 仍通过,#0958d9,#ffffff,#0958d9,#ffffff,3.0
+ST-14,状态,状态栏中性圆点,.ft-dot,5.33,5.33,PASS,PASS,PASS 仍通过,#6b6b6b,#ffffff,#6b6b6b,#ffffff,3.0
+ST-15,状态,已批准批注左边条,.note-item.is-approve,5.59,5.59,PASS,PASS,PASS 仍通过,#237804,#ffffff,#237804,#ffffff,3.0
+ST-16,状态,已批准提案左边条,.prop-item.prop-approved,5.59,5.59,PASS,PASS,PASS 仍通过,#237804,#ffffff,#237804,#ffffff,3.0
+ST-17,状态,待处理批注左边条,.note-item:not(.is-approve),6.16,6.16,PASS,PASS,PASS 仍通过,#0958d9,#ffffff,#0958d9,#ffffff,3.0
+ST-18,状态,待审提案左边条,.prop-item.prop-pending,6.16,6.16,PASS,PASS,PASS 仍通过,#0958d9,#ffffff,#0958d9,#ffffff,3.0
+ST-19,状态,已拒绝／已过期提案左边条,".prop-item.prop-rejected, .prop-item.prop-stale",3.36,3.36,PASS,PASS,PASS 仍通过,#8c8c8c,#ffffff,#8c8c8c,#ffffff,3.0
+ST-20,状态,已拒绝／已过期提案正文（容器 opacity .72）,".prop-item.prop-rejected, .prop-item.prop-stale",6.58,15.97,PASS,PASS,PASS 仍通过,#5d5d5d,#ffffff,#1e1e1e,#fafafa,4.5
+ST-21,状态,已拒绝／已过期提案编号（容器 opacity .72）,".prop-item.prop-rejected .prop-id, .prop-item.prop-stale .prop-id",3.50,6.61,FAIL,PASS,FAIL→PASS,#898989,#ffffff,#5a5a5a,#fafafa,4.5
+GR-01,图形,浅分隔线／卡片描边,--ui-color-line-subtle（--border-1）,3.36,3.36,PASS,PASS,PASS 仍通过,#8c8c8c,#ffffff,#8c8c8c,#ffffff,3.0
+GR-02,图形,分隔线／容器描边,--ui-color-line（--border-2）,4.95,4.95,PASS,PASS,PASS 仍通过,#707070,#ffffff,#707070,#ffffff,3.0
+GR-03,图形,网格线,--ui-color-grid-line,3.36,3.36,PASS,PASS,PASS 仍通过,#8c8c8c,#ffffff,#8c8c8c,#ffffff,3.0
+GR-04,图形,网格画板边框,--ui-color-grid-border,3.36,3.36,PASS,PASS,PASS 仍通过,#8c8c8c,#ffffff,#8c8c8c,#ffffff,3.0
+GR-05,图形,网格块边框（未选）,.grid-blk,6.16,6.16,PASS,PASS,PASS 仍通过,#0958d9,#ffffff,#0958d9,#ffffff,3.0
+GR-06,图形,网格块边框（选中）,.grid-blk.sel,4.49,4.49,PASS,PASS,PASS 仍通过,#0958d9,#bee0ff,#0958d9,#bee0ff,3.0
+GR-07,图形,网格拖拽手柄,.grid-handle,6.16,6.16,PASS,PASS,PASS 仍通过,#0958d9,#ffffff,#0958d9,#ffffff,3.0
+GR-08,图形,滚动条滑块,::-webkit-scrollbar-thumb,1.41,1.41,参考,参考,参考（不判）,#d9d9d9,#ffffff,#d9d9d9,#ffffff,
+GR-09,图形,加载指示环,.ant-spin,6.16,6.16,PASS,PASS,PASS 仍通过,#0958d9,#ffffff,#0958d9,#ffffff,3.0
+GR-10,图形,选中树块左边条,.tree-blk.sel,5.50,5.50,PASS,PASS,PASS 仍通过,#0958d9,#e6f4ff,#0958d9,#e6f4ff,3.0

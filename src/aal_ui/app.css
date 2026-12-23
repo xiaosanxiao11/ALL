@@ -667,3 +667,9 @@ html, body {
 .ant-input::placeholder {
   color: var(--ui-color-fg-muted);
 }
+
+/* S2 收尾补测：AntD 按钮默认 reset 去掉了 outline，键盘焦点改用可见焦点环 */
+.ant-btn:focus-visible {
+  outline: var(--ui-stroke-medium) solid var(--ui-color-accent);
+  outline-offset: 2px;
+}

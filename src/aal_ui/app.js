@@ -148,7 +148,15 @@ function setPhase(p) {
   status(phaseText(p));
 }
 
-$$('.step-item').forEach((b) => { b.onclick = () => setPhase(b.dataset.tab); });
+$$('.step-item').forEach((b) => {
+  b.onclick = () => setPhase(b.dataset.tab);
+  // 键盘：Enter／Space 激活步骤（role=button 的可操作语义）
+  b.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    setPhase(b.dataset.tab);
+  });
+});
 
 /* ============================ 缩放（核心修复） ============================
    原实现：iframe 用 transform:scale() → 只视觉缩放，不改变布局尺寸，
@@ -1698,11 +1706,15 @@ function openProposalDrawer() {
   $('#propMask').hidden = false;
   $('#propDrawer').hidden = false;
   loadProposals();
+  const close = $('#propClose');
+  if (close) close.focus();
 }
 
 function closeProposalDrawer() {
   $('#propMask').hidden = true;
   $('#propDrawer').hidden = true;
+  const opener = $('#btnProposals');
+  if (opener) opener.focus();
 }
 
 function showToolTab(name) {
@@ -1717,17 +1729,26 @@ function showToolTab(name) {
   if (name === 'outline') loadOutline();
 }
 
+let toolsOpener = null;
+
 function openToolsDrawer() {
   const menu = $('#moreMenu');
   if (menu) menu.open = false;
+  toolsOpener = document.activeElement && document.activeElement !== document.body
+    ? document.activeElement : null;
   $('#toolsMask').hidden = false;
   $('#toolsDrawer').hidden = false;
   showToolTab('plan');
+  const close = $('#toolsClose');
+  if (close) close.focus();
 }
 
 function closeToolsDrawer() {
   $('#toolsMask').hidden = true;
   $('#toolsDrawer').hidden = true;
+  const back = toolsOpener && document.contains(toolsOpener) ? toolsOpener : $('#btnSpecTools');
+  if (back) back.focus();
+  toolsOpener = null;
 }
 
 async function openOutputDir() {
@@ -1786,6 +1807,20 @@ $('#toolsClose').onclick = closeToolsDrawer;
 $('#toolsMask').onclick = closeToolsDrawer;
 $$('.tool-tab').forEach((b) => { b.onclick = () => showToolTab(b.dataset.tool); });
 $$('.js-open-tools').forEach((b) => { b.onclick = openToolsDrawer; });
+
+/* 键盘：Esc 关闭当前打开的抽屉，并把焦点还给触发按钮 */
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('#propDrawer').hidden) {
+    e.preventDefault();
+    closeProposalDrawer();
+    return;
+  }
+  if (!$('#toolsDrawer').hidden) {
+    e.preventDefault();
+    closeToolsDrawer();
+  }
+});
 
 $('#btnApprovePage').onclick = approveCurrentPage;
 $('#btnAddNote').onclick = () => openNoteEditor('note');

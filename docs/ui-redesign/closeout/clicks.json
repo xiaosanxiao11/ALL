@@ -1,0 +1,62 @@
+{
+  "notesDelete": {
+    "before": {
+      "hash": "d29f1e1cb6b0632e064ec00eac4a2d199f383c6ebfabed8b8f677a96e38da70a",
+      "count": 4
+    },
+    "cancel": {
+      "policy": "dismiss",
+      "dialog": {
+        "type": "confirm",
+        "message": "删除这条批注？\nB-01 · 替换",
+        "policy": "dismiss"
+      },
+      "count": 4,
+      "notesOnDisk": 4,
+      "status": "待应用 4 条批注"
+    },
+    "accept": {
+      "policy": "accept",
+      "dialog": {
+        "type": "confirm",
+        "message": "删除这条批注？\nB-01 · 替换",
+        "policy": "accept"
+      },
+      "count": 3,
+      "notesOnDisk": 3,
+      "status": "已删除批注（已保存 3 条）"
+    },
+    "hashAfter": "e241819d7a662e63f9fd8089c336ee15667d391956676c4ddea8a2ff6f07e49b",
+    "fileChanged": true
+  },
+  "proposalApprove": {
+    "id": "http-demo-3",
+    "before": {
+      "docName": "spec-ch2-B-1.0.json",
+      "badge": "1",
+      "pending": 1
+    },
+    "after": {
+      "docName": "spec-ch2-B-1.0.json",
+      "badge": "0",
+      "count": "(0 待审 / 1)",
+      "approvedItems": 1,
+      "pendingItems": 0,
+      "statusMsg": "提案 http-demo-3 已批准：页规格副本已更新并重预览",
+      "previewItems": 24
+    },
+    "originalSpecUnchanged": true,
+    "specFilesBefore": [
+      "spec.json"
+    ],
+    "specFilesAfter": [
+      "spec-编辑后.json",
+      "spec-编辑后.json.rev.json",
+      "spec.json"
+    ],
+    "specBefore": {
+      "hash": "f82540d2f05ec0866adcd29f7e84056c181af7df941793297846f1749ae094e0",
+      "size": 5956
+    }
+  }
+}

@@ -1,0 +1,1151 @@
+{
+  "capturedAt": "2026-12-23T14:29:43.523Z",
+  "base": "http://127.0.0.1:8795/",
+  "viewport": [
+    1440,
+    920
+  ],
+  "dpr": 1,
+  "errors": [],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "删除这条批注？\nB-01 · 替换",
+      "policy": "dismiss"
+    },
+    {
+      "type": "confirm",
+      "message": "删除这条批注？\nB-01 · 替换",
+      "policy": "accept"
+    }
+  ],
+  "keyboard": {
+    "tabOrder": [
+      {
+        "tag": "BUTTON",
+        "id": "btnProposals",
+        "cls": "top-btn",
+        "text": "协作提案 1",
+        "focusVisible": true,
+        "outlineStyle": "auto",
+        "outlineWidth": "1px",
+        "outlineColor": "rgb(16, 16, 16)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0.75)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnProject",
+        "cls": "top-btn",
+        "text": "项目",
+        "focusVisible": true,
+        "outlineStyle": "auto",
+        "outlineWidth": "1px",
+        "outlineColor": "rgb(16, 16, 16)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0.75)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnStatus",
+        "cls": "top-btn top-icon",
+        "text": "⟳",
+        "focusVisible": true,
+        "outlineStyle": "auto",
+        "outlineWidth": "1px",
+        "outlineColor": "rgb(16, 16, 16)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0.75)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "tag": "LI",
+        "id": null,
+        "cls": "step-item active",
+        "text": "1 审阅 预览与判断",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "1px",
+        "boxShadow": "none",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgb(230, 244, 255)"
+      },
+      {
+        "tag": "LI",
+        "id": null,
+        "cls": "step-item",
+        "text": "2 修改 批注与修正",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "1px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0.88)",
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "tag": "LI",
+        "id": null,
+        "cls": "step-item",
+        "text": "3 并入 出件与校验",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "1px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0.88)",
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnOpenSpec",
+        "cls": "ant-btn",
+        "text": "重新加载规格",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnPreview",
+        "cls": "ant-btn ant-btn-primary",
+        "text": "▶ 生成预览",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "borderTopColor": "rgb(31, 77, 122)",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(31, 77, 122)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnSpecTools",
+        "cls": "ant-btn js-open-tools",
+        "text": "页规格工具 ▾",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnZoomOut",
+        "cls": "ant-btn ant-btn-text ant-btn-sm",
+        "text": "−",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "zoomVal",
+        "cls": "zoom-val",
+        "text": "100%",
+        "focusVisible": true,
+        "outlineStyle": "auto",
+        "outlineWidth": "1px",
+        "outlineColor": "rgb(16, 16, 16)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0.75)",
+        "color": "rgba(0, 0, 0, 0.75)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnZoomIn",
+        "cls": "ant-btn ant-btn-text ant-btn-sm",
+        "text": "＋",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnZoomFit",
+        "cls": "ant-btn ant-btn-text ant-btn-sm",
+        "text": "⤢",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "BODY"
+      },
+      {
+        "tag": "BUTTON",
+        "id": "btnProposals",
+        "cls": "top-btn",
+        "text": "协作提案 1",
+        "focusVisible": true,
+        "outlineStyle": "auto",
+        "outlineWidth": "1px",
+        "outlineColor": "rgb(16, 16, 16)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "color": "rgba(0, 0, 0, 0.75)",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    ],
+    "ctrlS": {
+      "status": "当前阶段不保存批注；请先进入「修改」并等待批注载入",
+      "notesUnchanged": true
+    },
+    "stepEnter": {
+      "focusBefore": "step-item[data-tab=modify]",
+      "activeStep": "modify",
+      "modifyVisible": true,
+      "focused": {
+        "tag": "LI",
+        "id": null,
+        "cls": "step-item active",
+        "text": "2 修改 批注与修正",
+        "focusVisible": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "1px",
+        "boxShadow": "none",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgb(230, 244, 255)"
+      }
+    },
+    "stepSpace": {
+      "activeStep": "merge",
+      "mergeVisible": true
+    },
+    "escTools": {
+      "focusAfterOpen": "toolsClose",
+      "hiddenAfterEsc": true,
+      "focusAfterEsc": "btnSpecTools"
+    },
+    "escProposal": {
+      "focusAfterOpen": "propClose",
+      "hiddenAfterEsc": true,
+      "focusAfterEsc": "btnProposals"
+    },
+    "disabledSample": {
+      "disabled": true,
+      "note": "natural disabled before selecting text"
+    }
+  },
+  "samples": [
+    {
+      "name": "primary-default",
+      "selector": "#btnPreview",
+      "type": "primary",
+      "forced": [],
+      "reference": false,
+      "raw": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(9, 88, 217)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "▶ 生成预览"
+      },
+      "rect": {
+        "x": 364,
+        "y": 54.5,
+        "w": 108.84375,
+        "h": 32
+      },
+      "shot": "shots/primary-default.png"
+    },
+    {
+      "name": "primary-hover",
+      "selector": "#btnPreview",
+      "type": "primary",
+      "forced": [
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(31, 77, 122)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(31, 77, 122)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "▶ 生成预览"
+      },
+      "rect": {
+        "x": 364,
+        "y": 54.5,
+        "w": 108.84375,
+        "h": 32
+      },
+      "shot": "shots/primary-hover.png"
+    },
+    {
+      "name": "primary-focus",
+      "selector": "#btnPreview",
+      "type": "primary",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(31, 77, 122)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(31, 77, 122)",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0.043) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "▶ 生成预览"
+      },
+      "rect": {
+        "x": 364,
+        "y": 54.5,
+        "w": 108.84375,
+        "h": 32
+      },
+      "shot": "shots/primary-focus.png"
+    },
+    {
+      "name": "primary-active",
+      "selector": "#btnPreview",
+      "type": "primary",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(31, 77, 122)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(31, 77, 122)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(255, 255, 255)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "▶ 生成预览"
+      },
+      "rect": {
+        "x": 364,
+        "y": 54.5,
+        "w": 108.84375,
+        "h": 32
+      },
+      "shot": "shots/primary-active.png"
+    },
+    {
+      "name": "default-default",
+      "selector": "#btnOpenSpec",
+      "type": "default",
+      "forced": [],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(140, 140, 140)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgba(0, 0, 0, 0.88)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "重新加载规格"
+      },
+      "rect": {
+        "x": 240,
+        "y": 54.5,
+        "w": 116,
+        "h": 32
+      },
+      "shot": "shots/default-default.png"
+    },
+    {
+      "name": "default-hover",
+      "selector": "#btnOpenSpec",
+      "type": "default",
+      "forced": [
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "重新加载规格"
+      },
+      "rect": {
+        "x": 240,
+        "y": 54.5,
+        "w": 116,
+        "h": 32
+      },
+      "shot": "shots/default-hover.png"
+    },
+    {
+      "name": "default-focus",
+      "selector": "#btnOpenSpec",
+      "type": "default",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(9, 88, 217)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "重新加载规格"
+      },
+      "rect": {
+        "x": 240,
+        "y": 54.5,
+        "w": 116,
+        "h": 32
+      },
+      "shot": "shots/default-focus.png"
+    },
+    {
+      "name": "default-active",
+      "selector": "#btnOpenSpec",
+      "type": "default",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(31, 77, 122)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(31, 77, 122)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(31, 77, 122)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "重新加载规格"
+      },
+      "rect": {
+        "x": 240,
+        "y": 54.5,
+        "w": 116,
+        "h": 32
+      },
+      "shot": "shots/default-active.png"
+    },
+    {
+      "name": "textbtn-default",
+      "selector": "#btnZoomOut",
+      "type": "text",
+      "forced": [],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgba(0, 0, 0, 0.88)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "−"
+      },
+      "rect": {
+        "x": 951.96875,
+        "y": 58.5,
+        "w": 25.578125,
+        "h": 24
+      },
+      "shot": "shots/textbtn-default.png"
+    },
+    {
+      "name": "textbtn-hover",
+      "selector": "#btnZoomOut",
+      "type": "text",
+      "forced": [
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(250, 250, 250)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgba(0, 0, 0, 0.88)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "−"
+      },
+      "rect": {
+        "x": 951.96875,
+        "y": 58.5,
+        "w": 25.578125,
+        "h": 24
+      },
+      "shot": "shots/textbtn-hover.png"
+    },
+    {
+      "name": "textbtn-focus",
+      "selector": "#btnZoomOut",
+      "type": "text",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(250, 250, 250)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "−"
+      },
+      "rect": {
+        "x": 951.96875,
+        "y": 58.5,
+        "w": 25.578125,
+        "h": 24
+      },
+      "shot": "shots/textbtn-focus.png"
+    },
+    {
+      "name": "textbtn-active",
+      "selector": "#btnZoomOut",
+      "type": "text",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(245, 245, 245)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgba(0, 0, 0, 0)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgba(0, 0, 0, 0.88)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "−"
+      },
+      "rect": {
+        "x": 951.96875,
+        "y": 58.5,
+        "w": 25.578125,
+        "h": 24
+      },
+      "shot": "shots/textbtn-active.png"
+    },
+    {
+      "name": "disabled-default",
+      "selector": "#btnApprovePage",
+      "type": "disabled",
+      "forced": [],
+      "reference": true,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.25)",
+        "backgroundColor": "rgb(245, 245, 245)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(217, 217, 217)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgba(0, 0, 0, 0.25)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": true,
+        "text": "批准本页"
+      },
+      "rect": {
+        "x": 1117,
+        "y": 172.03125,
+        "w": 150.5,
+        "h": 24
+      },
+      "shot": "shots/disabled-default.png"
+    },
+    {
+      "name": "input-default",
+      "selector": "#noteNew",
+      "type": "input",
+      "forced": [],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(112, 112, 112)",
+        "outlineStyle": "none",
+        "outlineWidth": "3px",
+        "outlineColor": "rgba(0, 0, 0, 0.88)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "12px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": ""
+      },
+      "rect": {
+        "x": 1117,
+        "y": 368.46875,
+        "w": 307,
+        "h": 66.53125
+      },
+      "shot": "shots/input-default.png"
+    },
+    {
+      "name": "input-hover",
+      "selector": "#noteNew",
+      "type": "input",
+      "forced": [
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "outlineStyle": "none",
+        "outlineWidth": "3px",
+        "outlineColor": "rgba(0, 0, 0, 0.88)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "12px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": ""
+      },
+      "rect": {
+        "x": 1117,
+        "y": 368.46875,
+        "w": 307,
+        "h": 66.53125
+      },
+      "shot": "shots/input-hover.png"
+    },
+    {
+      "name": "input-focus",
+      "selector": "#noteNew",
+      "type": "input",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(9, 88, 217)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgba(0, 0, 0, 0.88)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgb(9, 88, 217) 0px 0px 0px 2px",
+        "opacity": "1",
+        "fontSize": "12px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": ""
+      },
+      "rect": {
+        "x": 1117,
+        "y": 368.46875,
+        "w": 307,
+        "h": 66.53125
+      },
+      "shot": "shots/input-focus.png"
+    },
+    {
+      "name": "input-old-default",
+      "selector": "#noteOld",
+      "type": "input",
+      "forced": [],
+      "reference": false,
+      "raw": {
+        "color": "rgba(0, 0, 0, 0.88)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(112, 112, 112)",
+        "outlineStyle": "none",
+        "outlineWidth": "3px",
+        "outlineColor": "rgba(0, 0, 0, 0.88)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "12px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "反应釜"
+      },
+      "rect": {
+        "x": 1117,
+        "y": 312.34375,
+        "w": 307,
+        "h": 28.84375
+      },
+      "shot": "shots/input-old-default.png"
+    },
+    {
+      "name": "danger-default",
+      "selector": "#btnDelPage",
+      "type": "danger",
+      "forced": [],
+      "reference": false,
+      "raw": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(207, 19, 34)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "删除页…"
+      },
+      "rect": {
+        "x": 980,
+        "y": 164.484375,
+        "w": 84.265625,
+        "h": 32
+      },
+      "shot": "shots/danger-default.png"
+    },
+    {
+      "name": "danger-hover",
+      "selector": "#btnDelPage",
+      "type": "danger",
+      "forced": [
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(250, 250, 250)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(207, 19, 34)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "删除页…"
+      },
+      "rect": {
+        "x": 980,
+        "y": 164.484375,
+        "w": 84.265625,
+        "h": 32
+      },
+      "shot": "shots/danger-hover.png"
+    },
+    {
+      "name": "danger-focus",
+      "selector": "#btnDelPage",
+      "type": "danger",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(250, 250, 250)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "删除页…"
+      },
+      "rect": {
+        "x": 980,
+        "y": 164.484375,
+        "w": 84.265625,
+        "h": 32
+      },
+      "shot": "shots/danger-focus.png"
+    },
+    {
+      "name": "danger-active",
+      "selector": "#btnDelPage",
+      "type": "danger",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(250, 250, 250)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(207, 19, 34)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "删除页…"
+      },
+      "rect": {
+        "x": 980,
+        "y": 164.484375,
+        "w": 84.265625,
+        "h": 32
+      },
+      "shot": "shots/danger-active.png"
+    },
+    {
+      "name": "reject-default",
+      "selector": "#btnBatchReject",
+      "type": "danger",
+      "forced": [],
+      "reference": false,
+      "raw": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(207, 19, 34)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "批量拒绝"
+      },
+      "rect": {
+        "x": 974,
+        "y": 60,
+        "w": 72,
+        "h": 24
+      },
+      "shot": "shots/reject-default.png"
+    },
+    {
+      "name": "reject-hover",
+      "selector": "#btnBatchReject",
+      "type": "danger",
+      "forced": [
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(250, 250, 250)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(207, 19, 34)",
+        "outlineOffset": "0px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "批量拒绝"
+      },
+      "rect": {
+        "x": 974,
+        "y": 60,
+        "w": 72,
+        "h": 24
+      },
+      "shot": "shots/reject-hover.png"
+    },
+    {
+      "name": "reject-focus",
+      "selector": "#btnBatchReject",
+      "type": "danger",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(250, 250, 250)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "outlineStyle": "solid",
+        "outlineWidth": "2px",
+        "outlineColor": "rgb(9, 88, 217)",
+        "outlineOffset": "2px",
+        "boxShadow": "rgba(0, 0, 0, 0.016) 0px 2px 0px 0px",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "批量拒绝"
+      },
+      "rect": {
+        "x": 974,
+        "y": 60,
+        "w": 72,
+        "h": 24
+      },
+      "shot": "shots/reject-focus.png"
+    },
+    {
+      "name": "reject-active",
+      "selector": "#btnBatchReject",
+      "type": "danger",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "reference": false,
+      "raw": {
+        "color": "rgb(207, 19, 34)",
+        "backgroundColor": "rgb(250, 250, 250)",
+        "borderTopWidth": "1px",
+        "borderTopColor": "rgb(207, 19, 34)",
+        "outlineStyle": "none",
+        "outlineWidth": "0px",
+        "outlineColor": "rgb(207, 19, 34)",
+        "outlineOffset": "0px",
+        "boxShadow": "none",
+        "opacity": "1",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "disabled": false,
+        "text": "批量拒绝"
+      },
+      "rect": {
+        "x": 974,
+        "y": 60,
+        "w": 72,
+        "h": 24
+      },
+      "shot": "shots/reject-active.png"
+    }
+  ],
+  "shots": [
+    "full-01-initial",
+    "full-02-preview",
+    "full-03-modify",
+    "full-04-notes-after-delete",
+    "full-05-note-editor",
+    "full-06-tools-plan",
+    "full-07-proposals",
+    "full-08-proposal-approved"
+  ],
+  "notesDelete": {
+    "before": {
+      "hash": "d29f1e1cb6b0632e064ec00eac4a2d199f383c6ebfabed8b8f677a96e38da70a",
+      "count": 4
+    },
+    "cancel": {
+      "policy": "dismiss",
+      "dialog": {
+        "type": "confirm",
+        "message": "删除这条批注？\nB-01 · 替换",
+        "policy": "dismiss"
+      },
+      "count": 4,
+      "notesOnDisk": 4,
+      "status": "待应用 4 条批注"
+    },
+    "accept": {
+      "policy": "accept",
+      "dialog": {
+        "type": "confirm",
+        "message": "删除这条批注？\nB-01 · 替换",
+        "policy": "accept"
+      },
+      "count": 3,
+      "notesOnDisk": 3,
+      "status": "已删除批注（已保存 3 条）"
+    },
+    "hashAfter": "e241819d7a662e63f9fd8089c336ee15667d391956676c4ddea8a2ff6f07e49b",
+    "fileChanged": true
+  },
+  "proposalApprove": {
+    "id": "http-demo-3",
+    "before": {
+      "docName": "spec-ch2-B-1.0.json",
+      "badge": "1",
+      "pending": 1
+    },
+    "after": {
+      "docName": "spec-ch2-B-1.0.json",
+      "badge": "0",
+      "count": "(0 待审 / 1)",
+      "approvedItems": 1,
+      "pendingItems": 0,
+      "statusMsg": "提案 http-demo-3 已批准：页规格副本已更新并重预览",
+      "previewItems": 24
+    },
+    "originalSpecUnchanged": true,
+    "specFilesBefore": [
+      "spec.json"
+    ],
+    "specFilesAfter": [
+      "spec-编辑后.json",
+      "spec-编辑后.json.rev.json",
+      "spec.json"
+    ],
+    "specBefore": {
+      "hash": "f82540d2f05ec0866adcd29f7e84056c181af7df941793297846f1749ae094e0",
+      "size": 5956
+    }
+  },
+  "placeholder": {
+    "uiPlaceholderCount": 0
+  }
+}

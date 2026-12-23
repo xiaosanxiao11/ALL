@@ -1,0 +1,466 @@
+{
+  "note": "WCAG 2.2 AA ratios computed from actual getComputedStyle values captured in interaction.json (force-pseudo-state; 1440x920 Edge headless). Text threshold 4.5:1; non-text/control boundary/focus ring 3:1. Disabled row is reference only.",
+  "samples": {
+    "primary-default": {
+      "selector": "#btnPreview",
+      "forced": [],
+      "type": "primary",
+      "metrics": {
+        "text": {
+          "ratio": 6.16,
+          "threshold": 4.5,
+          "pass": true
+        }
+      },
+      "shot": "shots/primary-default.png"
+    },
+    "primary-hover": {
+      "selector": "#btnPreview",
+      "forced": [
+        "hover"
+      ],
+      "type": "primary",
+      "metrics": {
+        "text": {
+          "ratio": 8.75,
+          "threshold": 4.5,
+          "pass": true
+        }
+      },
+      "shot": "shots/primary-hover.png"
+    },
+    "primary-focus": {
+      "selector": "#btnPreview",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "type": "primary",
+      "metrics": {
+        "text": {
+          "ratio": 8.75,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "outline": {
+          "ratio": 6.16,
+          "width": "2px",
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/primary-focus.png"
+    },
+    "primary-active": {
+      "selector": "#btnPreview",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "type": "primary",
+      "metrics": {
+        "text": {
+          "ratio": 8.75,
+          "threshold": 4.5,
+          "pass": true
+        }
+      },
+      "shot": "shots/primary-active.png"
+    },
+    "default-default": {
+      "selector": "#btnOpenSpec",
+      "forced": [],
+      "type": "default",
+      "metrics": {
+        "text": {
+          "ratio": 16.56,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 3.36,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/default-default.png"
+    },
+    "default-hover": {
+      "selector": "#btnOpenSpec",
+      "forced": [
+        "hover"
+      ],
+      "type": "default",
+      "metrics": {
+        "text": {
+          "ratio": 6.16,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 6.16,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/default-hover.png"
+    },
+    "default-focus": {
+      "selector": "#btnOpenSpec",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "type": "default",
+      "metrics": {
+        "text": {
+          "ratio": 6.16,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 6.16,
+          "threshold": 3.0,
+          "pass": true
+        },
+        "outline": {
+          "ratio": 6.16,
+          "width": "2px",
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/default-focus.png"
+    },
+    "default-active": {
+      "selector": "#btnOpenSpec",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "type": "default",
+      "metrics": {
+        "text": {
+          "ratio": 8.75,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 8.75,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/default-active.png"
+    },
+    "textbtn-default": {
+      "selector": "#btnZoomOut",
+      "forced": [],
+      "type": "text",
+      "metrics": {
+        "text": {
+          "ratio": 16.56,
+          "threshold": 4.5,
+          "pass": true
+        }
+      },
+      "shot": "shots/textbtn-default.png"
+    },
+    "textbtn-hover": {
+      "selector": "#btnZoomOut",
+      "forced": [
+        "hover"
+      ],
+      "type": "text",
+      "metrics": {
+        "text": {
+          "ratio": 15.97,
+          "threshold": 4.5,
+          "pass": true
+        }
+      },
+      "shot": "shots/textbtn-hover.png"
+    },
+    "textbtn-focus": {
+      "selector": "#btnZoomOut",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "type": "text",
+      "metrics": {
+        "text": {
+          "ratio": 15.97,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "outline": {
+          "ratio": 6.16,
+          "width": "2px",
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/textbtn-focus.png"
+    },
+    "textbtn-active": {
+      "selector": "#btnZoomOut",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "type": "text",
+      "metrics": {
+        "text": {
+          "ratio": 15.39,
+          "threshold": 4.5,
+          "pass": true
+        }
+      },
+      "shot": "shots/textbtn-active.png"
+    },
+    "disabled-default": {
+      "selector": "#btnApprovePage",
+      "forced": [],
+      "type": "disabled",
+      "metrics": {
+        "reference": true
+      },
+      "shot": "shots/disabled-default.png"
+    },
+    "input-default": {
+      "selector": "#noteNew",
+      "forced": [],
+      "type": "input",
+      "metrics": {
+        "border": {
+          "ratio": 4.95,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/input-default.png"
+    },
+    "input-hover": {
+      "selector": "#noteNew",
+      "forced": [
+        "hover"
+      ],
+      "type": "input",
+      "metrics": {
+        "border": {
+          "ratio": 6.16,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/input-hover.png"
+    },
+    "input-focus": {
+      "selector": "#noteNew",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "type": "input",
+      "metrics": {
+        "border": {
+          "ratio": 6.16,
+          "threshold": 3.0,
+          "pass": true
+        },
+        "ring": {
+          "ratio": 6.16,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/input-focus.png"
+    },
+    "input-old-default": {
+      "selector": "#noteOld",
+      "forced": [],
+      "type": "input",
+      "metrics": {
+        "border": {
+          "ratio": 4.95,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/input-old-default.png"
+    },
+    "danger-default": {
+      "selector": "#btnDelPage",
+      "forced": [],
+      "type": "danger",
+      "metrics": {
+        "text": {
+          "ratio": 5.57,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 5.57,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/danger-default.png"
+    },
+    "danger-hover": {
+      "selector": "#btnDelPage",
+      "forced": [
+        "hover"
+      ],
+      "type": "danger",
+      "metrics": {
+        "text": {
+          "ratio": 5.34,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 5.34,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/danger-hover.png"
+    },
+    "danger-focus": {
+      "selector": "#btnDelPage",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "type": "danger",
+      "metrics": {
+        "text": {
+          "ratio": 5.34,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 5.34,
+          "threshold": 3.0,
+          "pass": true
+        },
+        "outline": {
+          "ratio": 6.16,
+          "width": "2px",
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/danger-focus.png"
+    },
+    "danger-active": {
+      "selector": "#btnDelPage",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "type": "danger",
+      "metrics": {
+        "text": {
+          "ratio": 5.34,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 5.34,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/danger-active.png"
+    },
+    "reject-default": {
+      "selector": "#btnBatchReject",
+      "forced": [],
+      "type": "danger",
+      "metrics": {
+        "text": {
+          "ratio": 5.57,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 5.57,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/reject-default.png"
+    },
+    "reject-hover": {
+      "selector": "#btnBatchReject",
+      "forced": [
+        "hover"
+      ],
+      "type": "danger",
+      "metrics": {
+        "text": {
+          "ratio": 5.34,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 5.34,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/reject-hover.png"
+    },
+    "reject-focus": {
+      "selector": "#btnBatchReject",
+      "forced": [
+        "focus",
+        "focus-visible"
+      ],
+      "type": "danger",
+      "metrics": {
+        "text": {
+          "ratio": 5.34,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 5.34,
+          "threshold": 3.0,
+          "pass": true
+        },
+        "outline": {
+          "ratio": 6.16,
+          "width": "2px",
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/reject-focus.png"
+    },
+    "reject-active": {
+      "selector": "#btnBatchReject",
+      "forced": [
+        "active",
+        "hover"
+      ],
+      "type": "danger",
+      "metrics": {
+        "text": {
+          "ratio": 5.34,
+          "threshold": 4.5,
+          "pass": true
+        },
+        "border": {
+          "ratio": 5.34,
+          "threshold": 3.0,
+          "pass": true
+        }
+      },
+      "shot": "shots/reject-active.png"
+    }
+  }
+}

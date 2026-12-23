@@ -1,0 +1,25 @@
+{
+  "capturedAt": "2026-12-23T14:31:22.430Z",
+  "errors": [],
+  "action": "single proposal reject (actual click)",
+  "before": {
+    "badge": "1",
+    "pending": 1,
+    "count": "(1 待审 / 1)"
+  },
+  "after": {
+    "badge": "0",
+    "count": "(0 待审 / 1)",
+    "pendingItems": 0,
+    "rejectedItems": 1,
+    "statusMsg": "提案 http-demo-3：已拒绝"
+  },
+  "specFilesBefore": [
+    "spec.json"
+  ],
+  "specFilesAfter": [
+    "spec.json"
+  ],
+  "originalSpecUnchanged": true,
+  "screenshot": "full-09-proposal-rejected.png"
+}

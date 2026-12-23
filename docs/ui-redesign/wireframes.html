@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAL 工作台 UI 前置 · 灰盒线框（W1～W4b）</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: #dcdcdc; color: #1f1f1f; font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; }
+.gallery { display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 24px 0 40px; }
+.shot { width: 1440px; }
+.shot > h2 { margin: 0 0 8px; font-size: 17px; font-weight: 700; color: #222; }
+.shot > p { margin: 8px 0 0; font-size: 13px; color: #444; line-height: 1.6; }
+.screen { width: 1440px; height: 920px; background: #f1f1f1; display: flex; flex-direction: column; overflow: hidden; position: relative; border: 1px solid #8f8f8f; }
+.topbar { flex: none; height: 46px; background: #fff; border-bottom: 1px solid #c8c8c8; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 13px; }
+.brand { background: #222; color: #fff; font-weight: 700; font-size: 11px; letter-spacing: .6px; padding: 4px 7px; border-radius: 2px; }
+.topbar .appname { font-weight: 700; font-size: 13px; }
+.topbar .divider { width: 1px; height: 18px; background: #cfcfcf; margin: 0 2px; }
+.topbar .projname { font-size: 12px; color: #333; }
+.chip { font-family: Consolas, "Courier New", monospace; font-size: 12px; color: #555; background: #f0f0f0; border: 1px solid #d4d4d4; padding: 2px 7px; border-radius: 2px; white-space: nowrap; }
+.spacer { flex: 1; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 32px; padding: 0 12px; border: 1px solid #b5b5b5; background: #fff; color: #222; font-size: 12px; font-family: inherit; border-radius: 3px; white-space: nowrap; flex: none; }
+.btn.primary { background: #222; border-color: #222; color: #fff; font-weight: 700; }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.sm { height: 26px; padding: 0 8px; font-size: 11px; }
+.btn.lg { height: 42px; padding: 0 22px; font-size: 14px; }
+.btn.dashed { border-style: dashed; }
+.btn.disabled { opacity: .38; }
+.layout { flex: 1; display: flex; min-height: 0; }
+.sider { flex: none; width: 240px; background: #fafafa; border-right: 1px solid #c8c8c8; display: flex; flex-direction: column; min-height: 0; }
+.caption { flex: none; font-size: 11px; color: #777; font-weight: 700; letter-spacing: .4px; padding: 12px 16px 6px; }
+.steps { list-style: none; margin: 0; padding: 0 8px 10px; flex: none; }
+.step { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border-left: 3px solid transparent; border-radius: 2px; margin-bottom: 3px; color: #444; font-size: 13px; }
+.step .no { flex: none; width: 20px; height: 20px; border: 1px solid #8e8e8e; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: #444; }
+.step .desc { margin-left: auto; font-size: 11px; color: #888; }
+.step.active { background: #e4e4e4; border-left-color: #222; color: #111; font-weight: 700; }
+.step.active .no { background: #222; border-color: #222; color: #fff; }
+.step.active .desc { color: #444; }
+.tree { flex: 1; overflow: hidden; padding: 2px 8px 10px; }
+.tree-cap { display: flex; justify-content: space-between; font-size: 11px; color: #777; padding: 8px 6px 4px; border-top: 1px solid #d6d6d6; margin-top: 2px; }
+.page-row { display: flex; align-items: center; gap: 6px; padding: 6px 6px; margin-top: 4px; background: #e9e9e9; border-radius: 2px; font-size: 12px; font-weight: 700; color: #222; }
+.page-row .pid { flex: none; font-family: Consolas, monospace; font-size: 11px; background: #d6d6d6; padding: 1px 4px; }
+.page-row .ptitle { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.page-row .caret { color: #666; font-size: 10px; }
+.blk { display: flex; justify-content: space-between; align-items: center; padding: 5px 4px 5px 18px; font-size: 11px; color: #555; border-left: 2px solid transparent; }
+.blk .role { font-family: Consolas, monospace; }
+.blk.sel { background: #e1e1e1; border-left-color: #222; color: #111; font-weight: 700; }
+.tree .collapsed { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 22px; margin-top: 4px; color: #333; font-size: 12px; }
+.tree .collapsed .pid { font-family: Consolas, monospace; font-size: 11px; color: #666; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #f1f1f1; }
+.toolbar { flex: none; height: 54px; background: #fff; border-bottom: 1px solid #c8c8c8; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.toolbar .grow { flex: 1; }
+.toolbar .hint { font-size: 11px; color: #888; }
+.zoom { display: flex; align-items: center; gap: 1px; background: #efefef; border: 1px solid #d6d6d6; border-radius: 3px; padding: 2px; }
+.zoom span { font-size: 11px; padding: 2px 6px; min-width: 24px; text-align: center; color: #333; }
+.preview { flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; background: #e3e3e3; }
+.paper { width: 780px; height: 552px; flex: none; background: #fff; border: 1px solid #9f9f9f; box-shadow: 0 2px 10px rgba(0,0,0,.16); margin: 0 auto; padding: 30px 44px 28px; position: relative; }
+.paper .p-meta { display: flex; justify-content: space-between; font-size: 10px; color: #888; margin-bottom: 7px; }
+.paper .secno { font-size: 12px; font-weight: 700; color: #555; margin-bottom: 8px; }
+.paper .pt { font-size: 25px; font-weight: 700; margin: 0 0 10px; letter-spacing: .2px; }
+.paper .lead { font-size: 12.5px; color: #555; line-height: 1.6; margin: 0; }
+.paper .cols { display: flex; gap: 28px; margin-top: 22px; }
+.paper .col { flex: 1; min-width: 0; }
+.paper .h2 { font-size: 14px; font-weight: 700; margin: 0 0 6px; }
+.paper .h2 + p { margin: 0 0 13px; font-size: 11.5px; line-height: 1.75; color: #333; }
+.paper .fig { flex: none; width: 242px; height: 280px; border: 1px dashed #8e8e8e; background: #f4f4f4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #888; font-size: 11px; margin-top: 2px; }
+.paper .fig .inside { border: 1px solid #bbb; width: 78%; height: 58%; display: grid; place-items: center; background: #ededed; }
+.paper .figcap { font-size: 10px; color: #777; margin-top: 5px; text-align: center; }
+.seltext { background: #dedede; outline: 2px solid #222; outline-offset: 1px; padding: 0 1px; font-weight: 700; }
+.sel-badge { position: absolute; left: 44px; top: 175px; font-size: 10px; background: #222; color: #fff; padding: 3px 7px; border-radius: 2px; white-space: nowrap; }
+.side { flex: none; width: 340px; background: #fafafa; border-left: 1px solid #c8c8c8; display: flex; flex-direction: column; min-height: 0; }
+.side-head { flex: none; height: 46px; background: #fff; border-bottom: 1px solid #c8c8c8; padding: 0 16px; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
+.side-head .cnt { font-weight: 400; font-size: 11px; color: #666; margin-left: auto; }
+.side-body { flex: 1; overflow: hidden; }
+.block { padding: 12px 16px; border-bottom: 1px solid #d4d4d4; }
+.block h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: #333; display: flex; align-items: center; gap: 6px; }
+.block h3 .r { margin-left: auto; font-weight: 400; font-size: 10px; color: #777; }
+.kv { display: grid; grid-template-columns: 62px 1fr; gap: 6px 8px; font-size: 12px; }
+.kv .k { color: #777; }
+.kv .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #222; }
+.kv .v.mono { font-family: Consolas, monospace; font-size: 11px; }
+.muted { color: #777; font-size: 12px; }
+.note { color: #666; font-size: 11px; line-height: 1.55; }
+.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; background: #f1f1f1; padding-bottom: 12px; }
+.empty .ico { width: 58px; height: 58px; border: 1px dashed #aaa; display: grid; place-items: center; color: #999; font-size: 30px; background: #e9e9e9; }
+.empty .t { font-size: 18px; font-weight: 700; color: #333; margin-top: 6px; }
+.empty .h { font-size: 12px; color: #777; }
+.empty .btn { margin-top: 12px; }
+.empty .foot { font-size: 11px; color: #888; margin-top: 2px; }
+.footer { flex: none; height: 30px; background: #fff; border-top: 1px solid #c8c8c8; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 11px; color: #555; }
+.footer .sp { flex: 1; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #222; flex: none; }
+.dot.hollow { background: #fff; border: 1px solid #444; }
+.tag { display: inline-block; flex: none; font-size: 10px; border: 1px solid #9e9e9e; background: #efefef; color: #333; padding: 1px 5px; border-radius: 2px; white-space: nowrap; }
+.tag.dark { background: #222; border-color: #222; color: #fff; }
+.tag.dash { border-style: dashed; background: #fff; }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.quick .btn { height: 28px; font-size: 11px; padding: 0 6px; width: 100%; }
+.field { margin-bottom: 7px; }
+.field .lbl { font-size: 11px; color: #666; margin-bottom: 3px; display: block; }
+.input { height: 28px; border: 1px solid #b5b5b5; background: #fff; border-radius: 2px; padding: 4px 8px; font-size: 12px; color: #222; display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.input.ph { color: #999; }
+.input.tall { height: 48px; align-items: flex-start; white-space: normal; line-height: 1.45; }
+.input.sel { border-color: #222; outline: 1px solid #222; outline-offset: -2px; }
+.form-row { display: flex; align-items: flex-end; gap: 6px; }
+.form-row .field { flex: 1; margin-bottom: 0; }
+.pitem { border: 1px solid #c9c9c9; background: #fff; border-left: 3px solid #666; padding: 5px 7px 6px; margin-top: 6px; font-size: 11px; line-height: 1.45; }
+.pitem .meta { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #666; margin-bottom: 2px; }
+.pitem .txt { color: #222; }
+.pitem .ops { display: flex; gap: 4px; margin-top: 4px; }
+.mini { border: 1px solid #aaa; background: #f8f8f8; padding: 1px 6px; font-size: 10px; border-radius: 2px; color: #333; }
+.split-line { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #777; margin: 4px 0 2px; }
+.split-line::before, .split-line::after { content: ""; flex: 1; height: 1px; background: #d6d6d6; }
+.result { flex: 1; min-width: 0; overflow: hidden; padding: 18px 20px 14px; background: #ececec; }
+.banner { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #222; padding: 14px 18px; }
+.banner .ok { width: 38px; height: 38px; background: #222; color: #fff; display: grid; place-items: center; font-size: 24px; font-weight: 700; border-radius: 2px; flex: none; }
+.banner .bt { font-size: 18px; font-weight: 700; }
+.banner .bs { font-size: 11px; color: #666; margin-top: 3px; }
+.banner .state { margin-left: auto; text-align: right; font-size: 11px; color: #555; line-height: 1.6; }
+.metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+.metric { background: #fff; border: 1px solid #c8c8c8; padding: 9px 11px; }
+.metric .mk { font-size: 10px; color: #777; }
+.metric .mv { font-size: 20px; font-weight: 700; margin-top: 2px; }
+.metric .mn { font-size: 10px; color: #777; margin-top: 1px; }
+.panel { background: #fff; border: 1px solid #c8c8c8; margin-top: 10px; }
+.panel .ph { display: flex; align-items: center; font-size: 12px; font-weight: 700; padding: 8px 11px; border-bottom: 1px solid #d4d4d4; background: #f8f8f8; }
+.panel .ph .m { margin-left: auto; font-weight: 400; font-size: 10px; color: #777; }
+.file-row { display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-bottom: 1px solid #e2e2e2; font-size: 11px; }
+.file-row:last-child { border-bottom: none; }
+.file-row .fic { width: 24px; height: 18px; border: 1px solid #888; font-size: 8px; display: grid; place-items: center; color: #555; font-family: Consolas, monospace; flex: none; }
+.file-row .fname { font-family: Consolas, "Microsoft YaHei UI", monospace; font-size: 11px; color: #222; }
+.file-row .fmeta { margin-left: auto; color: #888; font-size: 10px; }
+.checks { display: flex; flex-wrap: wrap; gap: 5px; padding: 9px 11px; }
+.check { font-size: 10px; border: 1px solid #bbb; background: #f4f4f4; padding: 2px 6px; border-radius: 2px; color: #333; }
+.check::before { content: "✓ "; font-weight: 700; }
+.overlay { position: absolute; inset: 0; background: rgba(0,0,0,.38); display: flex; align-items: center; justify-content: center; z-index: 5; }
+.modal { background: #fff; border: 1px solid #444; box-shadow: 0 10px 34px rgba(0,0,0,.35); border-radius: 4px; overflow: hidden; }
+.modal.w-switch { width: 700px; }
+.modal.w-new { width: 760px; }
+.modal-head { height: 48px; display: flex; align-items: center; padding: 0 18px; border-bottom: 1px solid #d4d4d4; font-size: 14px; font-weight: 700; }
+.modal-head .x { margin-left: auto; color: #555; font-size: 16px; }
+.tabs { display: flex; gap: 24px; padding: 0 18px; border-bottom: 1px solid #d4d4d4; font-size: 12px; color: #777; }
+.tabs .tab { padding: 10px 0 9px; border-bottom: 2px solid transparent; }
+.tabs .tab.on { color: #111; font-weight: 700; border-bottom-color: #222; }
+.modal-body { padding: 14px 18px 16px; }
+.modal-foot { border-top: 1px solid #d4d4d4; background: #f7f7f7; padding: 10px 18px; display: flex; gap: 8px; align-items: center; }
+.modal-foot .grow { flex: 1; }
+.project-card { display: flex; align-items: center; gap: 10px; border: 1px solid #bdbdbd; background: #fafafa; padding: 10px 12px; margin-top: 8px; }
+.project-card.sel { border-color: #222; background: #ececec; }
+.radio { width: 12px; height: 12px; border: 1px solid #555; border-radius: 50%; flex: none; }
+.radio.on { background: #222; box-shadow: inset 0 0 0 2px #fff; }
+.project-card .pn { font-size: 13px; font-weight: 700; }
+.project-card .pm { font-size: 10px; color: #666; margin-top: 3px; font-family: Consolas, "Microsoft YaHei UI", monospace; }
+.section-label { font-size: 11px; font-weight: 700; color: #444; margin: 12px 0 6px; padding-top: 8px; border-top: 1px solid #dedede; }
+.section-label.first { margin-top: 2px; border-top: none; padding-top: 0; }
+.err-box { margin-top: 8px; border: 1px dashed #666; background: #f1f1f1; padding: 6px 8px; font-size: 11px; color: #333; }
+.appshell { flex: 1; display: flex; min-height: 0; background: #f1f1f1; }
+.ghost-line { height: 12px; background: #ddd; margin: 10px 0; }
+</style>
+</head>
+<body>
+<main class="gallery">
+
+<!-- ==================== W1 ==================== -->
+<section class="shot" id="w1">
+<h2>W1 · 审阅（首次进入，预览为空）</h2>
+<div class="screen" id="screen-w1">
+  <div class="topbar">
+    <span class="brand">AAL</span><span class="appname">编排工作台</span><span class="divider"></span>
+    <span class="projname">滨海新区中试基地</span><span class="chip">spec-ch2-B-1.0.json</span>
+    <span class="spacer"></span>
+    <span class="btn sm ghost">协作提案 <b>1</b></span><span class="btn sm ghost">项目</span>
+  </div>
+  <div class="layout">
+    <aside class="sider">
+      <div class="caption">工作流</div>
+      <ol class="steps">
+        <li class="step active"><span class="no">1</span><span>审阅</span><span class="desc">预览与判断</span></li>
+        <li class="step"><span class="no">2</span><span>修改</span><span class="desc">批注与修正</span></li>
+        <li class="step"><span class="no">3</span><span>并入</span><span class="desc">出件与校验</span></li>
+      </ol>
+      <div class="tree">
+        <div class="tree-cap"><span>页面结构</span><span>3 页</span></div>
+        <div class="page-row"><span class="caret">▾</span><span class="pid">B-01</span><span class="ptitle">2.1 结构选型条件</span></div>
+        <div class="blk"><span class="role">band</span><span>c0+6 r0+2</span></div>
+        <div class="blk sel"><span class="role">panel</span><span>c0+6 r2+1</span></div>
+        <div class="blk"><span class="role">panel</span><span>c0+6 r3+1</span></div>
+        <div class="blk"><span class="role">figure</span><span>c6+6</span></div>
+        <div class="collapsed"><span class="caret">▸</span><span class="pid">B-02</span><span>2.2 基础选型条件</span></div>
+        <div class="collapsed"><span class="caret">▸</span><span class="pid">B-03</span><span>2.3 结构经济与合理性原则</span></div>
+      </div>
+    </aside>
+    <section class="main">
+      <div class="toolbar">
+        <span class="btn">重新加载规格</span><span class="btn">页规格工具 ▾</span>
+        <span class="hint">只读加载，不改原件</span><span class="grow"></span>
+        <span class="zoom"><span>−</span><span>缩放</span><span>＋</span><span>⤢</span></span>
+      </div>
+      <div class="empty">
+        <div class="ico">▤</div>
+        <div class="t">尚未生成预览</div>
+        <div class="h">生成后可在此审阅版面；修改写入副本，原件不动。</div>
+        <span class="btn primary lg">▶　生成预览</span>
+        <div class="foot">主操作固定可见 · 生成产物只写入工作目录</div>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="side-head">审阅 <span class="cnt">B-01 已选</span></div>
+      <div class="side-body">
+        <div class="block">
+          <h3>当前页规格</h3>
+          <div class="kv">
+            <span class="k">项目</span><span class="v">滨海新区中试基地</span>
+            <span class="k">版本</span><span class="v mono">spec-ch2-B-1.0</span>
+            <span class="k">页数</span><span class="v">3 页</span>
+            <span class="k">工作目录</span><span class="v mono">outputs\M6通用性</span>
+          </div>
+        </div>
+        <div class="block">
+          <h3>排布告警 <span class="r">生成后显示</span></h3>
+          <div class="note">每页告警数与摘要集中在此；点一条可定位到对应页。</div>
+        </div>
+        <div class="block">
+          <h3>已保存批注</h3>
+          <div class="note">4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。</div>
+        </div>
+        <div class="block">
+          <h3>接下来</h3>
+          <div class="note">① 生成并审阅预览 → ② 修改并重新预览 → ③ 出件与校验。<br>未应用的批注不会影响当前规格。</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="footer"><span class="dot hollow"></span><span>就绪 · 已加载页规格 spec-ch2-B-1.0</span><span class="sp"></span><span>原件只读 · 写入仅副本</span></div>
+</div>
+<p>说明：空态主按钮只做「生成预览」一件事；页规格、告警、已保存批注分区展示，不再把大纲/网格/提案堆在同一栏。</p>
+</section>
+
+<!-- ==================== W1b ==================== -->
+<section class="shot" id="w1b">
+<h2>W1b · 审阅（已生成预览，0 条告警，4 条批注尚未应用）</h2>
+<div class="screen" id="screen-w1b">
+  <div class="topbar">
+    <span class="brand">AAL</span><span class="appname">编排工作台</span><span class="divider"></span>
+    <span class="projname">滨海新区中试基地</span><span class="chip">spec-ch2-B-1.0.json</span>
+    <span class="spacer"></span>
+    <span class="btn sm ghost">协作提案 <b>1</b></span><span class="btn sm ghost">项目</span>
+  </div>
+  <div class="layout">
+    <aside class="sider">
+      <div class="caption">工作流</div>
+      <ol class="steps">
+        <li class="step active"><span class="no">1</span><span>审阅</span><span class="desc">预览与判断</span></li>
+        <li class="step"><span class="no">2</span><span>修改</span><span class="desc">批注与修正</span></li>
+        <li class="step"><span class="no">3</span><span>并入</span><span class="desc">出件与校验</span></li>
+      </ol>
+      <div class="tree">
+        <div class="tree-cap"><span>页面结构</span><span>3 页</span></div>
+        <div class="page-row"><span class="caret">▾</span><span class="pid">B-01</span><span class="ptitle">2.1 结构选型条件</span></div>
+        <div class="blk"><span class="role">band</span><span>c0+6 r0+2</span></div>
+        <div class="blk"><span class="role">panel</span><span>c0+6 r2+1</span></div>
+        <div class="blk"><span class="role">panel</span><span>c0+6 r3+1</span></div>
+        <div class="blk"><span class="role">figure</span><span>c6+6</span></div>
+        <div class="collapsed"><span class="caret">▸</span><span class="pid">B-02</span><span>2.2 基础选型条件</span></div>
+        <div class="collapsed"><span class="caret">▸</span><span class="pid">B-03</span><span>2.3 结构经济与合理性原则</span></div>
+      </div>
+    </aside>
+    <section class="main">
+      <div class="toolbar">
+        <span class="btn">重新生成预览</span><span class="btn">页规格工具 ▾</span>
+        <span class="grow"></span>
+        <span class="btn primary">进入修改 →</span>
+        <span class="zoom"><span>−</span><span>53%</span><span>＋</span><span>⤢</span></span>
+      </div>
+      <div class="preview">
+        <div class="paper">
+          <div class="p-meta"><span>B-01 · 预览（适应宽度 53%）</span><span>点击块或文字项可定位</span></div>
+          <div class="secno">2.1</div>
+          <div class="pt">结构选型条件由工艺净高与限高反推</div>
+          <p class="lead">中试车间标准层 5.9 m，四层通高 23.6 m；综合楼檐高 31.95 m，距 32 m 限高仅 0.05 m。</p>
+          <div class="cols">
+            <div class="col">
+              <div class="h2">01　中试车间</div>
+              <p>层高按反应釜净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。</p>
+              <div class="h2">02　综合楼</div>
+              <p>檐高 31.95 m，距 32 m 限高仅 0.05 m，女儿墙、擦窗机、屋面设备同步核算。</p>
+            </div>
+            <div>
+              <div class="fig"><div class="inside">图框占位（不置图）</div></div>
+              <div class="figcap">中试车间标准层剖面示意</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="side-head">审阅 <span class="cnt">B-01 已选</span></div>
+      <div class="side-body">
+        <div class="block">
+          <h3>当前页规格</h3>
+          <div class="kv">
+            <span class="k">项目</span><span class="v">滨海新区中试基地</span>
+            <span class="k">版本</span><span class="v mono">spec-ch2-B-1.0</span>
+            <span class="k">页数</span><span class="v">3 页</span>
+            <span class="k">工作目录</span><span class="v mono">outputs\M6通用性</span>
+          </div>
+        </div>
+        <div class="block">
+          <h3>排布告警 <span class="r">3 页 · 0 条</span></h3>
+          <div class="note" style="line-height:1.9;">B-01　结构选型条件　　4 块　0 告警<br>B-02　基础选型条件　　4 块　0 告警<br>B-03　结构经济与合理性原则　4 块　0 告警</div>
+        </div>
+        <div class="block">
+          <h3>已保存批注 <span class="r">待应用 4 条</span></h3>
+          <div class="note">B-01 2 条、B-02 1 条、B-03 1 条。尚未应用，不影响当前预览；应用会写入副本并重预览。</div>
+        </div>
+        <div class="block">
+          <h3>接下来</h3>
+          <div class="note">预览可接受：进入修改或直接并入。<br>发现问题：进入修改，在预览上选中对象后批注或替换文字。</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="footer"><span class="dot"></span><span>预览已生成 · 3 页 · 告警 0</span><span class="sp"></span><span>当前规格 spec-ch2-B-1.0 · 原件只读</span></div>
+</div>
+<p>说明：预览生成后主按钮切为「进入修改」，原「生成预览」降为次按钮「重新生成预览」；排布告警按页列出真实条数，未应用批注与当前预览明确区分。</p>
+</section>
+
+<!-- ==================== W2 ==================== -->
+<section class="shot" id="w2">
+<h2>W2 · 审校修改（选中文字项后录入批注；4 条待应用）</h2>
+<div class="screen" id="screen-w2">
+  <div class="topbar">
+    <span class="brand">AAL</span><span class="appname">编排工作台</span><span class="divider"></span>
+    <span class="projname">滨海新区中试基地</span><span class="chip">spec-ch2-B-1.0.json</span>
+    <span class="spacer"></span>
+    <span class="btn sm ghost">协作提案 <b>1</b></span><span class="btn sm ghost">项目</span>
+  </div>
+  <div class="layout">
+    <aside class="sider">
+      <div class="caption">工作流</div>
+      <ol class="steps">
+        <li class="step"><span class="no">1</span><span>审阅</span><span class="desc">预览与判断</span></li>
+        <li class="step active"><span class="no">2</span><span>修改</span><span class="desc">批注与修正</span></li>
+        <li class="step"><span class="no">3</span><span>并入</span><span class="desc">出件与校验</span></li>
+      </ol>
+      <div class="tree">
+        <div class="tree-cap"><span>页面结构</span><span>3 页</span></div>
+        <div class="page-row"><span class="caret">▾</span><span class="pid">B-01</span><span class="ptitle">2.1 结构选型条件</span></div>
+        <div class="blk"><span class="role">band</span><span>c0+6 r0+2</span></div>
+        <div class="blk sel"><span class="role">panel</span><span>c0+6 r2+1</span></div>
+        <div class="blk"><span class="role">panel</span><span>c0+6 r3+1</span></div>
+        <div class="blk"><span class="role">figure</span><span>c6+6</span></div>
+        <div class="collapsed"><span class="caret">▸</span><span class="pid">B-02</span><span>2.2 基础选型条件</span></div>
+        <div class="collapsed"><span class="caret">▸</span><span class="pid">B-03</span><span>2.3 结构经济与合理性原则</span></div>
+      </div>
+    </aside>
+    <section class="main">
+      <div class="toolbar">
+        <span class="btn primary">应用批注并刷新预览</span>
+        <span class="btn">刷新批注</span><span class="btn">查看差异</span><span class="btn ghost">更多 ▾</span>
+        <span class="grow"></span>
+        <span class="zoom"><span>−</span><span>53%</span><span>＋</span><span>⤢</span></span>
+      </div>
+      <div class="preview">
+        <div class="paper">
+          <div class="p-meta"><span>B-01 · 预览（适应宽度 53%）</span><span>已选：B-01 · 块1 · 项1「层高」</span></div>
+          <div class="secno">2.1</div>
+          <div class="pt">结构选型条件由工艺净高与限高反推</div>
+          <p class="lead">中试车间标准层 5.9 m，四层通高 23.6 m；综合楼檐高 31.95 m，距 32 m 限高仅 0.05 m。</p>
+          <div class="cols">
+            <div class="col">
+              <div class="h2">01　中试车间</div>
+              <p><span class="seltext">层高</span>按反应釜净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。</p>
+              <div class="h2">02　综合楼</div>
+              <p>檐高 31.95 m，距 32 m 限高仅 0.05 m，女儿墙、擦窗机、屋面设备同步核算。</p>
+            </div>
+            <div>
+              <div class="fig"><div class="inside">图框占位（不置图）</div></div>
+              <div class="figcap">中试车间标准层剖面示意</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="side-head">审校修改 <span class="cnt">待应用 4 条</span></div>
+      <div class="side-body">
+        <div class="block">
+          <h3>当前选中 <span class="r">B-01 · 块1 · 项1</span></h3>
+          <div class="note">正文：「…<b>层高</b>按反应釜净高、精馏塔分段…」</div>
+          <div class="quick">
+            <span class="btn">批准本页</span><span class="btn">加批注</span>
+            <span class="btn">改整项文字</span><span class="btn">替换选中文字</span>
+          </div>
+        </div>
+        <div class="block">
+          <h3>新增「替换选中文字」</h3>
+          <div class="form-row">
+            <label class="field"><span class="lbl">原文</span><span class="input">层高</span></label>
+            <span style="padding-bottom:5px;color:#777;">→</span>
+            <label class="field"><span class="lbl">新文</span><span class="input sel">净高</span></label>
+          </div>
+          <div class="field" style="margin-top:6px;"><span class="lbl">说明（可选）</span><span class="input tall ph">写明依据或待核事项…</span></div>
+          <div class="btn-row" style="display:flex;gap:6px;"><span class="btn" style="height:28px;font-size:11px;">加入批注</span><span class="note" style="align-self:center;">未加入前不写入</span></div>
+        </div>
+        <div class="block">
+          <h3>待处理批注 <span class="r">4 条</span></h3>
+          <div class="pitem"><div class="meta"><span class="tag dark">替换</span><span>B-01 · 块1 · 项1</span></div><div class="txt">层高 → 净高</div><div class="ops"><span class="mini">定位</span><span class="mini">删除</span></div></div>
+          <div class="pitem"><div class="meta"><span class="tag">批注</span><span>B-01 · 块1</span></div><div class="txt">这一栏文字偏少，建议补一条工艺净高依据。</div><div class="ops"><span class="mini">定位</span><span class="mini">删除</span></div></div>
+          <div class="pitem"><div class="meta"><span class="tag dash">批准</span><span>B-02</span></div><div class="txt">（批准通过）</div><div class="ops"><span class="mini">定位</span><span class="mini">删除</span></div></div>
+          <div class="pitem"><div class="meta"><span class="tag">批注</span><span>B-03 · 块3</span></div><div class="txt">图框待补：结构体系选型与造价关系图。</div><div class="ops"><span class="mini">定位</span><span class="mini">删除</span></div></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="footer"><span class="dot"></span><span>待应用 4 条批注 · 当前规格 spec-ch2-B-1.0</span><span class="sp"></span><span>已选 B-01/块1/项1 · 副本写入，原件未改</span></div>
+</div>
+<p>说明：批注录入、列表、定位、应用在同一工作台完成；「应用批注并刷新预览」是本屏唯一主按钮；「清空」「恢复原规格」属危险动作，收进「更多」并二次确认。</p>
+</section>
+
+<!-- ==================== W3 ==================== -->
+<section class="shot" id="w3">
+<h2>W3 · 并入（已出件并校验通过；示例数据取自当前 M6 产物报告）</h2>
+<div class="screen" id="screen-w3">
+  <div class="topbar">
+    <span class="brand">AAL</span><span class="appname">编排工作台</span><span class="divider"></span>
+    <span class="projname">滨海新区中试基地</span><span class="chip">spec-ch2-B-1.0.json</span>
+    <span class="spacer"></span>
+    <span class="btn sm ghost">协作提案 <b>1</b></span><span class="btn sm ghost">项目</span>
+  </div>
+  <div class="layout">
+    <aside class="sider">
+      <div class="caption">工作流</div>
+      <ol class="steps">
+        <li class="step"><span class="no">1</span><span>审阅</span><span class="desc">预览与判断</span></li>
+        <li class="step"><span class="no">2</span><span>修改</span><span class="desc">批注与修正</span></li>
+        <li class="step active"><span class="no">3</span><span>并入</span><span class="desc">出件与校验</span></li>
+      </ol>
+      <div class="tree">
+        <div class="tree-cap"><span>页面结构</span><span>3 页</span></div>
+        <div class="page-row"><span class="caret">▸</span><span class="pid">B-01</span><span class="ptitle">2.1 结构选型条件</span></div>
+        <div class="collapsed"><span class="caret">▸</span><span class="pid">B-02</span><span>2.2 基础选型条件</span></div>
+        <div class="collapsed"><span class="caret">▸</span><span class="pid">B-03</span><span>2.3 结构经济与合理性原则</span></div>
+        <div class="note" style="padding:14px 6px;line-height:1.6;">本阶段只确认交付：不再直接改页规格或批注。需要返修时回「修改」。</div>
+      </div>
+    </aside>
+    <section class="main">
+      <div class="toolbar">
+        <span class="btn">重新出件</span><span class="btn">重新校验</span>
+        <span class="btn primary">打开产物目录</span>
+        <span class="grow"></span>
+        <span class="hint">产物目录：outputs\M6通用性\出件</span>
+      </div>
+      <div class="result">
+        <div class="banner">
+          <div class="ok">✓</div>
+          <div><div class="bt">校验通过 · ERR 0</div><div class="bs">出件产物已完成回读校验；请核对产物后确认本轮交付。</div></div>
+          <div class="state">当前状态：已出件、已校验<br>下一步：查看产物目录</div>
+        </div>
+        <div class="metric-grid">
+          <div class="metric"><div class="mk">页数</div><div class="mv">5</div><div class="mn">期望 5 · 通过</div></div>
+          <div class="metric"><div class="mk">文本项比对</div><div class="mv">43</div><div class="mn">与出件数据一致</div></div>
+          <div class="metric"><div class="mk">溢出</div><div class="mv">0</div><div class="mn">通过</div></div>
+          <div class="metric"><div class="mk">ERR</div><div class="mv">0</div><div class="mn">失败 0 项</div></div>
+        </div>
+        <div class="panel">
+          <div class="ph">产物 <span class="m">7 个文件 · 均为本次出件写入</span></div>
+          <div class="file-row"><span class="fic">ID</span><span class="fname">中试基地_M6_第2章B.indd</span><span class="fmeta">可编辑原生文件 · 约 1.1 MB</span></div>
+          <div class="file-row"><span class="fic">PDF</span><span class="fname">中试基地_M6_第2章B.pdf</span><span class="fmeta">5 页 · 420×297 mm</span></div>
+          <div class="file-row"><span class="fic">JSON</span><span class="fname">回读.json · 出件数据.json</span><span class="fmeta">回读记录／出件数据</span></div>
+          <div class="file-row"><span class="fic">MD</span><span class="fname">校验报告.md</span><span class="fmeta">ERR 0 条：页数、溢出、图框、文字压图、样式、目录页码、正文页、PDF</span></div>
+        </div>
+        <div class="panel">
+          <div class="ph">校验项摘要 <span class="m">取自 校验报告.md</span></div>
+          <div class="checks">
+            <span class="check">页数 5（期望 5）</span><span class="check">溢出 0</span><span class="check">图框 3 个</span><span class="check">文字压图 0 处</span><span class="check">样式命名 AAL 18 个</span><span class="check">目录页码 3/4/5</span><span class="check">正文页 3 页</span><span class="check">PDF 5 页</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="side-head">结果 <span class="cnt">本轮交付</span></div>
+      <div class="side-body">
+        <div class="block">
+          <h3>当前规格</h3>
+          <div class="kv">
+            <span class="k">项目</span><span class="v">滨海新区中试基地</span>
+            <span class="k">版本</span><span class="v mono">spec-ch2-B-1.0</span>
+            <span class="k">页数</span><span class="v">3 页正文 · 文档 5 页</span>
+            <span class="k">出件目录</span><span class="v mono">outputs\M6通用性\出件</span>
+          </div>
+        </div>
+        <div class="block">
+          <h3>本轮建议</h3>
+          <div class="note">先核对产物清单与校验摘要，再打开目录查看 .indd／.pdf。<br>如对结果有疑问：点「重新校验」；需要改内容：回「修改」。</div>
+        </div>
+        <div class="block">
+          <h3>边界</h3>
+          <div class="note">界面只显示实际运行结果；未校验不标通过。冻结、发布等后续动作不在本屏，仍按既有 CLI／流程执行。</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="footer"><span class="dot"></span><span>校验通过 · 可查看产物</span><span class="sp"></span><span>最近操作：出件成功、校验通过（示例）</span></div>
+</div>
+<p>说明：状态主按钮随流程切换：未出件→「出件」；已出件未校验→「校验」；校验通过→「打开产物目录」。出现 ERR 或出件失败时不进入成功态，保留报告/日志供重试。</p>
+</section>
+
+<!-- ==================== W4a ==================== -->
+<section class="shot" id="w4a">
+<h2>W4a · 项目（切换已有；当前仅 1 个有效项目）</h2>
+<div class="screen" id="screen-w4a">
+  <div class="topbar"><span class="brand">AAL</span><span class="appname">编排工作台</span><span class="divider"></span><span class="projname">滨海新区中试基地</span><span class="chip">spec-ch2-B-1.0.json</span><span class="spacer"></span><span class="btn sm ghost">项目</span></div>
+  <div class="appshell"><div style="flex:1;padding:30px;"><div class="ghost-line" style="width:220px;"></div><div class="ghost-line" style="width:520px;"></div><div class="ghost-line" style="width:680px;"></div><div class="ghost-line" style="width:410px;"></div></div></div>
+  <div class="overlay">
+    <div class="modal w-switch">
+      <div class="modal-head">项目与建档 <span class="x">✕</span></div>
+      <div class="tabs"><span class="tab on">切换已有项目</span><span class="tab">新建项目</span></div>
+      <div class="modal-body">
+        <div class="note">当前：滨海新区中试基地 · spec-ch2-B-1.0 · 3 页。切换后重新加载项目上下文。</div>
+        <div class="split-line">已建项目（1）</div>
+        <div class="project-card sel">
+          <span class="radio on"></span>
+          <div style="flex:1;min-width:0;"><div class="pn">滨海新区中试基地 <span class="tag">当前</span></div><div class="pm">project.json · inputs\页规格\spec-ch2-B.json · outputs\M6通用性</div></div>
+        </div>
+        <div class="note" style="margin-top:10px;">列表只显示 projects\ 下校验有效的清单；无效清单标出原因且不可选。无可切换项目时主按钮禁用并说明原因。</div>
+      </div>
+      <div class="modal-foot"><span class="note">未应用的批注/未保存的修改不会随切换带走</span><span class="grow"></span><span class="btn">取消</span><span class="btn primary disabled">切换</span></div>
+    </div>
+  </div>
+</div>
+<p>说明：仅有一个有效项目时，当前项带「当前」标记，主按钮禁用；不编造不存在的项目。新建项目见 W4b。</p>
+</section>
+
+<!-- ==================== W4b ==================== -->
+<section class="shot" id="w4b">
+<h2>W4b · 项目（新建项目表单，空态）</h2>
+<div class="screen" id="screen-w4b">
+  <div class="topbar"><span class="brand">AAL</span><span class="appname">编排工作台</span><span class="divider"></span><span class="projname">滨海新区中试基地</span><span class="chip">spec-ch2-B-1.0.json</span><span class="spacer"></span><span class="btn sm ghost">项目</span></div>
+  <div class="appshell"><div style="flex:1;padding:30px;"><div class="ghost-line" style="width:220px;"></div><div class="ghost-line" style="width:520px;"></div><div class="ghost-line" style="width:680px;"></div></div></div>
+  <div class="overlay">
+    <div class="modal w-new">
+      <div class="modal-head">项目与建档 <span class="x">✕</span></div>
+      <div class="tabs"><span class="tab">切换已有项目</span><span class="tab on">新建项目</span></div>
+      <div class="modal-body">
+        <div class="section-label first">项目</div>
+        <div class="form-row">
+          <label class="field"><span class="lbl">项目名称（必填）</span><span class="input ph">例如：滨海新区中试基地</span></label>
+          <label class="field"><span class="lbl">项目 ID（可选）</span><span class="input ph">默认 project-YYYYMMDD-HHMMSS；仅字母、数字、下划线、连接号</span></label>
+        </div>
+        <div class="section-label">只读输入（工作区相对路径）</div>
+        <div class="field"><span class="lbl">页规格</span><span class="input ph">inputs\页规格\spec-ch2-B.json</span></div>
+        <div class="form-row">
+          <label class="field"><span class="lbl">结构化大纲</span><span class="input ph">inputs\样本_滨海新区中试基地\00_目录大纲.json</span></label>
+          <label class="field"><span class="lbl">令牌（版面令牌，不是界面令牌）</span><span class="input ph">inputs\令牌\tokens.json</span></label>
+        </div>
+        <div class="section-label">可写输出（不得指向 inputs\ 或 references\）</div>
+        <div class="form-row">
+          <label class="field"><span class="lbl">工作目录</span><span class="input ph">outputs\M6通用性</span></label>
+          <label class="field"><span class="lbl">批注文件</span><span class="input ph">outputs\M6通用性\批注.json</span></label>
+        </div>
+        <div class="err-box"><b>错误提示示例：</b>缺字段：spec；或「只读目录，拒绝写入：inputs\…」。提示显示在表单内，已填内容保留。</div>
+      </div>
+      <div class="modal-foot"><span class="note">保存后写入 projects\ 下的新清单并切换；不覆盖已有清单、不复制输入件。</span><span class="grow"></span><span class="btn">取消</span><span class="btn primary">保存并切换</span></div>
+    </div>
+  </div>
+</div>
+<p>说明：新建项目与切换已有分标签，各自只有一个主按钮；字段旁标清必填、格式与只读/可写边界，服务端校验错误就地提示并保留输入。</p>
+</section>
+
+</main>
+</body>
+</html>

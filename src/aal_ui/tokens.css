@@ -1,0 +1,172 @@
+/* ============================================================
+   AAL 工作台界面令牌（S2 · 手册 01 等价阶段 A）
+   原始层 → 语义／状态层 → 兼容别名 → 消费层（app.css）
+   本文件只集中登记界面令牌；值来自只读审计，不改视觉取值。
+   审计：docs/ui-redesign/06-界面令牌审计.md
+   ============================================================ */
+
+:root {
+  /* ---------- 原始层：不透明色锚点（不直接被页面消费） ---------- */
+  --ui-palette-white: #ffffff;
+  --ui-palette-neutral-900: #222222;
+  --ui-palette-neutral-500: #8c8c8c;
+  --ui-palette-neutral-300: #d9d9d9;
+  --ui-palette-neutral-200: #f0f0f0;
+  --ui-palette-neutral-100: #f5f5f5;
+  --ui-palette-neutral-50: #fafafa;
+  --ui-palette-blue-900: #1f4d7a;
+  --ui-palette-blue-700: #0958d9;
+  --ui-palette-blue-600: #1677ff;
+  --ui-palette-blue-500: #4096ff;
+  --ui-palette-blue-legacy: #1890ff;
+  --ui-palette-blue-100: #bae0ff;
+  --ui-palette-blue-50: #e6f4ff;
+  --ui-palette-green-700: #389e0d;
+  --ui-palette-green-600: #52c41a;
+  --ui-palette-green-50: #f6ffed;
+  --ui-palette-gold-700: #d48806;
+  --ui-palette-gold-500: #faad14;
+  --ui-palette-gold-200: #ffe58f;
+  --ui-palette-gold-50: #fffbe6;
+  --ui-palette-red-700: #cf1322;
+  --ui-palette-red-500: #ff4d4f;
+
+  /* ---------- 语义／状态层：颜色 ---------- */
+  --ui-color-accent: var(--ui-palette-blue-600);
+  --ui-color-accent-hover: var(--ui-palette-blue-500);
+  --ui-color-accent-pressed: var(--ui-palette-blue-700);
+  /* 网格编辑沿用旧 #1890ff，与 accent 同色系不同值；A 阶段保留，待设计归一 */
+  --ui-color-accent-vivid: var(--ui-palette-blue-legacy);
+  --ui-color-accent-subtle: var(--ui-palette-blue-50);
+  --ui-color-accent-subtle-strong: var(--ui-palette-blue-100);
+  --ui-color-accent-ink: var(--ui-palette-blue-900);
+  --ui-color-accent-ghost: rgba(24, 144, 255, .07);
+  --ui-color-accent-soft: rgba(24, 144, 255, .14);
+  --ui-color-accent-selected: rgba(24, 144, 255, .28);
+  --ui-color-accent-border: rgba(24, 144, 255, .55);
+  --ui-color-on-accent: var(--ui-palette-white);
+
+  --ui-color-bg: var(--ui-palette-neutral-100);
+  --ui-color-surface: var(--ui-palette-white);
+  --ui-color-surface-subtle: var(--ui-palette-neutral-50);
+  --ui-color-surface-sunken: var(--ui-palette-neutral-200);
+  --ui-color-inverse-surface: var(--ui-palette-neutral-900);
+
+  --ui-color-fg: rgba(0, 0, 0, .88);
+  --ui-color-fg-soft: rgba(0, 0, 0, .65);
+  --ui-color-fg-muted: rgba(0, 0, 0, .45);
+  --ui-color-fg-disabled: rgba(0, 0, 0, .25);
+  /* 非白底上的实色弱化文本（旧 #8c8c8c）；与半透明 fg-muted 不等价，拆开保留 */
+  --ui-color-fg-muted-solid: var(--ui-palette-neutral-500);
+
+  --ui-color-line: var(--ui-palette-neutral-300);
+  --ui-color-line-subtle: var(--ui-palette-neutral-200);
+  --ui-color-line-muted: var(--ui-palette-neutral-500);
+  --ui-color-control-border: rgba(0, 0, 0, .15);
+  --ui-color-grid-line: rgba(0, 0, 0, .08);
+  --ui-color-grid-border: rgba(0, 0, 0, .14);
+  --ui-color-overlay: rgba(0, 0, 0, .25);
+  --ui-color-overlay-loading: rgba(255, 255, 255, .72);
+  --ui-color-transparent: transparent;
+
+  --ui-color-success: var(--ui-palette-green-600);
+  --ui-color-success-subtle: var(--ui-palette-green-50);
+  --ui-color-success-text: var(--ui-palette-green-700);
+  --ui-color-warning: var(--ui-palette-gold-500);
+  --ui-color-warning-subtle: var(--ui-palette-gold-50);
+  --ui-color-warning-border: var(--ui-palette-gold-200);
+  --ui-color-warning-text: var(--ui-palette-gold-700);
+  --ui-color-danger: var(--ui-palette-red-500);
+  --ui-color-danger-text: var(--ui-palette-red-700);
+
+  --ui-color-scrollbar-thumb: rgba(0, 0, 0, .15);
+  --ui-color-scrollbar-thumb-hover: rgba(0, 0, 0, .3);
+
+  /* ---------- 语义／状态层：字体、间距、圆角、描边、阴影、动效 ---------- */
+  --ui-font-family-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --ui-font-family-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  --ui-font-size-xs: 10px;
+  --ui-font-size-sm: 11px;
+  --ui-font-size-base: 12px;
+  --ui-font-size-md: 13px;
+  --ui-font-size-lg: 14px;
+  --ui-font-size-xl: 15px;
+  --ui-font-size-2xl: 16px;
+  --ui-font-size-3xl: 20px;
+  --ui-font-size-4xl: 22px;
+  --ui-font-size-display: 44px;
+
+  /* 旧值令牌：A 阶段保留 1…20px 中实际出现的离格值，不做 4px 归一 */
+  --ui-space-1: 1px;
+  --ui-space-2: 2px;
+  --ui-space-3: 3px;
+  --ui-space-4: 4px;
+  --ui-space-5: 5px;
+  --ui-space-6: 6px;
+  --ui-space-7: 7px;
+  --ui-space-8: 8px;
+  --ui-space-9: 9px;
+  --ui-space-10: 10px;
+  --ui-space-11: 11px;
+  --ui-space-12: 12px;
+  --ui-space-14: 14px;
+  --ui-space-16: 16px;
+  --ui-space-18: 18px;
+  --ui-space-20: 20px;
+
+  --ui-radius-xs: 2px;
+  --ui-radius-sm: 3px;
+  --ui-radius-md: 4px;
+  --ui-radius-lg: 6px;
+  --ui-radius-xl: 8px;
+  --ui-radius-2xl: 9px;
+
+  --ui-stroke-thin: 1px;
+  --ui-stroke-medium: 2px;
+  --ui-stroke-thick: 3px;
+
+  --ui-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, .03), 0 1px 6px -1px rgba(0, 0, 0, .02), 0 2px 4px 0 rgba(0, 0, 0, .02);
+  --ui-shadow-lg: 0 6px 16px 0 rgba(0, 0, 0, .08), 0 3px 6px -4px rgba(0, 0, 0, .12), 0 9px 28px 8px rgba(0, 0, 0, .05);
+
+  --ui-motion-duration-fast: .18s;
+  --ui-motion-duration-slow: 1s;
+  --ui-motion-duration-spin: .8s;
+  --ui-motion-easing-linear: linear;
+
+  /* ---------- 兼容别名：旧名保留，旧选择器无需改动 ---------- */
+  --primary: var(--ui-color-accent);
+  --primary-hov: var(--ui-color-accent-hover);
+  --primary-act: var(--ui-color-accent-pressed);
+  --success: var(--ui-color-success);
+  --warning: var(--ui-color-warning);
+  --error: var(--ui-color-danger);
+
+  --text-1: var(--ui-color-fg);
+  --text-2: var(--ui-color-fg-soft);
+  --text-3: var(--ui-color-fg-muted);
+  --text-4: var(--ui-color-fg-disabled);
+
+  --bg-1: var(--ui-color-surface);
+  --bg-2: var(--ui-color-surface-subtle);
+  --bg-3: var(--ui-color-bg);
+  --bg-4: var(--ui-color-surface-sunken);
+
+  --border-1: var(--ui-color-line-subtle);
+  --border-2: var(--ui-color-line);
+
+  --radius: var(--ui-radius-lg);
+  --radius-sm: var(--ui-radius-md);
+  --shadow-1: var(--ui-shadow-sm);
+  --shadow-2: var(--ui-shadow-lg);
+
+  --font: var(--ui-font-family-ui);
+  --font-mono: var(--ui-font-family-mono);
+
+  /* ---------- 布局几何：不属设计令牌，保留原值（只留一份） ---------- */
+  --docbar-h: 44px;
+  --footer-h: 28px;
+  --sider-w: 228px;
+  --side-w: 340px;
+}

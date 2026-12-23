@@ -21,9 +21,20 @@ const S = {
   baseW: 0,             // 预览页 100% 时的像素宽
   baseH: 0,
   lastReport: '',
+  lastVerifyOk: null,
   context: null,
+  artifacts: [],
+  hasPreview: false,
+  notesLoaded: false,
+  notesApplied: false,
+  appliedNotesRev: null,
   selPage: '',
   selBlock: -1,
+  selItem: null,
+  selRole: '',
+  selItemRole: '',
+  selRange: null,
+  noteEditorMode: null,
   allowCrossSection: true,   // 页上下移到节边界时允许跨入相邻节
   rev: { spec: null, notes: null },  // 各写目标当前修订号；写入时随请求带回，服务端据此拒陈旧覆盖
 };
@@ -99,17 +110,42 @@ function esc(s) {
 }
 
 /* ---------------------------- 阶段切换 ---------------------------- */
+function phaseText(p) {
+  if (p === 'generate') {
+    return S.spec ? ('已加载页规格 ' + (S.spec.meta?.['版本'] || '')) : '就绪';
+  }
+  if (p === 'modify') {
+    if (!S.hasPreview) return '先生成预览，再在预览上选中对象批注';
+    if (!S.notesLoaded) return '正在载入批注…';
+    if (!S.notes.length) return '暂无批注：在预览中选中对象后加入';
+    return S.notesApplied ? ('已应用 ' + S.notes.length + ' 条批注')
+      : ('待应用 ' + S.notes.length + ' 条批注');
+  }
+  if (p === 'merge') {
+    if (!S.artifacts.length) return '尚未出件';
+    if (S.lastVerifyOk === true) return '校验通过，可查看产物';
+    if (S.lastVerifyOk === false) return '校验未通过，请查看报告';
+    return '已有产物 ' + S.artifacts.length + ' 个，尚未校验';
+  }
+  return '';
+}
+
 function setPhase(p) {
   S.phase = p;
   $$('.step-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === p));
   $$('.tb-group').forEach((g) => { g.hidden = g.dataset.panel !== p; });
-  $('#secSpec').hidden = p !== 'generate';
-  $('#secPages').hidden = p !== 'generate';
-  $('#secNotes').hidden = p !== 'modify';
-  $('#secResult').hidden = p !== 'merge';
-  $('#sideTitle').textContent = { generate: '属性', modify: '批注', merge: '结果' }[p];
+  const gen = p === 'generate', mod = p === 'modify', mg = p === 'merge';
+  [['#secSpec', gen], ['#secPages', gen], ['#secNotesSummary', gen], ['#secNext', gen],
+    ['#secEdit', mod], ['#secNotes', mod], ['#secResult', mg],
+    ['#previewArea', !mg], ['#resultArea', mg], ['#tbZoom', !mg]].forEach(([sel, on]) => {
+    const el = $(sel);
+    if (el) el.hidden = !on;
+  });
+  $('#sideTitle').textContent = { generate: '审阅', modify: '审校修改', merge: '结果' }[p] || '属性';
   if (p === 'modify') loadNotes();
   if (p === 'merge') loadStatus();
+  syncStageUi();
+  status(phaseText(p));
 }
 
 $$('.step-item').forEach((b) => { b.onclick = () => setPhase(b.dataset.tab); });
@@ -219,6 +255,9 @@ async function loadSpec() {
     renderTree();
     renderGridBoard();
     loadOutline();
+    renderSelectionPanel();
+    renderNotesSummary();
+    syncStageUi();
     status('已加载页规格 ' + (S.spec.meta?.['版本'] || ''), 'ok');
   } catch (e) {
     status('加载页规格失败：' + e.message, 'err');
@@ -242,6 +281,8 @@ function renderSpec() {
 function renderTree() {
   const sheets = (S.spec && S.spec.sheets) || [];
   const box = $('#treePages');
+  const tc = $('#treeCount');
+  if (tc) tc.textContent = sheets.length ? sheets.length + ' 页' : '';
   if (!sheets.length) {
     S.selPage = '';
     S.selBlock = -1;
@@ -279,6 +320,11 @@ function renderTree() {
       const pg = h.parentElement;
       S.selPage = pg.dataset.page;
       S.selBlock = -1;
+      S.selItem = null;
+      S.selRange = null;
+      clearPreviewHighlight();
+      renderSelectionPanel();
+      closeNoteEditor();
       pg.classList.toggle('open');
       box.querySelectorAll('.tree-head').forEach((x) => x.classList.remove('sel'));
       h.classList.add('sel');
@@ -290,6 +336,11 @@ function renderTree() {
       e.stopPropagation();
       S.selPage = b.dataset.page;
       S.selBlock = Number(b.dataset.block);
+      S.selItem = null;
+      S.selRange = null;
+      clearPreviewHighlight();
+      renderSelectionPanel();
+      closeNoteEditor();
       box.querySelectorAll('.tree-blk').forEach((x) => x.classList.remove('sel'));
       b.classList.add('sel');
       scrollToPage(b.dataset.page, b.dataset.block);
@@ -383,10 +434,10 @@ function renderGridBoard() {
   if (!sec || !board) return;
   const sh = gridSheet();
   if (!sh) {
-    sec.hidden = true;
+    board.innerHTML = '<div class="muted">尚未加载页规格</div>';
+    $('#gridHint').textContent = '';
     return;
   }
-  sec.hidden = false;
   const blocks = (sh.blocks || []).map((b, bi) => ({ b, bi }))
     .filter((x) => x.b.role !== 'figure' && typeof x.b.row === 'number');
   if (!blocks.length) {
@@ -480,10 +531,9 @@ function renderOutline(data) {
   const box = $('#outlineTree');
   if (!sec || !box) return;
   if (!data || !data.chapters) {
-    sec.hidden = true;
+    box.innerHTML = '<span class="muted">暂无大纲</span>';
     return;
   }
-  sec.hidden = false;
   $('#outlineRev').textContent = 'r' + (data.revision || 0)
     + (data.edited ? ' · 已改' : '');
   box.innerHTML = data.chapters.map((ch, ci) => {
@@ -559,8 +609,8 @@ async function loadOutline() {
     const r = await api('/api/outline/tree');
     renderOutline(r);
   } catch (e) {
-    const sec = $('#secOutline');
-    if (sec) sec.hidden = true;
+    const box = $('#outlineTree');
+    if (box) box.innerHTML = '<span class="muted">大纲加载失败：' + esc(e.message) + '</span>';
   }
 }
 
@@ -738,13 +788,15 @@ async function showSpecDiff() {
   }
 }
 
-function scrollToPage(pid, block) {
+function scrollToPage(pid, block, item) {
   const f = $('#previewFrame');
   if (!f || $('#previewScroll').hidden) return;
   try {
     const d = f.contentDocument;
     if (!d) return;
-    const sel = block != null
+    const sel = (block != null && item != null)
+      ? `.item[data-page="${pid}"][data-block="${block}"][data-item="${item}"]`
+      : block != null
       ? `.blk[data-page="${pid}"][data-block="${block}"]`
       : `.page[id="${pid}"]`;
     const el = d.querySelector(sel);
@@ -780,9 +832,16 @@ async function doPreview() {
     measureBase();
     // iframe 加载完成后立刻挂钩，避免首次滚轮漏拦
     try { hookFrameWheel(f.contentDocument); } catch (_) { /* ignore */ }
+    try { hookFrameSelection(f.contentDocument); } catch (_) { /* ignore */ }
     if (S.fitMode) zoomFit();
     else applyZoom(1, { silent: true });
+    S.hasPreview = true;
+    S.selItem = null;
+    S.selRange = null;
+    renderSelectionPanel();
+    closeNoteEditor();
     renderMetrics();
+    syncStageUi();
     status('预览已生成 · ' + (S.metrics.pages || []).length + ' 页', 'ok');
   } catch (e) {
     status('预览失败：' + e.message, 'err');
@@ -795,8 +854,13 @@ function renderMetrics() {
   const pages = (S.metrics && S.metrics.pages) || [];
   if (!pages.length) {
     $('#metricsList').innerHTML = '<span class="muted">无指标</span>';
+    const sum0 = $('#metricsSummary');
+    if (sum0) sum0.textContent = '';
     return;
   }
+  const warns = pages.reduce((n, p) => n + ((p.warn || []).length), 0);
+  const sum = $('#metricsSummary');
+  if (sum) sum.textContent = pages.length + ' 页 · ' + warns + ' 条告警';
   $('#metricsList').innerHTML = pages.map((p) => {
     const n = (p.warn || []).length;
     return `<div class="metric-row">
@@ -809,26 +873,224 @@ function renderMetrics() {
 }
 
 /* ============================ 修改：批注 ============================ */
-async function loadNotes() {
+function previewDoc() {
+  const f = $('#previewFrame');
+  try { return f && f.contentDocument ? f.contentDocument : null; } catch (_) { return null; }
+}
+
+/* 把 iframe 内的浏览器选区换算成「项内字符区间」；写回按 start/end 改字。 */
+function readPreviewRange(host) {
+  const d = previewDoc();
+  if (!d || !host) return null;
+  const w = d.defaultView || window;
+  const s = w.getSelection ? w.getSelection() : null;
+  if (!s || s.rangeCount === 0 || s.isCollapsed) return null;
+  const r = s.getRangeAt(0);
+  if (!host.contains(r.startContainer) || !host.contains(r.endContainer)) return null;
+  const pre = d.createRange();
+  pre.selectNodeContents(host);
+  pre.setEnd(r.startContainer, r.startOffset);
+  const start = pre.toString().length;
+  const quote = r.toString();
+  if (!quote) return null;
+  return { start, end: start + quote.length, quote };
+}
+
+function clearPreviewHighlight() {
+  const d = previewDoc();
+  if (!d) return;
+  d.querySelectorAll('.aal-target').forEach((n) => n.classList.remove('aal-target'));
+}
+
+function injectPreviewSelectionStyle(doc) {
+  if (!doc || doc.getElementById('aalSelStyle')) return;
+  const st = doc.createElement('style');
+  st.id = 'aalSelStyle';
+  // 预览 iframe 不能直接继承父文档变量：从根令牌读取描边宽度，缺失时保持旧值兜底
+  const ring = getComputedStyle(document.documentElement).getPropertyValue('--ui-stroke-medium').trim() || '2px';
+  st.textContent = '.aal-target{outline:' + ring + ' solid currentColor !important;outline-offset:1mm;}';
+  try { doc.head.appendChild(st); } catch (_) { /* ignore */ }
+}
+
+function selectedPreviewEl() {
+  const d = previewDoc();
+  if (!d || !S.selPage || S.selBlock < 0) return null;
   try {
-    S.notes = await api('/api/notes');
+    if (S.selItem !== null && S.selItem !== undefined) {
+      return d.querySelector(`.item[data-page="${S.selPage}"][data-block="${S.selBlock}"][data-item="${S.selItem}"]`);
+    }
+    return d.querySelector(`.blk[data-page="${S.selPage}"][data-block="${S.selBlock}"]`);
+  } catch (_) { return null; }
+}
+
+function hookFrameSelection(doc) {
+  if (!doc || doc.__aalSelHooked) return;
+  doc.__aalSelHooked = true;
+  injectPreviewSelectionStyle(doc);
+  doc.addEventListener('mouseup', () => {
+    if (S.phase !== 'modify' || S.selItem === null || S.selItem === undefined) return;
+    setTimeout(() => {
+      const el = selectedPreviewEl();
+      S.selRange = readPreviewRange(el);
+      renderSelectionPanel();
+      if (S.noteEditorMode === 'replace' && S.selRange) {
+        const old = $('#noteOld');
+        if (old) old.value = S.selRange.quote;
+      }
+    }, 0);
+  }, true);
+  doc.addEventListener('click', (e) => {
+    if (S.phase !== 'modify') return;
+    const it = e.target && e.target.closest ? e.target.closest('.item') : null;
+    const blk = e.target && e.target.closest ? e.target.closest('.blk') : null;
+    const host = it || blk;
+    if (!host) return;
+    const page = host.dataset.page;
+    const block = Number(host.dataset.block);
+    const blkRef = blk || doc.querySelector(`.blk[data-page="${page}"][data-block="${block}"]`);
+    S.selPage = page;
+    S.selBlock = block;
+    S.selItem = it ? Number(it.dataset.item) : null;
+    S.selRole = blkRef ? (blkRef.dataset.role || '') : '';
+    S.selItemRole = it ? (it.dataset.role || '') : '';
+    S.selRange = readPreviewRange(it);
+    doc.querySelectorAll('.aal-target').forEach((n) => n.classList.remove('aal-target'));
+    host.classList.add('aal-target');
+    renderTree();
+    renderSelectionPanel();
+    closeNoteEditor();
+    status('已选中 ' + S.selPage + ' · 块' + S.selBlock
+      + (S.selItem !== null ? ' · 项' + S.selItem : ''));
+  }, true);
+}
+
+function renderSelectionPanel() {
+  const pathEl = $('#selPath');
+  const textEl = $('#selText');
+  if (!pathEl || !textEl) return;
+  const hasSel = S.hasPreview && S.selPage && S.selBlock >= 0;
+  const hasItem = hasSel && S.selItem !== null && S.selItem !== undefined;
+  const canReplace = hasItem && !!S.selRange;
+  const setDis = (sel, dis) => { const el = $(sel); if (el) el.disabled = !!dis; };
+  setDis('#btnApprovePage', !hasSel);
+  setDis('#btnAddNote', !hasSel);
+  setDis('#btnSetText', !hasItem);
+  setDis('#btnReplaceText', !canReplace);
+  if (!hasSel) {
+    pathEl.textContent = '';
+    textEl.textContent = '在预览中点选块或文字项';
+    return;
+  }
+  pathEl.textContent = S.selPage + ' · 块' + S.selBlock
+    + (hasItem ? ' · 项' + S.selItem : '');
+  const el = selectedPreviewEl();
+  let txt = el ? (el.textContent || '').trim().replace(/\s+/g, ' ') : '';
+  if (hasItem && S.selRange) txt = '已选「' + S.selRange.quote + '」 · ' + txt;
+  textEl.textContent = txt ? txt.slice(0, 240) : '（无可显示文字）';
+}
+
+function closeNoteEditor() {
+  S.noteEditorMode = null;
+  const box = $('#noteEditor');
+  if (box) box.hidden = true;
+  const ne = $('#noteNew');
+  if (ne) ne.value = '';
+  const old = $('#noteOld');
+  if (old) { old.value = ''; old.readOnly = false; }
+}
+
+function openNoteEditor(mode) {
+  if (!S.hasPreview || !S.selPage || S.selBlock < 0) {
+    status('先在预览中点选块或文字项', 'err');
+    return;
+  }
+  const hasItem = S.selItem !== null && S.selItem !== undefined;
+  if (mode === 'set_text' && !hasItem) {
+    status('「改整项文字」需要先选中一个文字项', 'err');
+    return;
+  }
+  if (mode === 'replace' && (!hasItem || !S.selRange)) {
+    status('先在预览的文字项中拖选要替换的片段', 'err');
+    return;
+  }
+  S.noteEditorMode = mode;
+  const box = $('#noteEditor');
+  if (!box) return;
+  box.hidden = false;
+  const titles = { note: '加批注', set_text: '改整项文字', replace: '替换选中文字' };
+  $('#noteEditorTitle').textContent = titles[mode] || '编辑批注';
+  $('#noteFieldOld').hidden = mode !== 'replace';
+  $('#noteNewLabel').textContent = mode === 'note' ? '批注内容' : '新文字';
+  const old = $('#noteOld');
+  const ne = $('#noteNew');
+  if (mode === 'replace') {
+    old.value = S.selRange.quote;
+    old.readOnly = true;
+    ne.value = '';
+  } else if (mode === 'set_text') {
+    const el = selectedPreviewEl();
+    ne.value = el ? (el.textContent || '').trim() : '';
+  } else {
+    ne.value = '';
+  }
+  ne.focus();
+}
+
+async function loadNotes(opts) {
+  const silent = !!(opts && opts.silent);
+  try {
+    const notes = await api('/api/notes');
+    S.notes = Array.isArray(notes) ? notes : (notes.notes || []);
     try {
       const rev = await api('/api/notes/revision');
       S.rev.notes = rev.revision;
-    } catch { S.rev.notes = null; }
+    } catch (_) { S.rev.notes = null; }
+    S.notesLoaded = true;
+    S.notesApplied = !!(S.appliedNotesRev !== null && S.appliedNotesRev !== undefined
+      && S.appliedNotesRev === S.rev.notes);
     renderNotes();
+    renderNotesSummary();
+    syncStageUi();
+    if (S.phase === 'modify' && !silent) status(phaseText('modify'));
   } catch (e) {
-    status('读取批注失败：' + e.message, 'err');
+    if (!silent) status('读取批注失败：' + e.message, 'err');
+    renderNotesSummary();
   }
 }
 
-const ACT_NAME = { approve: '批准', note: '批注', set_text: '改文字', replace: '替换', move: '移位' };
+const ACT_NAME = {
+  approve: '批准', note: '批注', set_text: '改文字', replace: '替换',
+  replace_range: '替换', move: '移位',
+};
+
+function renderNotesSummary() {
+  const box = $('#notesSummary');
+  if (!box) return;
+  if (!S.notesLoaded) {
+    box.innerHTML = '<span class="muted">加载中…</span>';
+    return;
+  }
+  if (!S.notes.length) {
+    box.innerHTML = '<span class="muted">暂无已保存批注</span>';
+    return;
+  }
+  const perPage = {};
+  S.notes.forEach((n) => { perPage[n.page] = (perPage[n.page] || 0) + 1; });
+  const parts = Object.keys(perPage).map((k) => k + ' ' + perPage[k] + ' 条').join('、');
+  const state = S.notesApplied ? '已应用' : '已保存、尚未应用';
+  box.innerHTML = `<div class="grid-tip" style="margin-top:0">${esc(S.notes.length + ' 条' + state + '：' + parts)}。`
+    + (S.notesApplied ? '可继续在修改阶段新增批注并重新应用。' : '尚未应用不影响当前预览；应用会写入副本并重预览。')
+    + '</div>';
+}
 
 function renderNotes() {
-  $('#noteCount').textContent = S.notes.length ? `(${S.notes.length})` : '';
+  const cnt = $('#noteCount');
+  if (cnt) cnt.textContent = S.notes.length
+    ? `(${S.notes.length}${S.notesApplied ? ' · 已应用' : ''})` : '';
   const box = $('#noteList');
+  if (!box) return;
   if (!S.notes.length) {
-    box.innerHTML = '<span class="muted">暂无批注</span>';
+    box.innerHTML = '<div class="grid-tip" style="margin-top:0">暂无批注。在左侧预览中点选页、块或文字项后，用上方动作加入。</div>';
     return;
   }
   box.innerHTML = S.notes.map((n, i) => {
@@ -836,6 +1098,7 @@ function renderNotes() {
     let body;
     if (isAp) body = '（批准通过）';
     else if (n.action === 'replace') body = `${esc(n.old)} → ${esc(n.new)}`;
+    else if (n.action === 'replace_range') body = `${esc(n.quote || '')} → ${esc(n.new)}`;
     else body = esc(n.value || '');
     const pos = [n.page, n.block != null ? '块' + n.block : '',
                  n.item != null ? '项' + n.item : ''].filter(Boolean).join(' · ');
@@ -847,7 +1110,7 @@ function renderNotes() {
       <div class="note-txt">${body}</div>
       <div class="note-ops">
         <button class="ant-btn ant-btn-sm" data-op="jump" data-i="${i}">定位</button>
-        <button class="ant-btn ant-btn-sm ant-btn-dangerous" data-op="del" data-i="${i}">删除</button>
+        <button class="ant-btn ant-btn-sm ant-btn-dangerous" data-op="del" data-i="${i}">删除…</button>
       </div>
     </div>`;
   }).join('');
@@ -856,37 +1119,149 @@ function renderNotes() {
     b.onclick = async () => {
       const i = Number(b.dataset.i);
       if (b.dataset.op === 'del') {
+        if (!window.confirm('删除这条批注？\n' + (S.notes[i]?.page || '') + ' · '
+          + (ACT_NAME[S.notes[i]?.action] || S.notes[i]?.action || ''))) return;
+        const before = S.notes.slice();
         S.notes.splice(i, 1);
-        await saveNotes();
+        S.notesApplied = false;
+        S.appliedNotesRev = null;
+        const ok = await saveNotes({ silent: true });
+        if (!ok) S.notes = before;
         renderNotes();
+        if (ok) status('已删除批注（已保存 ' + S.notes.length + ' 条）', 'ok');
       } else {
         const n = S.notes[i];
-        scrollToPage(n.page, n.block);
+        scrollToPage(n.page, n.block != null ? n.block : null, n.item != null ? n.item : null);
       }
     };
   });
 }
 
-async function saveNotes() {
+async function saveNotes(opts) {
+  const silent = !!(opts && opts.silent);
+  if (!S.notesLoaded) {
+    status('批注尚未载入，不能保存', 'err');
+    return false;
+  }
   try {
     await post('/api/notes', S.notes);
-    status('批注已保存（' + S.notes.length + ' 条）', 'ok');
+    S.notesApplied = false;
+    S.appliedNotesRev = null;
+    if (!silent) status('批注已保存（' + S.notes.length + ' 条）', 'ok');
+    renderNotesSummary();
+    syncStageUi();
+    return true;
   } catch (e) {
     status('保存批注失败：' + e.message, 'err');
+    return false;
+  }
+}
+
+async function addNote(note) {
+  if (!S.notesLoaded) {
+    status('批注尚未载入，不能加入', 'err');
+    return false;
+  }
+  const before = S.notes.slice();
+  S.notes.push(note);
+  S.notesApplied = false;
+  S.appliedNotesRev = null;
+  const ok = await saveNotes({ silent: true });
+  if (!ok) S.notes = before;
+  renderNotes();
+  return ok;
+}
+
+async function approveCurrentPage() {
+  if (!S.selPage || S.selBlock < 0) {
+    status('先在预览中点选本页的块或文字项', 'err');
+    return;
+  }
+  const ok = await addNote({ page: S.selPage, action: 'approve' });
+  if (ok) {
+    status('已加入：批准 ' + S.selPage + '（已保存 ' + S.notes.length + ' 条）', 'ok');
+    closeNoteEditor();
+  }
+}
+
+async function commitNoteEditor() {
+  const mode = S.noteEditorMode;
+  if (!mode) return;
+  if (!S.selPage || S.selBlock < 0) {
+    status('先在预览中选中对象', 'err');
+    return;
+  }
+  const val = $('#noteNew').value;
+  if (mode === 'note' && !val.trim()) {
+    status('批注内容不能为空', 'err');
+    return;
+  }
+  if (mode !== 'note' && !val) {
+    status('新文字不能为空', 'err');
+    return;
+  }
+  const n = { page: S.selPage, block: Number(S.selBlock) };
+  if (S.selItem !== null && S.selItem !== undefined) n.item = Number(S.selItem);
+  if (mode === 'note') {
+    n.action = 'note';
+    n.value = val;
+    if (S.selRange) {
+      n.start = S.selRange.start;
+      n.end = S.selRange.end;
+      n.quote = S.selRange.quote;
+    }
+  } else if (mode === 'set_text') {
+    n.action = 'set_text';
+    n.value = val;
+  } else {
+    if (S.selRange) {
+      n.action = 'replace_range';
+      n.start = S.selRange.start;
+      n.end = S.selRange.end;
+      n.quote = S.selRange.quote;
+      n.new = val;
+    } else {
+      const old = ($('#noteOld').value || '').trim();
+      if (!old) {
+        status('请先在预览的文字中拖选要替换的片段', 'err');
+        return;
+      }
+      n.action = 'replace';
+      n.old = old;
+      n.new = val;
+    }
+  }
+  const ok = await addNote(n);
+  if (ok) {
+    closeNoteEditor();
+    status('已加入批注（已保存 ' + S.notes.length + ' 条）', 'ok');
   }
 }
 
 async function applyNotes() {
-  busy(true, '正在应用批注…');
+  if (!S.notesLoaded || !S.notes.length) {
+    status('没有可应用的批注：先在预览中点选对象并加入批注', 'err');
+    return;
+  }
+  busy(true, '正在应用批注并刷新预览…');
   try {
     const r = await post('/api/notes/apply', {});
-    if (r.ok) {
-      drawer('批注已应用 · 差异', r.diff || '(无差异内容)');
-      status('批注已应用到规格副本', 'ok');
-    } else {
-      drawer('应用失败', r.log);
+    if (!r.ok) {
+      busy(false);
+      drawer('应用失败', r.log || r.error || '(无输出)');
       status('应用批注失败', 'err');
+      return;
     }
+    S.notesApplied = true;
+    S.appliedNotesRev = S.rev.notes;
+    renderNotes();
+    renderNotesSummary();
+    drawer('批注已应用 · 差异', r.diff || '(无差异内容)');
+    S.lastReport = '';
+    S.lastVerifyOk = null;
+    await loadSpec();
+    await doPreview();
+    status('已应用 ' + S.notes.length + ' 条批注：当前规格已更新并重预览', 'ok');
   } catch (e) {
     status('应用失败：' + e.message, 'err');
   } finally {
@@ -918,6 +1293,11 @@ function renderProposals(items) {
   const list = items || [];
   const pending = list.filter((x) => (x.status || 'pending') === 'pending').length;
   if (cnt) cnt.textContent = list.length ? `(${pending} 待审 / ${list.length})` : '';
+  const badge = $('#proposalBadge');
+  if (badge) {
+    badge.textContent = String(pending);
+    if (badge.classList) badge.classList.toggle('zero', pending === 0);
+  }
   if (!list.length) {
     box.innerHTML = '<span class="block-muted">暂无提案</span>';
     if (typeof document !== 'undefined') updatePropSelCount();
@@ -980,7 +1360,11 @@ async function decideProposal(id, decision) {
     const r = await post('/api/proposal/decide', { id, decision, preview: false });
     status(`提案 ${id}：${decision === 'approve' ? '已批准' : '已拒绝'}`, 'ok');
     await loadProposals();
-    if (decision === 'approve') await loadSpec();
+    if (decision === 'approve') {
+      await loadSpec();
+      await doPreview();
+      status(`提案 ${id} 已批准：页规格副本已更新并重预览`, 'ok');
+    }
     return r;
   } catch (e) {
     const msg = /409|已过期/.test(e.message) ? '提案已过期，请重新取快照' : e.message;
@@ -1004,7 +1388,11 @@ async function decideProposals(decision) {
     const failN = r.failed_count || 0;
     status(`批量${label}：成功 ${okN}，失败 ${failN}`, failN ? 'err' : 'ok');
     await loadProposals();
-    if (decision === 'approve' && okN > 0) await loadSpec();
+    if (decision === 'approve' && okN > 0) {
+      await loadSpec();
+      await doPreview();
+      status(`批量${label}：成功 ${okN}，失败 ${failN}；已重预览`, failN ? 'err' : 'ok');
+    }
     return r;
   } catch (e) {
     status('批量审批失败：' + e.message, 'err');
@@ -1017,14 +1405,137 @@ async function loadStatus() {
   try {
     const st = await api('/api/status');
     S.context = st;
+    S.artifacts = Array.isArray(st.artifacts) ? st.artifacts : [];
     $('#projectName').textContent = st.project || '';
     $('#stWorkdir').textContent = st.workdir || '';
-    if (!S.lastReport && st.artifacts && st.artifacts.length) {
-      $('#verifyResult').innerHTML =
-        `<span class="muted">已有产物 ${st.artifacts.length} 个，尚未校验</span>`;
-    }
+    syncStageUi();
+    if (S.phase === 'merge') status(phaseText('merge'));
   } catch (e) {
     status('读取状态失败：' + e.message, 'err');
+  }
+}
+
+function fmtSize(n) {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function artifactExt(name) {
+  const s = String(name || '');
+  const i = s.lastIndexOf('.');
+  return i >= 0 ? s.slice(i + 1).toUpperCase() : 'FILE';
+}
+
+function syncStageUi() {
+  const bp = $('#btnPreview');
+  const lab = $('#btnPreviewLabel');
+  if (bp) {
+    if (lab) lab.textContent = S.hasPreview ? '重新生成预览' : '生成预览';
+    if (bp.classList) bp.classList.toggle('ant-btn-primary', !S.hasPreview);
+  }
+  const bm = $('#btnToModify');
+  if (bm) bm.hidden = !(S.phase === 'generate' && S.hasPreview);
+
+  const apply = $('#btnApplyNotes');
+  if (apply) {
+    const canApply = S.phase === 'modify' && S.notesLoaded && S.notes.length > 0 && !S.notesApplied;
+    apply.disabled = !canApply;
+    apply.title = S.notesApplied ? '这些批注已应用；新增或修改批注后可再次应用'
+      : (!S.notes.length ? '先在预览中点选对象并加入批注' : '应用已保存的批注并刷新预览');
+  }
+  const build = $('#btnBuild');
+  const verify = $('#btnVerify');
+  const open = $('#btnOpenOut');
+  const hasArts = S.artifacts.length > 0;
+  const mg = S.phase === 'merge';
+  if (build) build.classList.toggle('ant-btn-primary', mg && !hasArts);
+  if (verify) {
+    verify.disabled = !hasArts;
+    verify.classList.toggle('ant-btn-primary', mg && hasArts && S.lastVerifyOk !== true);
+  }
+  if (open) {
+    open.disabled = !hasArts;
+    open.classList.toggle('ant-btn-primary', mg && hasArts && S.lastVerifyOk === true);
+  }
+  renderResultView();
+}
+
+function renderResultView() {
+  const icon = $('#resultIcon');
+  const title = $('#resultTitle');
+  const sub = $('#resultSub');
+  const arts = S.artifacts || [];
+  const has = arts.length > 0;
+  const ok = S.lastVerifyOk === true;
+  const fail = S.lastVerifyOk === false;
+  if (icon) {
+    icon.className = 'rb-icon' + (ok ? ' ok' : fail ? ' err' : has ? ' busy' : '');
+    icon.textContent = ok ? '✓' : fail ? '!' : has ? '…' : '·';
+  }
+  if (title) {
+    title.textContent = ok ? '校验通过 · ERR 0' : fail ? '校验未通过'
+      : has ? '已有产物，尚未校验' : '尚未出件';
+  }
+  if (sub) {
+    sub.textContent = ok ? '已生成产物并通过回读校验；核对产物后确认本轮交付。'
+      : fail ? '查看下方校验结果，按失败项返修或重新出件。'
+        : has ? '点工具条「校验」检查当前产物；未校验前不显示通过。'
+          : '确认预览后点工具条「出件」，生成产物后再校验。';
+  }
+
+  let rows = [];
+  const metrics = $('#resultMetrics');
+  if (ok || fail) {
+    const lines = (S.lastReport || '').split('\n').filter(
+      (line) => line.startsWith('|') && !/^\|\s*:?-/.test(line));
+    let pass = 0;
+    let errs = 0;
+    lines.slice(1).forEach((line) => {
+      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+      if (cells.length < 3) return;
+      if (/ERR/i.test(cells[2])) errs += 1;
+      else if (cells[2].includes('通过')) pass += 1;
+    });
+    rows = [
+      { k: '校验状态', v: ok ? '通过' : '未通过', n: '来自本次校验报告' },
+      { k: '通过项', v: String(pass), n: '报告表格中结果为通过的项' },
+      { k: '失败项', v: String(errs), n: '结果含 ERR 的项' },
+      { k: '产物文件', v: String(arts.length), n: '工作目录中的出件文件' },
+    ];
+  } else {
+    rows = [
+      { k: '当前规格', v: (S.spec?.sheets?.length || 0) + ' 页', n: (S.spec?.meta?.['版本'] || '—') },
+      { k: '已有产物', v: String(arts.length), n: has ? '尚未校验' : '尚未出件' },
+      { k: '校验状态', v: has ? '未校验' : '—', n: has ? '点「校验」生成报告' : '先出件' },
+      { k: '当前阶段', v: '并入', n: '只确认交付，不改页规格' },
+    ];
+  }
+  if (metrics) {
+    metrics.innerHTML = rows.map((r) => `<div class="metric-card"><div class="mk">${esc(r.k)}</div><div class="mv" title="${esc(r.v)}">${esc(r.v)}</div><div class="mn">${esc(r.n)}</div></div>`).join('');
+  }
+
+  const al = $('#artifactList');
+  if (al) {
+    al.innerHTML = arts.length
+      ? arts.map((a) => `<div class="artifact-row"><span class="note-tag">${esc(artifactExt(a.name))}</span><span class="artifact-name">${esc(a.name)}</span><span class="artifact-meta">${esc(fmtSize(a.size))}${a.mtime ? ' · ' + esc(a.mtime) : ''}</span></div>`).join('')
+      : '<div class="result-empty">尚未出件：点工具条「出件」后在此列出产物。</div>';
+  }
+  const asum = $('#artifactSummary');
+  if (asum) asum.textContent = arts.length ? arts.length + ' 个文件' : '';
+  const vsum = $('#verifySummary');
+  if (vsum) vsum.textContent = ok ? '通过' : (fail ? '未通过' : (has ? '未校验' : ''));
+  const summary = $('#resultSummary');
+  if (summary) {
+    const m = (S.spec && S.spec.meta) || {};
+    summary.innerHTML = '<dl class="kv">'
+      + `<dt>项目</dt><dd title="${esc(S.context?.project || '')}">${esc(S.context?.project || '—')}</dd>`
+      + `<dt>版本</dt><dd title="${esc(m['版本'] || '')}">${esc(m['版本'] || '—')}</dd>`
+      + `<dt>规格页数</dt><dd>${(S.spec?.sheets?.length || 0)} 页</dd>`
+      + `<dt>产物数</dt><dd>${arts.length} 个</dd>`
+      + `<dt>校验</dt><dd>${ok ? '通过' : fail ? '未通过' : has ? '未校验' : '尚未出件'}</dd>`
+      + '</dl><div class="grid-tip">出件与校验会写工作目录；不修改页规格原件。冻结与发布仍按既有 CLI／流程。</div>';
   }
 }
 
@@ -1117,13 +1628,21 @@ async function saveProject() {
 }
 
 async function doBuild() {
+  const outdir = ((S.context && S.context.workdir) || $('#stWorkdir').textContent || '')
+    + '\\出件';
+  if (!window.confirm('从当前生效规格生成出件数据并调用 InDesign。\n输出目录：' + outdir
+    + '\n同名产物可能被覆盖。\n\n继续？')) return;
   busy(true, '正在出件（InDesign）…');
   try {
     const r = await post('/api/build', {});
     if (r.ok) {
-      status('出件完成', 'ok');
+      S.lastReport = '';
+      S.lastVerifyOk = null;
+      renderReport('');
       drawer('出件日志', r.log);
       await loadStatus();
+      syncStageUi();
+      status('出件完成 · ' + S.artifacts.length + ' 个产物，下一步校验', 'ok');
     } else {
       status('出件失败（' + (r.stage || '') + '）', 'err');
       drawer('出件失败', r.log);
@@ -1140,7 +1659,9 @@ async function doVerify() {
   try {
     const r = await post('/api/verify', {});
     S.lastReport = r.report || '';
+    S.lastVerifyOk = !!r.ok;
     renderReport(r.report || '');
+    syncStageUi();
     status(r.ok ? '校验通过' : '校验未通过', r.ok ? 'ok' : 'err');
   } catch (e) {
     status('校验失败：' + e.message, 'err');
@@ -1151,7 +1672,8 @@ async function doVerify() {
 
 function renderReport(md) {
   const box = $('#verifyResult');
-  if (!md) { box.innerHTML = '<span class="muted">无报告</span>'; return; }
+  if (!box) return;
+  if (!md) { box.innerHTML = '<span class="muted">尚未校验</span>'; return; }
   const rows = [];
   md.split('\n').forEach((line) => {
     if (!line.startsWith('|')) return;
@@ -1172,26 +1694,105 @@ function renderReport(md) {
 }
 
 /* ============================ 事件绑定 ============================ */
+function openProposalDrawer() {
+  $('#propMask').hidden = false;
+  $('#propDrawer').hidden = false;
+  loadProposals();
+}
+
+function closeProposalDrawer() {
+  $('#propMask').hidden = true;
+  $('#propDrawer').hidden = true;
+}
+
+function showToolTab(name) {
+  $$('.tool-tab').forEach((b) => b.classList.toggle('active', b.dataset.tool === name));
+  const plan = $('#toolPlan');
+  const grid = $('#secGrid');
+  const outline = $('#secOutline');
+  if (plan) plan.hidden = name !== 'plan';
+  if (grid) grid.hidden = name !== 'grid';
+  if (outline) outline.hidden = name !== 'outline';
+  if (name === 'grid') renderGridBoard();
+  if (name === 'outline') loadOutline();
+}
+
+function openToolsDrawer() {
+  const menu = $('#moreMenu');
+  if (menu) menu.open = false;
+  $('#toolsMask').hidden = false;
+  $('#toolsDrawer').hidden = false;
+  showToolTab('plan');
+}
+
+function closeToolsDrawer() {
+  $('#toolsMask').hidden = true;
+  $('#toolsDrawer').hidden = true;
+}
+
+async function openOutputDir() {
+  if (!S.artifacts.length) {
+    status('尚未出件，没有可打开的产物目录', 'err');
+    return;
+  }
+  try {
+    const r = await post('/api/open-output', {});
+    if (!r.ok) throw new Error(r.error || '打开失败');
+    status('已打开产物目录：' + (r.path || ''), 'ok');
+  } catch (e) {
+    status('打开产物目录失败：' + e.message, 'err');
+  }
+}
+
 $('#btnPreview').onclick = doPreview;
+$('#btnToModify').onclick = () => setPhase('modify');
 $('#btnRefreshProposal').onclick = loadProposals;
 $('#btnBatchApprove').onclick = () => decideProposals('approve');
 $('#btnBatchReject').onclick = () => decideProposals('reject');
-$('#btnRefreshNotes').onclick = loadNotes;
+$('#btnRefreshNotes').onclick = () => loadNotes();
 $('#btnApplyNotes').onclick = applyNotes;
 $('#btnClearNotes').onclick = async () => {
+  if (!S.notesLoaded || !S.notes.length) return;
+  if (!window.confirm('清空全部 ' + S.notes.length + ' 条批注？\n这会覆盖批注文件，且不能撤销。')) return;
+  const before = S.notes.slice();
   S.notes = [];
-  await saveNotes();
+  S.notesApplied = false;
+  S.appliedNotesRev = null;
+  const ok = await saveNotes({ silent: true });
+  if (!ok) S.notes = before;
   renderNotes();
+  renderNotesSummary();
+  syncStageUi();
+  status(ok ? '已清空批注' : '清空失败', ok ? 'ok' : 'err');
 };
 $('#btnBuild').onclick = doBuild;
 $('#btnVerify').onclick = doVerify;
-$('#btnStatus').onclick = () => { loadSpec(); loadStatus(); };
+$('#btnStatus').onclick = async () => {
+  await loadSpec();
+  await loadStatus();
+  await loadProposals();
+};
 $('#btnProject').onclick = openProjectDialog;
 $('#projClose').onclick = closeProjectDialog;
 $('#projMask').onclick = closeProjectDialog;
 $('#projSave').onclick = saveProject;
 $('#projUse').onclick = useSelectedProject;
-$('#btnOpenOut').onclick = () => drawer('产物目录', $('#stWorkdir').textContent);
+$('#btnOpenOut').onclick = openOutputDir;
+
+$('#btnProposals').onclick = openProposalDrawer;
+$('#propClose').onclick = closeProposalDrawer;
+$('#propMask').onclick = closeProposalDrawer;
+$('#toolsClose').onclick = closeToolsDrawer;
+$('#toolsMask').onclick = closeToolsDrawer;
+$$('.tool-tab').forEach((b) => { b.onclick = () => showToolTab(b.dataset.tool); });
+$$('.js-open-tools').forEach((b) => { b.onclick = openToolsDrawer; });
+
+$('#btnApprovePage').onclick = approveCurrentPage;
+$('#btnAddNote').onclick = () => openNoteEditor('note');
+$('#btnSetText').onclick = () => openNoteEditor('set_text');
+$('#btnReplaceText').onclick = () => openNoteEditor('replace');
+$('#btnNoteCommit').onclick = commitNoteEditor;
+$('#btnNoteCancel').onclick = closeNoteEditor;
 
 $('#btnZoomIn').onclick = () => applyZoom(S.zoom + 0.1);
 $('#btnZoomOut').onclick = () => applyZoom(S.zoom - 0.1);
@@ -1202,8 +1803,6 @@ $('#drawerClose').onclick = closeDrawer;
 $('#logMask').onclick = closeDrawer;
 
 $('#btnOpenSpec').onclick = loadSpec;
-$('#btnNewSpec').onclick = () => drawer('新建页型',
-  '页规格模板位于 inputs\\页规格\\。\n复制 spec-ch2-B.json 后修改 sheets 即可。');
 $('#btnDupPage').onclick = () => doPagePlan('duplicate');
 $('#btnDelPage').onclick = () => doPagePlan('remove');
 $('#btnPageUp').onclick = () => doPagePlan('move', 'up');
@@ -1211,7 +1810,7 @@ $('#btnPageDown').onclick = () => doPagePlan('move', 'down');
 $('#btnPageType').onclick = () => doPageType();
 $('#btnSplitPage').onclick = () => doSplitPage();
 $('#btnOutlineReset').onclick = async () => {
-  if (!window.confirm('放弃大纲改动，恢复原件？')) return;
+  if (!window.confirm('放弃大纲副本改动，恢复大纲原件？\n不会改当前页规格副本，但会影响后续文档出件目录。')) return;
   await postOutline({ action: 'reset' });
 };
 $('#btnMergePage').onclick = () => doMergePage();
@@ -1253,10 +1852,15 @@ window.addEventListener('keydown', (e) => {
   }
 }, { capture: true });
 
-/* Ctrl+S 保存批注（缩放的快捷键已在上方捕获阶段处理） */
+/* Ctrl+S 保存批注：只在修改阶段且批注已载入时生效。
+   绝不能把未载入的空 S.notes 写回，覆盖已保存的批注文件。 */
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 's') {
     e.preventDefault();
+    if (S.phase !== 'modify' || !S.notesLoaded) {
+      status('当前阶段不保存批注；请先进入「修改」并等待批注载入', 'busy');
+      return;
+    }
     saveNotes();
   }
 });
@@ -1274,6 +1878,9 @@ window.addEventListener('resize', () => {
   setPhase('generate');
   status('就绪');
   await loadSpec();
+  await loadNotes({ silent: true });
   await loadStatus();
   await loadProposals();
+  syncStageUi();
+  status(phaseText('generate'), S.spec ? 'ok' : 'err');
 })();

@@ -311,6 +311,9 @@ def test_annotate_actions_match_writeback():
                      "action": "set_text", "value": "核验"},
         "replace": {"page": "A-01", "block": 1, "item": 1,
                     "action": "replace", "old": body[:4], "new": "核验"},
+        "replace_range": {"page": "A-01", "block": 1, "item": 1,
+                          "action": "replace_range", "start": 0, "end": 4,
+                          "quote": body[:4], "new": "核验"},
         "move": {"page": "A-01", "block": 1, "action": "move", "col": 1},
     }
     assert set(notesrv.VALID_ACTIONS) == set(cases)

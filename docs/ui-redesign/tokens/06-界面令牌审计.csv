@@ -1,0 +1,147 @@
+﻿id,category,raw_value,unit,semantic_token,state,consumers,action,note
+1,color,#0958d9,sRGB,--ui-color-accent-pressed,pressed,app.css:10,tokenize,按用途归入语义色
+2,color,#1677ff,sRGB,--ui-color-accent,default,app.css:8,tokenize,按用途归入语义色
+3,color,#1890ff,sRGB,--ui-color-accent-vivid,default,app.css:485;app.css:494,tokenize,与 accent 同语义色系不同值；A 阶段保留，待设计归一
+4,color,#1f4d7a,sRGB,--ui-color-accent-ink,default,app.css:477,tokenize,按用途归入语义色
+5,color,#222,sRGB,--ui-color-inverse-surface,default,app.css:543,tokenize,按用途归入语义色
+6,color,#389e0d,sRGB,--ui-color-success-text,default,app.css:316,tokenize,按用途归入语义色
+7,color,#4096ff,sRGB,--ui-color-accent-hover,hover,app.css:9,tokenize,按用途归入语义色
+8,color,#52c41a,sRGB,--ui-color-success,default,app.css:11,tokenize,按用途归入语义色
+9,color,#8c8c8c,sRGB,--ui-color-fg-muted-solid,default,app.css:499;app.css:515,tokenize,同值不同语义，拆令牌
+10,color,#8c8c8c,sRGB,--ui-color-line-muted,default,app.css:327,tokenize,同值不同语义，拆令牌
+11,color,#bae0ff,sRGB,--ui-color-accent-subtle-strong,default,app.css:148;app.css:168,tokenize,按用途归入语义色
+12,color,#cf1322,sRGB,--ui-color-danger-text,default,app.css:427,tokenize,按用途归入语义色
+13,color,#d48806,sRGB,--ui-color-warning-text,default,app.css:294,tokenize,按用途归入语义色
+14,color,#d9d9d9,sRGB,--ui-color-line,default,app.css:26,tokenize,按用途归入语义色
+15,color,#e6f4ff,sRGB,--ui-color-accent-subtle,default,app.css:113;app.css:137;app.css:162;app.css:314;app.css:331,tokenize,按用途归入语义色
+16,color,#f0f0f0,sRGB,--ui-color-line-subtle,default,app.css:25;app.css:440,tokenize,同值不同语义，拆令牌
+17,color,#f0f0f0,sRGB,--ui-color-surface-sunken,default,app.css:23,tokenize,同值不同语义，拆令牌
+18,color,#f5f5f5,sRGB,--ui-color-bg,default,app.css:22,tokenize,按用途归入语义色
+19,color,#f6ffed,sRGB,--ui-color-success-subtle,default,app.css:316,tokenize,按用途归入语义色
+20,color,#faad14,sRGB,--ui-color-warning,default,app.css:12,tokenize,按用途归入语义色
+21,color,#fafafa,sRGB,--ui-color-surface-subtle,default,app.css:21,tokenize,按用途归入语义色
+22,color,#ff4d4f,sRGB,--ui-color-danger,default,app.css:13,tokenize,按用途归入语义色
+23,color,#ffe58f,sRGB,--ui-color-warning-border,default,app.css:294,tokenize,按用途归入语义色
+24,color,#fff,sRGB,--ui-color-on-accent,default,app.css:121;app.css:495;app.css:543;app.css:551;app.css:602;app.css:603;app.css:604,tokenize,同值不同语义，拆令牌
+25,color,#fff,sRGB,--ui-color-surface,default,app.css:233;app.css:242;app.css:521,tokenize,同值不同语义，拆令牌
+26,color,#fffbe6,sRGB,--ui-color-warning-subtle,default,app.css:294,tokenize,按用途归入语义色
+27,color,#ffffff,sRGB,--ui-color-surface,default,app.css:20,tokenize,按用途归入语义色
+28,color,"rgba(0,0,0,.08)",sRGB,--ui-color-grid-line,default,app.css:461;app.css:461,tokenize,网格线用；--shadow-2 内同值 rgba 归入阴影令牌，不单独替换
+29,color,"rgba(0,0,0,.14)",sRGB,--ui-color-grid-border,default,app.css:465,tokenize,按用途归入语义色
+30,color,"rgba(0,0,0,.15)",sRGB,--ui-color-control-border,default,app.css:520,tokenize,同值不同语义，拆令牌
+31,color,"rgba(0,0,0,.15)",sRGB,--ui-color-scrollbar-thumb,default,app.css:451,tokenize,同值不同语义，拆令牌
+32,color,"rgba(0,0,0,.25)",sRGB,--ui-color-fg-disabled,disabled,app.css:18,tokenize,"同值不同语义，拆令牌；含 app.css:578 空格变体 rgba(0, 0, 0, .25) 规范化"
+33,color,"rgba(0,0,0,.25)",sRGB,--ui-color-overlay,default,app.css:374;app.css:398;app.css:581,tokenize,"同值不同语义，拆令牌；含 app.css:578 空格变体 rgba(0, 0, 0, .25) 规范化"
+34,color,"rgba(0,0,0,.3)",sRGB,--ui-color-scrollbar-thumb-hover,hover,app.css:453,tokenize,按用途归入语义色
+35,color,"rgba(0,0,0,.45)",sRGB,--ui-color-fg-muted,default,app.css:17,tokenize,按用途归入语义色
+36,color,"rgba(0,0,0,.65)",sRGB,--ui-color-fg-soft,default,app.css:16,tokenize,按用途归入语义色
+37,color,"rgba(0,0,0,.88)",sRGB,--ui-color-fg,default,app.css:15,tokenize,按用途归入语义色
+38,color,"rgba(24,144,255,.07)",sRGB,--ui-color-accent-ghost,default,app.css:512,tokenize,按用途归入语义色
+39,color,"rgba(24,144,255,.14)",sRGB,--ui-color-accent-soft,default,app.css:473;app.css:514,tokenize,按用途归入语义色
+40,color,"rgba(24,144,255,.28)",sRGB,--ui-color-accent-selected,selected,app.css:485,tokenize,按用途归入语义色
+41,color,"rgba(24,144,255,.55)",sRGB,--ui-color-accent-border,default,app.css:474,tokenize,按用途归入语义色
+42,color,"rgba(255,255,255,.72)",sRGB,--ui-color-overlay-loading,default,app.css:435,tokenize,按用途归入语义色
+43,color,transparent,sRGB,--ui-color-transparent,default,app.css:159;app.css:199;app.css:449;app.css:461;app.css:461;app.css:548;app.css:548;app.css:589;app.css:589,tokenize,按用途归入语义色
+44,font-size,10px,px,--ui-font-size-xs,default,app.css:139;app.css:164;app.css:169;app.css:293;app.css:313;app.css:331;app.css:523;app.css:551;app.css:578;app.css:610;app.css:612,tokenize,按现有值建角色刻度，A 阶段不归一
+45,font-size,11px,px,--ui-font-size-sm,default,app.css:95;app.css:119;app.css:124;app.css:144;app.css:283;app.css:291;app.css:310;app.css:332;app.css:333;app.css:335;app.css:369;app.css:476;app.css:499;app.css:543;app.css:574;app.css:615;app.css:618;app.css:619,tokenize,按现有值建角色刻度，A 阶段不归一
+46,font-size,12px,px,--ui-font-size-base,default,app.css:74;app.css:77;app.css:151;app.css:158;app.css:173;app.css:200;app.css:222;app.css:264;app.css:268;app.css:271;app.css:278;app.css:317;app.css:324;app.css:337;app.css:339;app.css:357;app.css:390;app.css:416;app.css:421;app.css:425;app.css:427;app.css:510;app.css:546;app.css:547;app.css:548;app.css:569;app.css:573;app.css:575;app.css:589;app.css:592;app.css:594;app.css:607;app.css:614;app.css:616;app.css:620,tokenize,按现有值建角色刻度，A 阶段不归一
+47,font-size,13px,px,--ui-font-size-md,default,app.css:122;app.css:134;app.css:206;app.css:256;app.css:445;app.css:544,tokenize,按现有值建角色刻度，A 阶段不归一
+48,font-size,14px,px,--ui-font-size-lg,default,app.css:52;app.css:386;app.css:410;app.css:583,tokenize,按现有值建角色刻度，A 阶段不归一
+49,font-size,15px,px,--ui-font-size-xl,default,app.css:221,tokenize,按现有值建角色刻度，A 阶段不归一
+50,font-size,16px,px,--ui-font-size-2xl,default,app.css:550;app.css:606,tokenize,按现有值建角色刻度，A 阶段不归一
+51,font-size,20px,px,--ui-font-size-3xl,default,app.css:611,tokenize,按现有值建角色刻度，A 阶段不归一
+52,font-size,22px,px,--ui-font-size-4xl,default,app.css:601,tokenize,按现有值建角色刻度，A 阶段不归一
+53,font-size,44px,px,--ui-font-size-display,default,app.css:220,tokenize,按现有值建角色刻度，A 阶段不归一
+54,font-family,inherit,keyword,—,default,app.css:200;app.css:548;app.css:575;app.css:589,defer,CSS 继承关键字，不建令牌
+55,font-family,var(--font),alias,--ui-font-family-ui,default,app.css:51,keep-legacy-alias,旧变量名保留，指向新字体族令牌
+56,font-family,var(--font-mono),alias,--ui-font-family-mono,default,app.css:75;app.css:144;app.css:164;app.css:283;app.css:369;app.css:390;app.css:618,keep-legacy-alias,旧变量名保留，指向新等宽字体族令牌
+57,font-family,"-apple-system, BlinkMacSystemFont, ""Segoe UI"", ""PingFang SC"", ""Hiragino Sans GB"", ""Microsoft YaHei"", ""Helvetica Neue"", Arial, sans-serif",font-stack,--ui-font-family-ui,default,app.css:39;app.css:40,tokenize,界面字体族栈；旧 --font 改为别名
+58,font-family,"""SFMono-Regular"", Consolas, ""Liberation Mono"", Menlo, monospace",font-stack,--ui-font-family-mono,default,app.css:41,tokenize,等宽字体族栈；旧 --font-mono 改为别名
+59,spacing,8px,px,var(--ui-space-8),default,app.css:153;app.css:184;app.css:189;app.css:217;app.css:277;app.css:301;app.css:318;app.css:323;app.css:353;app.css:413;app.css:424;app.css:428;app.css:529;app.css:570;app.css:583;app.css:594;app.css:595;app.css:608;app.css:614;app.css:616,tokenize,4px 基数刻度内
+60,spacing,6px,px,var(--ui-space-6),default,app.css:132;app.css:156;app.css:263;app.css:309;app.css:318;app.css:329;app.css:460;app.css:499;app.css:502;app.css:503;app.css:560;app.css:565;app.css:570;app.css:573;app.css:574;app.css:577;app.css:586,tokenize,旧值令牌，A 阶段不归一
+61,spacing,10px,px,var(--ui-space-10),default,app.css:67;app.css:265;app.css:301;app.css:542;app.css:556;app.css:572;app.css:572;app.css:586;app.css:613,tokenize,旧值令牌，A 阶段不归一
+62,spacing,4px,px,var(--ui-space-4),default,app.css:206;app.css:336;app.css:415;app.css:565;app.css:571;app.css:571;app.css:574;app.css:588,tokenize,4px 基数刻度内
+63,spacing,0,keyword/%,—,default,app.css:50;app.css:50;app.css:101;app.css:207;app.css:273;app.css:330;app.css:389,keep-geometry,0／auto／百分比：保留字面，不建 spacing 令牌
+64,spacing,2px,px,var(--ui-space-2),default,app.css:130;app.css:192;app.css:193;app.css:517;app.css:556;app.css:611,tokenize,旧值令牌，A 阶段不归一
+65,spacing,0 5px,px,0 var(--ui-space-5),default,app.css:293;app.css:313;app.css:331;app.css:551,tokenize,旧值令牌，A 阶段不归一
+66,spacing,6px 8px,px,var(--ui-space-6) var(--ui-space-8),default,app.css:133;app.css:341;app.css:345;app.css:569,tokenize,旧值令牌，A 阶段不归一
+67,spacing,auto,keyword/%,—,default,app.css:124;app.css:169;app.css:584;app.css:619,keep-geometry,0／auto／百分比：保留字面，不建 spacing 令牌
+68,spacing,0 16px,px,0 var(--ui-space-16),default,app.css:254;app.css:354;app.css:583,tokenize,4px 基数刻度内
+69,spacing,14px,px,var(--ui-space-14),default,app.css:513;app.css:593;app.css:600,tokenize,旧值令牌，A 阶段不归一
+70,spacing,1px 5px,px,var(--ui-space-1) var(--ui-space-5),default,app.css:145;app.css:165;app.css:284,tokenize,旧值令牌，A 阶段不归一
+71,spacing,3px,px,var(--ui-space-3),default,app.css:329;app.css:424;app.css:607,tokenize,旧值令牌，A 阶段不归一
+72,spacing,5px,px,var(--ui-space-5),default,app.css:310;app.css:507;app.css:548,tokenize,旧值令牌，A 阶段不归一
+73,spacing,0 12px,px,0 var(--ui-space-12),default,app.css:68;app.css:588,tokenize,4px 基数刻度内
+74,spacing,12px,px,var(--ui-space-12),default,app.css:592;app.css:593,tokenize,4px 基数刻度内
+75,spacing,12px 16px,px,var(--ui-space-12) var(--ui-space-16),default,app.css:385;app.css:409,tokenize,4px 基数刻度内
+76,spacing,14px 16px,px,var(--ui-space-14) var(--ui-space-16),default,app.css:260;app.css:389,tokenize,旧值令牌，A 阶段不归一
+77,spacing,2px 4px,px,var(--ui-space-2) var(--ui-space-4),default,app.css:508;app.css:525,tokenize,旧值令牌，A 阶段不归一
+78,spacing,8px 10px,px,var(--ui-space-8) var(--ui-space-10),default,app.css:271;app.css:323,tokenize,旧值令牌，A 阶段不归一
+79,spacing,8px 12px,px,var(--ui-space-8) var(--ui-space-12),default,app.css:560;app.css:614,tokenize,4px 基数刻度内
+80,spacing,9px,px,var(--ui-space-9),default,app.css:105;app.css:412,tokenize,旧值令牌，A 阶段不归一
+81,spacing,0 10px,px,0 var(--ui-space-10),default,app.css:548,tokenize,旧值令牌，A 阶段不归一
+82,spacing,0 14px,px,0 var(--ui-space-14),default,app.css:542,tokenize,旧值令牌，A 阶段不归一
+83,spacing,0 7px,px,0 var(--ui-space-7),default,app.css:550,tokenize,旧值令牌，A 阶段不归一
+84,spacing,0 8px,px,0 var(--ui-space-8),default,app.css:419,tokenize,4px 基数刻度内
+85,spacing,0 8px 12px,px,0 var(--ui-space-8) var(--ui-space-12),default,app.css:129,tokenize,4px 基数刻度内
+86,spacing,0 auto,keyword/%,—,default,app.css:232,keep-geometry,0／auto／百分比：保留字面，不建 spacing 令牌
+87,spacing,10px 0,px,var(--ui-space-10) 0,default,app.css:608,tokenize,旧值令牌，A 阶段不归一
+88,spacing,10px 12px,px,var(--ui-space-10) var(--ui-space-12),default,app.css:589,tokenize,旧值令牌，A 阶段不归一
+89,spacing,10px 16px,px,var(--ui-space-10) var(--ui-space-16),default,app.css:185,tokenize,旧值令牌，A 阶段不归一
+90,spacing,12px 16px 18px,px,var(--ui-space-12) var(--ui-space-16) var(--ui-space-18),default,app.css:585,tokenize,旧值令牌，A 阶段不归一
+91,spacing,12px 16px 6px,px,var(--ui-space-12) var(--ui-space-16) var(--ui-space-6),default,app.css:94,tokenize,旧值令牌，A 阶段不归一
+92,spacing,14px 12px,px,var(--ui-space-14) var(--ui-space-12),default,app.css:620,tokenize,旧值令牌，A 阶段不归一
+93,spacing,14px 16px 16px,px,var(--ui-space-14) var(--ui-space-16) var(--ui-space-16),default,app.css:412,tokenize,旧值令牌，A 阶段不归一
+94,spacing,14px 18px,px,var(--ui-space-14) var(--ui-space-18),default,app.css:600,tokenize,旧值令牌，A 阶段不归一
+95,spacing,16px,px,var(--ui-space-16),default,app.css:434,tokenize,4px 基数刻度内
+96,spacing,16px 20px 20px,px,var(--ui-space-16) var(--ui-space-20) var(--ui-space-20),default,app.css:599,tokenize,4px 基数刻度内
+97,spacing,1px,px,var(--ui-space-1),default,app.css:612,tokenize,旧值令牌，A 阶段不归一
+98,spacing,20px,px,var(--ui-space-20),default,app.css:227,tokenize,4px 基数刻度内
+99,spacing,20px 12px,px,var(--ui-space-20) var(--ui-space-12),default,app.css:172,tokenize,4px 基数刻度内
+100,spacing,2px 0 !important,px,var(--ui-space-2) 0 !important,default,app.css:106,tokenize,旧值令牌，A 阶段不归一
+101,spacing,2px 3px,px,var(--ui-space-2) var(--ui-space-3),default,app.css:482,tokenize,旧值令牌，A 阶段不归一
+102,spacing,2px 6px,px,var(--ui-space-2) var(--ui-space-6),default,app.css:197,tokenize,旧值令牌，A 阶段不归一
+103,spacing,2px 7px,px,var(--ui-space-2) var(--ui-space-7),default,app.css:547,tokenize,旧值令牌，A 阶段不归一
+104,spacing,33.34%,keyword/%,—,default,app.css:459,keep-geometry,0／auto／百分比：保留字面，不建 spacing 令牌
+105,spacing,3px 0,px,var(--ui-space-3) 0,default,app.css:334,tokenize,旧值令牌，A 阶段不归一
+106,spacing,4px 2px 16px,px,var(--ui-space-4) var(--ui-space-2) var(--ui-space-16),default,app.css:591,tokenize,旧值令牌，A 阶段不归一
+107,spacing,4px 7px,px,var(--ui-space-4) var(--ui-space-7),default,app.css:543,tokenize,旧值令牌，A 阶段不归一
+108,spacing,4px 8px,px,var(--ui-space-4) var(--ui-space-8),default,app.css:575,tokenize,4px 基数刻度内
+109,spacing,4px 8px 8px,px,var(--ui-space-4) var(--ui-space-8) var(--ui-space-8),default,app.css:101,tokenize,4px 基数刻度内
+110,spacing,5px 8px 5px 16px,px,var(--ui-space-5) var(--ui-space-8) var(--ui-space-5) var(--ui-space-16),default,app.css:157,tokenize,旧值令牌，A 阶段不归一
+111,spacing,7px 0,px,var(--ui-space-7) 0,default,app.css:278,tokenize,旧值令牌，A 阶段不归一
+112,spacing,7px 12px,px,var(--ui-space-7) var(--ui-space-12),default,app.css:616,tokenize,旧值令牌，A 阶段不归一
+113,spacing,8px 10px !important,px,var(--ui-space-8) var(--ui-space-10) !important,default,app.css:106,tokenize,旧值令牌，A 阶段不归一
+114,spacing,9px 11px,px,var(--ui-space-9) var(--ui-space-11),default,app.css:609,tokenize,旧值令牌，A 阶段不归一
+115,radius,2px,px,--ui-radius-xs,default,app.css:235;app.css:475;app.css:496;app.css:522;app.css:543;app.css:547;app.css:601,tokenize,旧 --radius／--radius-sm 改为别名
+116,radius,3px,px,--ui-radius-sm,default,app.css:145;app.css:165;app.css:284;app.css:293;app.css:313;app.css:331;app.css:466;app.css:509;app.css:548,tokenize,旧 --radius／--radius-sm 改为别名
+117,radius,4px,px,--ui-radius-md,default,app.css:29;app.css:420;app.css:451,tokenize,旧 --radius／--radius-sm 改为别名
+118,radius,50%,%,—,default,app.css:117;app.css:360;app.css:439,keep-geometry,圆形／胶囊比例几何，保留字面
+119,radius,6px,px,--ui-radius-lg,default,app.css:28,tokenize,旧 --radius／--radius-sm 改为别名
+120,radius,8px,px,--ui-radius-xl,default,app.css:405,tokenize,旧 --radius／--radius-sm 改为别名
+121,radius,9px,px,--ui-radius-2xl,default,app.css:551,tokenize,旧 --radius／--radius-sm 改为别名
+122,border-width,1px,px,--ui-stroke-thin,default,app.css:70;app.css:90;app.css:187;app.css:250;app.css:257;app.css:260;app.css:279;app.css:294;app.css:299;app.css:322;app.css:343;app.css:345;app.css:356;app.css:385;app.css:404;app.css:409;app.css:419;app.css:424;app.css:465;app.css:474;app.css:495;app.css:520;app.css:542;app.css:547;app.css:548;app.css:556;app.css:565;app.css:569;app.css:572;app.css:575;app.css:583;app.css:588;app.css:593;app.css:600;app.css:609;app.css:613;app.css:614;app.css:616,tokenize,仅登记边框／轮廓宽度；样式与颜色分别登记
+123,border-width,2px,px,--ui-stroke-medium,default,app.css:159;app.css:555;app.css:589,tokenize,仅登记边框／轮廓宽度；样式与颜色分别登记
+124,border-width,3px,px,--ui-stroke-thick,default,app.css:306;app.css:307;app.css:326;app.css:327;app.css:328;app.css:440,tokenize,仅登记边框／轮廓宽度；样式与颜色分别登记
+125,shadow,"0 1px 2px 0 rgba(0,0,0,.03), 0 1px 6px -1px rgba(0,0,0,.02), 0 2px 4px 0 rgba(0,0,0,.02)",shadow,--ui-shadow-sm,default,app.css:31,tokenize,整组阴影为令牌；旧 --shadow-1 改为别名；内部 rgba 不单独拆色
+126,shadow,"0 6px 16px 0 rgba(0,0,0,.08), 0 3px 6px -4px rgba(0,0,0,.12), 0 9px 28px 8px rgba(0,0,0,.05)",shadow,--ui-shadow-lg,default,app.css:32,tokenize,整组阴影为令牌；旧 --shadow-2 改为别名；内部 rgba 不单独拆色
+127,motion,background .18s,s,background var(--ui-motion-duration-fast),default,app.css:109,tokenize,只收已有动效；功能等待不计入动效
+128,motion,transform .18s,s,transform var(--ui-motion-duration-fast),default,app.css:140,tokenize,只收已有动效；功能等待不计入动效
+129,motion,box-shadow .18s,s,box-shadow var(--ui-motion-duration-fast),default,app.css:303,tokenize,只收已有动效；功能等待不计入动效
+130,motion,pulse 1s infinite,s,pulse var(--ui-motion-duration-slow) infinite,default,app.css:366,tokenize,只收已有动效；功能等待不计入动效
+131,motion,spin .8s linear infinite,s,spin var(--ui-motion-duration-spin) var(--ui-motion-easing-linear) infinite,default,app.css:442,tokenize,只收已有动效；功能等待不计入动效
+132,font-weight,400,unitless/px,—,default,app.css:557;app.css:615,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+133,font-weight,600,unitless/px,—,default,app.css:95;app.css:119;app.css:122;app.css:256;app.css:264;app.css:342;app.css:347;app.css:348;app.css:386;app.css:410;app.css:425;app.css:512;app.css:551;app.css:573;app.css:583;app.css:590;app.css:594;app.css:606;app.css:614,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+134,font-weight,700,unitless/px,—,default,app.css:543;app.css:544;app.css:601;app.css:611,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+135,line-height,1,unitless/px,—,default,app.css:524,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+136,line-height,1.2,unitless/px,—,default,app.css:543,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+137,line-height,1.4 !important,unitless/px,—,default,app.css:108,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+138,line-height,1.5,unitless/px,—,default,app.css:324;app.css:499;app.css:607,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+139,line-height,1.6,unitless/px,—,default,app.css:317;app.css:569,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+140,line-height,1.65,unitless/px,—,default,app.css:592,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+141,line-height,1.7,unitless/px,—,default,app.css:390,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+142,letter-spacing,.5px,unitless/px,—,default,app.css:96,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+143,letter-spacing,.6px,unitless/px,—,default,app.css:543,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+144,letter-spacing,0,unitless/px,—,default,app.css:557,defer,本轮最小范围只建字体族与字号令牌；字重／行高／字距保留字面值
+145,border-width,2px,px,--ui-stroke-medium,default,app.js:909,tokenize,预览 iframe 内选中环宽度；颜色 currentColor 保留，偏移 1mm 为光学几何
+146,spacing,1mm,mm,—,default,app.js:909,keep-geometry,预览 iframe 内选中环偏移，保留光学几何值

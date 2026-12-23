@@ -1,0 +1,277 @@
+{
+ "viewport": [
+  1440,
+  920
+ ],
+ "main": {
+  "x": 228,
+  "y": 30,
+  "w": 882,
+  "h": 864,
+  "right": 1110,
+  "bottom": 894
+ },
+ "toolbar": {
+  "x": 228,
+  "y": 30,
+  "w": 882,
+  "h": 53,
+  "right": 1110,
+  "bottom": 83
+ },
+ "genButtons": [
+  {
+   "id": "btnOpenSpec",
+   "text": "📂 打开规格",
+   "rect": {
+    "x": 244,
+    "y": 40,
+    "w": 114,
+    "h": 32,
+    "right": 358,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnNewSpec",
+   "text": "＋ 新建页型",
+   "rect": {
+    "x": 366,
+    "y": 40,
+    "w": 109,
+    "h": 32,
+    "right": 475,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnDupPage",
+   "text": "复制页",
+   "rect": {
+    "x": 483,
+    "y": 40,
+    "w": 74,
+    "h": 32,
+    "right": 557,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnDelPage",
+   "text": "删除页",
+   "rect": {
+    "x": 565,
+    "y": 40,
+    "w": 74,
+    "h": 32,
+    "right": 639,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnPageUp",
+   "text": "上移页",
+   "rect": {
+    "x": 647,
+    "y": 40,
+    "w": 74,
+    "h": 32,
+    "right": 721,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnPageDown",
+   "text": "下移页",
+   "rect": {
+    "x": 729,
+    "y": 40,
+    "w": 74,
+    "h": 32,
+    "right": 803,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnPageType",
+   "text": "换页型",
+   "rect": {
+    "x": 811,
+    "y": 40,
+    "w": 74,
+    "h": 32,
+    "right": 885,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnSplitPage",
+   "text": "拆页",
+   "rect": {
+    "x": 893,
+    "y": 40,
+    "w": 60,
+    "h": 32,
+    "right": 953,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnMergePage",
+   "text": "并页",
+   "rect": {
+    "x": 961,
+    "y": 40,
+    "w": 60,
+    "h": 32,
+    "right": 1021,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnBlockText",
+   "text": "改字",
+   "rect": {
+    "x": 1029,
+    "y": 40,
+    "w": 60,
+    "h": 32,
+    "right": 1089,
+    "bottom": 72
+   },
+   "clippedRight": false,
+   "shrink": false
+  },
+  {
+   "id": "btnResetSpec",
+   "text": "恢复原规格",
+   "rect": {
+    "x": 1097,
+    "y": 40,
+    "w": 102,
+    "h": 32,
+    "right": 1199,
+    "bottom": 72
+   },
+   "clippedRight": true,
+   "shrink": false
+  },
+  {
+   "id": "btnSpecDiff",
+   "text": "差异",
+   "rect": {
+    "x": 1207,
+    "y": 40,
+    "w": 60,
+    "h": 32,
+    "right": 1267,
+    "bottom": 72
+   },
+   "clippedRight": true,
+   "shrink": false
+  },
+  {
+   "id": "btnPreview",
+   "text": "▶ 生成预览",
+   "rect": {
+    "x": 1275,
+    "y": 40,
+    "w": 109,
+    "h": 32,
+    "right": 1383,
+    "bottom": 72
+   },
+   "clippedRight": true,
+   "shrink": false
+  }
+ ],
+ "zoom": {
+  "x": 1399,
+  "y": 42,
+  "w": 138,
+  "h": 28,
+  "right": 1537,
+  "bottom": 70
+ },
+ "zoomClipped": true,
+ "side": {
+  "clientHeight": 820,
+  "scrollHeight": 1158,
+  "top": 74,
+  "bottom": 894
+ },
+ "blocks": [
+  {
+   "id": "secSpec",
+   "hidden": false,
+   "title": "页规格",
+   "top": 0,
+   "h": 169
+  },
+  {
+   "id": "secOutline",
+   "hidden": false,
+   "title": "大纲编辑\nr0",
+   "top": 169,
+   "h": 452
+  },
+  {
+   "id": "secGrid",
+   "hidden": false,
+   "title": "网格拖拽\n3 块",
+   "top": 622,
+   "h": 179
+  },
+  {
+   "id": "secPages",
+   "hidden": false,
+   "title": "排布指标",
+   "top": 800,
+   "h": 80
+  },
+  {
+   "id": "secNotes",
+   "hidden": true,
+   "title": "批注清单 ",
+   "top": -74,
+   "h": 0
+  },
+  {
+   "id": "secResult",
+   "hidden": true,
+   "title": "校验结果",
+   "top": -74,
+   "h": 0
+  },
+  {
+   "id": "secProposal",
+   "hidden": false,
+   "title": "提案审批\n(1 待审 / 1)",
+   "top": 880,
+   "h": 278
+  }
+ ],
+ "outlines": {
+  "chapters": 13,
+  "sections": 66,
+  "buttons": 158
+ }
+}

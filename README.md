@@ -19,6 +19,7 @@
 | 技术路线、页规格、预览与干预设计 | `docs\技术路线与可行性.md` |
 | Harness 讲义要点（历史） | `docs\archive\讲义要点.md` |
 | UI 设计／设计令牌资料 | `references\设计令牌试点手册\解包\design-tokens-pilot-handbook-v1.1\00_README.md` |
+| UI 重设计前置评审包（S2，2026-12-23） | `docs\ui-redesign\README.md` |
 | 变更记录与踩坑经验 | `CHANGELOG.md`、`docs\经验沉淀.md` |
 | 外部讲义原文（中文） | `references\外部讲义\docs\zh\index.md` |
 

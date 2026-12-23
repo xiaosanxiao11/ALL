@@ -1,0 +1,102 @@
+{
+  "viewport": [
+    1440,
+    920
+  ],
+  "dpr": 1,
+  "states": [
+    {
+      "state": "01-initial",
+      "png_identical": true,
+      "diff_pixels": 0,
+      "diff_bbox": null,
+      "elements": 905,
+      "style_diff_elements": 0,
+      "styles_sha256": {
+        "before": "7baf3cf510c6a8c44b61bea80d51375c68ff52645e9405dc29ad45c4fcea1f5b",
+        "after": "7baf3cf510c6a8c44b61bea80d51375c68ff52645e9405dc29ad45c4fcea1f5b"
+      },
+      "styles_identical": true
+    },
+    {
+      "state": "02-preview",
+      "png_identical": true,
+      "diff_pixels": 0,
+      "diff_bbox": null,
+      "elements": 916,
+      "style_diff_elements": 0,
+      "styles_sha256": {
+        "before": "5cf9bf64ea2e80ea8ad0717988301d1c1d9dbbcf0742c7b5ba9a91fb1b9e43f1",
+        "after": "5cf9bf64ea2e80ea8ad0717988301d1c1d9dbbcf0742c7b5ba9a91fb1b9e43f1"
+      },
+      "styles_identical": true
+    },
+    {
+      "state": "03-modify",
+      "png_identical": true,
+      "diff_pixels": 0,
+      "diff_bbox": null,
+      "elements": 916,
+      "style_diff_elements": 0,
+      "styles_sha256": {
+        "before": "3948f497ecc55fd854bbc6cf93042a0355feeb1ff5a42643ce9d451e592180ef",
+        "after": "3948f497ecc55fd854bbc6cf93042a0355feeb1ff5a42643ce9d451e592180ef"
+      },
+      "styles_identical": true
+    },
+    {
+      "state": "04-note-editor",
+      "png_identical": true,
+      "diff_pixels": 0,
+      "diff_bbox": null,
+      "elements": 916,
+      "style_diff_elements": 0,
+      "styles_sha256": {
+        "before": "03c7a27076be693581db8d5c17c566a467af9e92d15efb8ac4f85cfdcf66f49d",
+        "after": "03c7a27076be693581db8d5c17c566a467af9e92d15efb8ac4f85cfdcf66f49d"
+      },
+      "styles_identical": true
+    },
+    {
+      "state": "05-tools-plan",
+      "png_identical": true,
+      "diff_pixels": 0,
+      "diff_bbox": null,
+      "elements": 916,
+      "style_diff_elements": 0,
+      "styles_sha256": {
+        "before": "7cb8c3a954ac6ccf5f81abf9063e10e85cf1326ba81aacc85203c5d401b5aef1",
+        "after": "7cb8c3a954ac6ccf5f81abf9063e10e85cf1326ba81aacc85203c5d401b5aef1"
+      },
+      "styles_identical": true
+    },
+    {
+      "state": "06-proposals",
+      "png_identical": true,
+      "diff_pixels": 0,
+      "diff_bbox": null,
+      "elements": 916,
+      "style_diff_elements": 0,
+      "styles_sha256": {
+        "before": "d7d9dc764a684c3188d9b21213abc482e5cadaefa9acc340e7b5f694e39835e5",
+        "after": "d7d9dc764a684c3188d9b21213abc482e5cadaefa9acc340e7b5f694e39835e5"
+      },
+      "styles_identical": true
+    },
+    {
+      "state": "07-merge",
+      "png_identical": true,
+      "diff_pixels": 0,
+      "diff_bbox": null,
+      "elements": 916,
+      "style_diff_elements": 0,
+      "styles_sha256": {
+        "before": "ec9a4c8e783674731dbf6fa287a583b0f2a4f2fccd09f39e0c49e3c1151b237b",
+        "after": "ec9a4c8e783674731dbf6fa287a583b0f2a4f2fccd09f39e0c49e3c1151b237b"
+      },
+      "styles_identical": true
+    }
+  ],
+  "total_style_diffs": 0,
+  "notes": "重复捕获中，02-preview 的提案徽标蓝色圆点曾出现 13–14 像素抗锯齿瞬态差异（其余状态一致）；同代码复跑逐字节一致且计算样式 0 差异，按光栅化非确定性记录，不计为设计变更。"
+}

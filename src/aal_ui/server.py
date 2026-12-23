@@ -290,16 +290,57 @@ def act_preview(body):
 
 
 def act_notes_apply(body):
-    """修改阶段：批注 → 应用到页规格副本（不覆盖原输入）。"""
+    """修改阶段：批注 → 应用到页规格副本并设为当前生效规格（不覆盖原输入）。"""
+    global STATE
     spec_path = _safe(body.get("spec") or STATE.spec, must_exist=True)
     notes_path = _safe(body.get("notes") or STATE.notes, must_exist=True)
     out_spec = _safe(body.get("out") or os.path.join(STATE.workdir, "spec-批注后.json"),
                      write=True)
     diff_md = _safe(os.path.join(STATE.workdir, "批注差异.md"), write=True)
     code, out = _run("批注写回.py", [spec_path, notes_path, out_spec, diff_md])
-    return {"ok": code == 0, "code": code, "log": out[-3000:],
-            "spec": _rel(out_spec),
+    if code != 0:
+        return {"ok": False, "code": code, "log": out[-3000:],
+                "spec": _rel(out_spec), "applied": False,
+                "diff": _read_text(diff_md) if os.path.exists(diff_md) else ""}
+    try:
+        applied = _read_json(out_spec, None)
+        if not isinstance(applied, dict) or not applied.get("sheets"):
+            raise ValueError("批注写回未生成有效页规格")
+        pagespec.validate(applied, tokens_of())
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "code": 1, "log": (out[-2500:] + "\n" + str(e)).strip(),
+                "spec": _rel(out_spec), "applied": False,
+                "diff": _read_text(diff_md) if os.path.exists(diff_md) else ""}
+    before = _rev_state(spec_path)["revision"]
+    after = _rev_bump(out_spec)
+    STATE = replace(STATE, spec=out_spec)
+    _audit("notes/apply", target=_rel(out_spec), rev_before=before, rev_after=after)
+    return {"ok": True, "code": 0, "log": out[-3000:],
+            "spec": _rel(out_spec), "revision": after, "applied": True,
             "diff": _read_text(diff_md) if os.path.exists(diff_md) else ""}
+
+
+def _open_directory(path):
+    """用系统文件管理器打开目录；单独成函数便于测试替换。"""
+    starter = getattr(os, "startfile", None)
+    if starter is not None:
+        starter(path)
+        return
+    subprocess.Popen(["xdg-open", path])
+
+
+def act_open_output(body):
+    """打开当前项目的产物目录：只允许 STATE.workdir\\出件，不接受任意路径。"""
+    if body is not None and not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    outdir = _safe(os.path.join(STATE.workdir, "出件"), must_exist=True, write=True)
+    if not os.path.isdir(outdir):
+        raise ValueError("产物路径不是目录：%s" % _rel(outdir))
+    try:
+        _open_directory(outdir)
+    except OSError as e:
+        raise ValueError("打开产物目录失败：%s" % e) from None
+    return {"ok": True, "path": _rel(outdir)}
 
 
 def _read_text(p):
@@ -1502,6 +1543,7 @@ ROUTES = {
     "/api/notes/apply": act_notes_apply,
     "/api/build": act_build,
     "/api/verify": act_verify,
+    "/api/open-output": act_open_output,
     "/api/status": act_status,
     "/api/context": act_set_context,
     "/api/snapshot": act_snapshot,

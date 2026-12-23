@@ -1,0 +1,405 @@
+{
+ "errors": [],
+ "results": {
+  "1440x920": {
+   "generate": {
+    "doc": [
+     1440,
+     1440
+    ],
+    "mainRight": 1100,
+    "tbBottom": 98,
+    "items": [
+     {
+      "id": "btnOpenSpec",
+      "right": 356,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnPreview",
+      "right": 473,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnSpecTools",
+      "right": 598,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomOut",
+      "right": 978,
+      "bottom": 83,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "zoomVal",
+      "right": 1026,
+      "bottom": 82,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomIn",
+      "right": 1058,
+      "bottom": 83,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomFit",
+      "right": 1086,
+      "bottom": 83,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     }
+    ]
+   },
+   "modify": {
+    "doc": [
+     1440,
+     1440
+    ],
+    "mainRight": 1100,
+    "tbBottom": 98,
+    "items": [
+     {
+      "id": "btnApplyNotes",
+      "right": 398,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnRefreshNotes",
+      "right": 494,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnSpecDiff",
+      "right": 590,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "更多 ▾",
+      "right": 674,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "页规格工具…",
+      "right": 667,
+      "bottom": 154,
+      "menuItem": true,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnClearNotes",
+      "right": 667,
+      "bottom": 182,
+      "menuItem": true,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnResetSpec",
+      "right": 667,
+      "bottom": 210,
+      "menuItem": true,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomOut",
+      "right": 978,
+      "bottom": 83,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "zoomVal",
+      "right": 1026,
+      "bottom": 82,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomIn",
+      "right": 1058,
+      "bottom": 83,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomFit",
+      "right": 1086,
+      "bottom": 83,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     }
+    ]
+   },
+   "merge": {
+    "doc": [
+     1440,
+     1440
+    ],
+    "mainRight": 1100,
+    "tbBottom": 98,
+    "items": [
+     {
+      "id": "btnBuild",
+      "right": 300,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnVerify",
+      "right": 368,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnOpenOut",
+      "right": 492,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     }
+    ]
+   }
+  },
+  "1100x700": {
+   "generate": {
+    "doc": [
+     1100,
+     1100
+    ],
+    "mainRight": 760,
+    "tbBottom": 127,
+    "items": [
+     {
+      "id": "btnOpenSpec",
+      "right": 356,
+      "bottom": 84,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnPreview",
+      "right": 473,
+      "bottom": 84,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnSpecTools",
+      "right": 598,
+      "bottom": 84,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomOut",
+      "right": 268,
+      "bottom": 116,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "zoomVal",
+      "right": 316,
+      "bottom": 115,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomIn",
+      "right": 348,
+      "bottom": 116,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomFit",
+      "right": 376,
+      "bottom": 116,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     }
+    ]
+   },
+   "modify": {
+    "doc": [
+     1100,
+     1100
+    ],
+    "mainRight": 760,
+    "tbBottom": 127,
+    "items": [
+     {
+      "id": "btnApplyNotes",
+      "right": 398,
+      "bottom": 84,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnRefreshNotes",
+      "right": 494,
+      "bottom": 84,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnSpecDiff",
+      "right": 590,
+      "bottom": 84,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "更多 ▾",
+      "right": 674,
+      "bottom": 84,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "页规格工具…",
+      "right": 667,
+      "bottom": 151,
+      "menuItem": true,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnClearNotes",
+      "right": 667,
+      "bottom": 179,
+      "menuItem": true,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnResetSpec",
+      "right": 667,
+      "bottom": 207,
+      "menuItem": true,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomOut",
+      "right": 268,
+      "bottom": 116,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "zoomVal",
+      "right": 316,
+      "bottom": 115,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomIn",
+      "right": 348,
+      "bottom": 116,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnZoomFit",
+      "right": 376,
+      "bottom": 116,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     }
+    ]
+   },
+   "merge": {
+    "doc": [
+     1100,
+     1100
+    ],
+    "mainRight": 760,
+    "tbBottom": 98,
+    "items": [
+     {
+      "id": "btnBuild",
+      "right": 300,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnVerify",
+      "right": 368,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     },
+     {
+      "id": "btnOpenOut",
+      "right": 492,
+      "bottom": 87,
+      "menuItem": false,
+      "insideRight": true,
+      "insideToolbar": true
+     }
+    ]
+   }
+  }
+ }
+}

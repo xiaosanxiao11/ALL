@@ -1,0 +1,2206 @@
+{
+  "base": "http://127.0.0.1:8791/",
+  "at": "2026-12-23T06:01:50.872Z",
+  "shots": [
+    "p0-01-initial.png",
+    "p0-04-preview.png",
+    "p0-05-modify.png",
+    "p0-06-note-editor.png",
+    "p0-07-note-added.png",
+    "p0-08-applied.png",
+    "p0-09-merge.png",
+    "p0-10-verified.png"
+  ],
+  "states": {
+    "initial": {
+      "phase": "generate",
+      "status": "已加载页规格 spec-ch2-B-1.0",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnOpenSpec",
+          "text": "重新加载规格",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 116,
+            "h": 32,
+            "right": 356,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnPreview",
+          "text": "▶ 生成预览",
+          "rect": {
+            "x": 364,
+            "y": 55,
+            "w": 109,
+            "h": 32,
+            "right": 473,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecTools",
+          "text": "页规格工具 ▾",
+          "rect": {
+            "x": 481,
+            "y": 55,
+            "w": 118,
+            "h": 32,
+            "right": 598,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secSpec",
+        "secPages",
+        "secNotesSummary",
+        "secNext"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": false,
+      "resultVisible": false,
+      "selPath": "",
+      "selText": "在预览中点选块或文字项",
+      "noteCount": "(4)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…"
+      ],
+      "notesSummary": "4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "加批注",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": true,
+        "set": true,
+        "replace": true,
+        "approve": true,
+        "apply": true
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "proposalsDrawer": {
+      "phase": "generate",
+      "status": "已加载页规格 spec-ch2-B-1.0",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnOpenSpec",
+          "text": "重新加载规格",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 116,
+            "h": 32,
+            "right": 356,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnPreview",
+          "text": "▶ 生成预览",
+          "rect": {
+            "x": 364,
+            "y": 55,
+            "w": 109,
+            "h": 32,
+            "right": 473,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecTools",
+          "text": "页规格工具 ▾",
+          "rect": {
+            "x": 481,
+            "y": 55,
+            "w": 118,
+            "h": 32,
+            "right": 598,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secSpec",
+        "secPages",
+        "secNotesSummary",
+        "secNext"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": false,
+      "resultVisible": false,
+      "selPath": "",
+      "selText": "在预览中点选块或文字项",
+      "noteCount": "(4)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…"
+      ],
+      "notesSummary": "4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "加批注",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": true,
+        "set": true,
+        "replace": true,
+        "approve": true,
+        "apply": true
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "toolsDrawer": {
+      "phase": "generate",
+      "status": "已加载页规格 spec-ch2-B-1.0",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnOpenSpec",
+          "text": "重新加载规格",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 116,
+            "h": 32,
+            "right": 356,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnPreview",
+          "text": "▶ 生成预览",
+          "rect": {
+            "x": 364,
+            "y": 55,
+            "w": 109,
+            "h": 32,
+            "right": 473,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecTools",
+          "text": "页规格工具 ▾",
+          "rect": {
+            "x": 481,
+            "y": 55,
+            "w": 118,
+            "h": 32,
+            "right": 598,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secSpec",
+        "secPages",
+        "secNotesSummary",
+        "secNext"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": false,
+      "resultVisible": false,
+      "selPath": "",
+      "selText": "在预览中点选块或文字项",
+      "noteCount": "(4)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…"
+      ],
+      "notesSummary": "4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "加批注",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": true,
+        "set": true,
+        "replace": true,
+        "approve": true,
+        "apply": true
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "preview": {
+      "phase": "generate",
+      "status": "预览已生成 · 3 页",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnOpenSpec",
+          "text": "重新加载规格",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 116,
+            "h": 32,
+            "right": 356,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnPreview",
+          "text": "▶ 重新生成预览",
+          "rect": {
+            "x": 364,
+            "y": 55,
+            "w": 137,
+            "h": 32,
+            "right": 501,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnToModify",
+          "text": "进入修改 →",
+          "rect": {
+            "x": 509,
+            "y": 55,
+            "w": 104,
+            "h": 32,
+            "right": 613,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecTools",
+          "text": "页规格工具 ▾",
+          "rect": {
+            "x": 621,
+            "y": 55,
+            "w": 118,
+            "h": 32,
+            "right": 738,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secSpec",
+        "secPages",
+        "secNotesSummary",
+        "secNext"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": false,
+      "selPath": "",
+      "selText": "在预览中点选块或文字项",
+      "noteCount": "(4)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…"
+      ],
+      "notesSummary": "4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "加批注",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": true,
+        "set": true,
+        "replace": true,
+        "approve": true,
+        "apply": true
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "modify": {
+      "phase": "modify",
+      "status": "待应用 4 条批注",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnApplyNotes",
+          "text": "应用批注并刷新预览",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 158,
+            "h": 32,
+            "right": 398,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnRefreshNotes",
+          "text": "刷新批注",
+          "rect": {
+            "x": 406,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 494,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecDiff",
+          "text": "查看差异",
+          "rect": {
+            "x": 502,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 590,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 130,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 154
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnClearNotes",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 158,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 182
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnResetSpec",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 186,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 210
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secEdit",
+        "secNotes"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": false,
+      "selPath": "",
+      "selText": "在预览中点选块或文字项",
+      "noteCount": "(4)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…"
+      ],
+      "notesSummary": "4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "加批注",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": true,
+        "set": true,
+        "replace": true,
+        "approve": true,
+        "apply": false
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "selected": {
+      "phase": "modify",
+      "status": "已选中 B-01 · 块1 · 项1",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnApplyNotes",
+          "text": "应用批注并刷新预览",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 158,
+            "h": 32,
+            "right": 398,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnRefreshNotes",
+          "text": "刷新批注",
+          "rect": {
+            "x": 406,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 494,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecDiff",
+          "text": "查看差异",
+          "rect": {
+            "x": 502,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 590,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 130,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 154
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnClearNotes",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 158,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 182
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnResetSpec",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 186,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 210
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secEdit",
+        "secNotes"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": false,
+      "selPath": "B-01 · 块1 · 项1",
+      "selText": "层高按反应釜净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。",
+      "noteCount": "(4)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…"
+      ],
+      "notesSummary": "4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "加批注",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": false,
+        "set": false,
+        "replace": true,
+        "approve": false,
+        "apply": false
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "rangeSelected": {
+      "phase": "modify",
+      "status": "已选中 B-01 · 块1 · 项1",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnApplyNotes",
+          "text": "应用批注并刷新预览",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 158,
+            "h": 32,
+            "right": 398,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnRefreshNotes",
+          "text": "刷新批注",
+          "rect": {
+            "x": 406,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 494,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecDiff",
+          "text": "查看差异",
+          "rect": {
+            "x": 502,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 590,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 130,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 154
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnClearNotes",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 158,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 182
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnResetSpec",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 186,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 210
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secEdit",
+        "secNotes"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": false,
+      "selPath": "B-01 · 块1 · 项1",
+      "selText": "已选「反应釜」 · 层高按反应釜净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。",
+      "noteCount": "(4)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…"
+      ],
+      "notesSummary": "4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "加批注",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": false,
+        "set": false,
+        "replace": false,
+        "approve": false,
+        "apply": false
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "editor": {
+      "phase": "modify",
+      "status": "已选中 B-01 · 块1 · 项1",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnApplyNotes",
+          "text": "应用批注并刷新预览",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 158,
+            "h": 32,
+            "right": 398,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnRefreshNotes",
+          "text": "刷新批注",
+          "rect": {
+            "x": 406,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 494,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecDiff",
+          "text": "查看差异",
+          "rect": {
+            "x": 502,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 590,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 130,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 154
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnClearNotes",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 158,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 182
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnResetSpec",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 186,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 210
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secEdit",
+        "secNotes"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": false,
+      "selPath": "B-01 · 块1 · 项1",
+      "selText": "已选「反应釜」 · 层高按反应釜净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。",
+      "noteCount": "(4)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…"
+      ],
+      "notesSummary": "4 条已保存、尚未应用：B-01 2 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": false,
+        "title": "替换选中文字",
+        "old": "反应釜",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": false,
+        "set": false,
+        "replace": false,
+        "approve": false,
+        "apply": false
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "noteAdded": {
+      "phase": "modify",
+      "status": "已加入批注（已保存 5 条）",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnApplyNotes",
+          "text": "应用批注并刷新预览",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 158,
+            "h": 32,
+            "right": 398,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnRefreshNotes",
+          "text": "刷新批注",
+          "rect": {
+            "x": 406,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 494,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecDiff",
+          "text": "查看差异",
+          "rect": {
+            "x": 502,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 590,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 130,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 154
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnClearNotes",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 158,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 182
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnResetSpec",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 186,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 210
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secEdit",
+        "secNotes"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": false,
+      "selPath": "B-01 · 块1 · 项1",
+      "selText": "已选「反应釜」 · 层高按反应釜净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。",
+      "noteCount": "(5)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…",
+        "替换 B-01 · 块1 · 项1 反应釜 → 反应器 定位 删除…"
+      ],
+      "notesSummary": "5 条已保存、尚未应用：B-01 3 条、B-02 1 条、B-03 1 条。尚未应用不影响当前预览；应用会写入副本并重预览。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "替换选中文字",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": false,
+        "set": false,
+        "replace": false,
+        "approve": false,
+        "apply": false
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "applied": {
+      "phase": "modify",
+      "status": "已应用 5 条批注：当前规格已更新并重预览",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnApplyNotes",
+          "text": "应用批注并刷新预览",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 158,
+            "h": 32,
+            "right": 398,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": true
+        },
+        {
+          "id": "btnRefreshNotes",
+          "text": "刷新批注",
+          "rect": {
+            "x": 406,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 494,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnSpecDiff",
+          "text": "查看差异",
+          "rect": {
+            "x": 502,
+            "y": 55,
+            "w": 88,
+            "h": 32,
+            "right": 590,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 130,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 154
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnClearNotes",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 158,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 182
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnResetSpec",
+          "text": "",
+          "rect": {
+            "x": 501,
+            "y": 186,
+            "w": 166,
+            "h": 24,
+            "right": 667,
+            "bottom": 210
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomOut",
+          "text": "−",
+          "rect": {
+            "x": 952,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 978,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "zoomVal",
+          "text": "100%",
+          "rect": {
+            "x": 980,
+            "y": 59,
+            "w": 46,
+            "h": 23,
+            "right": 1026,
+            "bottom": 82
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomIn",
+          "text": "＋",
+          "rect": {
+            "x": 1028,
+            "y": 59,
+            "w": 30,
+            "h": 24,
+            "right": 1058,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnZoomFit",
+          "text": "⤢",
+          "rect": {
+            "x": 1060,
+            "y": 59,
+            "w": 26,
+            "h": 24,
+            "right": 1086,
+            "bottom": 83
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secEdit",
+        "secNotes"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": false,
+      "selPath": "B-01 · 块1",
+      "selText": "01 中试车间净高按反应器净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。",
+      "noteCount": "(5 · 已应用)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…",
+        "替换 B-01 · 块1 · 项1 反应釜 → 反应器 定位 删除…"
+      ],
+      "notesSummary": "5 条已应用：B-01 3 条、B-02 1 条、B-03 1 条。可继续在修改阶段新增批注并重新应用。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格3 页spec-ch2-B-1.0",
+        "已有产物7尚未校验",
+        "校验状态未校验点「校验」生成报告",
+        "当前阶段并入只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOGbuild.log1.6 KB · 2026-12-23 13:08:56",
+        "LOGbuild.ps.log403 B · 2026-12-23 13:08:56",
+        "INDD中试基地_M6_第2章B.indd1.11 MB · 2026-12-23 13:08:56",
+        "PDF中试基地_M6_第2章B.pdf72.7 KB · 2026-12-23 13:08:56",
+        "JSX出件_运行.jsx10.3 KB · 2026-12-23 13:08:56",
+        "JSON回读.json13.4 KB · 2026-12-23 13:08:56",
+        "MD校验报告.md625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "替换选中文字",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": false,
+        "set": true,
+        "replace": true,
+        "approve": false,
+        "apply": true
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "merge": {
+      "phase": "merge",
+      "status": "已有产物 7 个，尚未校验",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnBuild",
+          "text": "出件",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 60,
+            "h": 32,
+            "right": 300,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnVerify",
+          "text": "校验",
+          "rect": {
+            "x": 308,
+            "y": 55,
+            "w": 60,
+            "h": 32,
+            "right": 368,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnOpenOut",
+          "text": "打开产物目录",
+          "rect": {
+            "x": 376,
+            "y": 55,
+            "w": 116,
+            "h": 32,
+            "right": 492,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secResult"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": true,
+      "selPath": "B-01 · 块1",
+      "selText": "01 中试车间净高按反应器净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。",
+      "noteCount": "(5 · 已应用)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…",
+        "替换 B-01 · 块1 · 项1 反应釜 → 反应器 定位 删除…"
+      ],
+      "notesSummary": "5 条已应用：B-01 3 条、B-02 1 条、B-03 1 条。可继续在修改阶段新增批注并重新应用。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "已有产物，尚未校验",
+      "resultSub": "点工具条「校验」检查当前产物；未校验前不显示通过。",
+      "resultMetrics": [
+        "当前规格 3 页 spec-ch2-B-1.0",
+        "已有产物 7 尚未校验",
+        "校验状态 未校验 点「校验」生成报告",
+        "当前阶段 并入 只确认交付，不改页规格"
+      ],
+      "artifacts": [
+        "LOG build.log 1.6 KB · 2026-12-23 13:08:56",
+        "LOG build.ps.log 403 B · 2026-12-23 13:08:56",
+        "INDD 中试基地_M6_第2章B.indd 1.11 MB · 2026-12-23 13:08:56",
+        "PDF 中试基地_M6_第2章B.pdf 72.7 KB · 2026-12-23 13:08:56",
+        "JSX 出件_运行.jsx 10.3 KB · 2026-12-23 13:08:56",
+        "JSON 回读.json 13.4 KB · 2026-12-23 13:08:56",
+        "MD 校验报告.md 625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 0,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "替换选中文字",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": false,
+        "set": true,
+        "replace": true,
+        "approve": false,
+        "apply": true
+      },
+      "body": [
+        1440,
+        920
+      ]
+    },
+    "verified": {
+      "phase": "merge",
+      "status": "校验未通过",
+      "doc": "spec-ch2-B-1.0.json",
+      "project": "滨海新区中试基地（UI 走查副本）",
+      "visibleToolbarButtons": [
+        {
+          "id": "btnBuild",
+          "text": "出件",
+          "rect": {
+            "x": 240,
+            "y": 55,
+            "w": 60,
+            "h": 32,
+            "right": 300,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        },
+        {
+          "id": "btnVerify",
+          "text": "校验",
+          "rect": {
+            "x": 308,
+            "y": 55,
+            "w": 60,
+            "h": 32,
+            "right": 368,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": true,
+          "disabled": false
+        },
+        {
+          "id": "btnOpenOut",
+          "text": "打开产物目录",
+          "rect": {
+            "x": 376,
+            "y": 55,
+            "w": 116,
+            "h": 32,
+            "right": 492,
+            "bottom": 87
+          },
+          "insideMain": true,
+          "primary": false,
+          "disabled": false
+        }
+      ],
+      "visibleSideBlocks": [
+        "secResult"
+      ],
+      "visibleSideDrawers": [],
+      "previewVisible": true,
+      "resultVisible": true,
+      "selPath": "B-01 · 块1",
+      "selText": "01 中试车间净高按反应器净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。",
+      "noteCount": "(5 · 已应用)",
+      "notes": [
+        "替换 B-01 · 块1 · 项1 层高 → 净高 定位 删除…",
+        "批注 B-01 · 块1 这一栏文字偏少，建议补一条工艺净高依据。 定位 删除…",
+        "批准 B-02 （批准通过） 定位 删除…",
+        "批注 B-03 · 块3 图框待补：结构体系选型与造价关系图。 定位 删除…",
+        "替换 B-01 · 块1 · 项1 反应釜 → 反应器 定位 删除…"
+      ],
+      "notesSummary": "5 条已应用：B-01 3 条、B-02 1 条、B-03 1 条。可继续在修改阶段新增批注并重新应用。",
+      "metricsSummary": "3 页 · 0 条告警",
+      "resultTitle": "校验未通过",
+      "resultSub": "查看下方校验结果，按失败项返修或重新出件。",
+      "resultMetrics": [
+        "校验状态 未通过 来自本次校验报告",
+        "通过项 10 报告表格中结果为通过的项",
+        "失败项 1 结果含 ERR 的项",
+        "产物文件 7 工作目录中的出件文件"
+      ],
+      "artifacts": [
+        "LOG build.log 1.6 KB · 2026-12-23 13:08:56",
+        "LOG build.ps.log 403 B · 2026-12-23 13:08:56",
+        "INDD 中试基地_M6_第2章B.indd 1.11 MB · 2026-12-23 13:08:56",
+        "PDF 中试基地_M6_第2章B.pdf 72.7 KB · 2026-12-23 13:08:56",
+        "JSX 出件_运行.jsx 10.3 KB · 2026-12-23 13:08:56",
+        "JSON 回读.json 13.4 KB · 2026-12-23 13:08:56",
+        "MD 校验报告.md 625 B · 2026-12-23 13:08:56"
+      ],
+      "verifyRows": 12,
+      "drawerOpen": false,
+      "editor": {
+        "hidden": true,
+        "title": "替换选中文字",
+        "old": "",
+        "newVal": ""
+      },
+      "buttons": {
+        "add": false,
+        "set": true,
+        "replace": true,
+        "approve": false,
+        "apply": true
+      },
+      "body": [
+        1440,
+        920
+      ]
+    }
+  },
+  "errors": [],
+  "clickedItemText": "层高按反应釜净高、精馏塔分段、设备吊装三项反推确定，不按常规厂房取值。",
+  "selectedRange": "反应釜",
+  "statusAfterApply": "已应用 5 条批注：当前规格已更新并重预览",
+  "applyDrawerText": "# 批注写回差异\n\n| 页 | 位置 | 字段 | 类 | 前 → 后 |\n| :-- | :-- | :-- | :-- | :-- |\n| B-01 | 块1.项1 | text | 改 | 层高按反应釜净高、精馏塔分段、设备吊装三项反推确 → 净高按反应器净高、精馏塔分段、设备吊装三项反推确 |\n| B-02 | — | approved | 改 | None → True |\n",
+  "apiStatusAfterApply": {
+    "spec": "outputs\\_ui-redesign-e2e\\spec-批注后.json",
+    "notes_count": 5,
+    "artifacts": 7
+  },
+  "previewContainsNewText": true
+}

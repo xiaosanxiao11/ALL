@@ -1,0 +1,98 @@
+﻿id,category,use,selector,foreground,background,fg_resolved,bg_resolved,font,threshold,ratio,result,basis,note
+TX-01,正文,主文字／白底,.kv dd；.note-txt；.prop-item；.vtable td,--ui-color-fg,--ui-color-surface,#1f1f1f,#ffffff,12px/400,4.5,16.48,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,--text-1 经别名指向 --ui-color-fg
+TX-02,正文,主文字／浅表面,.rp-head,--ui-color-fg,--ui-color-surface-subtle,#1e1e1e,#fafafa,12px/600,4.5,15.97,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,结果面板标题；底为 --bg-2（#fafafa）
+TX-03,正文,主文字／页面底（顶栏按钮悬停）,.top-btn:hover,--ui-color-fg,--ui-color-bg,#1d1d1d,#f5f5f5,12px/400,4.5,15.46,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,悬停声明 .top-btn:hover{background:var(--bg-3);color:var(--text-1)}
+TX-04,正文,次文字／白底,.sb-title；.tree-ptitle；.doc-bar .db-proj；.proj-field,--ui-color-fg-soft,--ui-color-surface,#595959,#ffffff,12px/400,4.5,7.00,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,部分为 600 字重，仍属常规字号
+TX-05,正文,次文字／浅表面,.sel-text；.tool-tab；.log-body,--ui-color-fg-soft,--ui-color-surface-subtle,#585858,#fafafa,12px/400,4.5,6.82,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,选中文本摘要、工具页签、日志正文
+TX-06,正文,次文字／页面底,.zoom-val（底 .tb-zoom）,--ui-color-fg-soft,--ui-color-bg,#565656,#f5f5f5,12px/400,4.5,6.73,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-07,正文,次文字／下沉底,.tree-pid；.blk-role；.metric-row .mid；.step-no,--ui-color-fg-soft,--ui-color-surface-sunken,#545454,#f0f0f0,11px/400,4.5,6.65,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,底为 --bg-4（#f0f0f0）
+TX-08,正文,弱文字／白底,.kv dt；.prop-id；.prop-op；.tool-note；.app-footer；.rb-sub,--ui-color-fg-muted,--ui-color-surface,#8c8c8c,#ffffff,12px/400,4.5,3.36,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,--text-3 经别名指向 --ui-color-fg-muted
+TX-09,正文,弱文字／浅表面,.vtable th,--ui-color-fg-muted,--ui-color-surface-subtle,#8a8a8a,#fafafa,12px/600,4.5,3.31,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,校验表表头底为 --bg-2
+TX-10,正文,弱文字／页面底,.doc-bar .db-doc；.pe-title,--ui-color-fg-muted,--ui-color-bg,#878787,#f5f5f5,12px/400,4.5,3.30,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,文档标签 12px；空预览标题 15px
+TX-11,正文,弱化文字／白底,.step-desc；.tree-caret；.blk-meta；.note-meta；.metric-card .mk/.mn,--ui-color-fg-disabled,--ui-color-surface,#bfbfbf,#ffffff,10px/400,4.5,1.84,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,名为 disabled，实际用于说明／元信息等非禁用内容
+TX-12,正文,弱化文字／浅表面,.rp-head span,--ui-color-fg-disabled,--ui-color-surface-subtle,#bcbcbc,#fafafa,11px/400,4.5,1.82,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-13,正文,弱化文字／页面底,.preview-empty；.pe-hint,--ui-color-fg-disabled,--ui-color-bg,#b8b8b8,#f5f5f5,12px/400,4.5,1.82,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-14,正文,弱文字／下沉底（零计数徽标）,.top-badge.zero,--ui-color-fg-muted,--ui-color-surface-sunken,#848484,#f0f0f0,10px/600,4.5,3.28,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-15,正文,实色弱化文字／白底,.grid-tip；.ol-no,--ui-color-fg-muted-solid,--ui-color-surface,#8c8c8c,#ffffff,11px/400,4.5,3.36,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,旧 #8c8c8c 实色，不等同半透明弱文字
+TX-16,正文,强调色文字／白底,.sb-cnt,--ui-color-accent,--ui-color-surface,#1677ff,#ffffff,12px/600,4.5,4.10,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,计数强调，12px 粗体仍按常规文字 4.5:1
+TX-17,正文,强调色文字／浅表面,.tool-tab.active,--ui-color-accent,--ui-color-surface-subtle,#1677ff,#fafafa,12px/600,4.5,3.93,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-18,正文,强调色文字／强调浅底,.step-item.active .step-txt；.note-tag；.prop-tag,--ui-color-accent,--ui-color-accent-subtle,#1677ff,#e6f4ff,13px/600,4.5,3.66,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,步骤名 13px/600；标签 10px/400，阈值为常规文字
+TX-19,正文,强调深色文字／强调 100 底,.tree-head.sel .tree-pid；.tree-blk.sel .blk-role,--ui-color-accent-pressed,--ui-color-accent-subtle-strong,#0958d9,#bae0ff,11px/400,4.5,4.46,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-20,正文,强调底上白字（步骤圆标）,.step-item.active .step-no,--ui-color-on-accent,--ui-color-accent,#ffffff,#1677ff,11px/600,4.5,4.10,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-21,正文,强调底上白字（顶栏徽标）,.top-badge,--ui-color-on-accent,--ui-color-accent,#ffffff,#1677ff,10px/600,4.5,4.10,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-22,正文,强调墨色文字／网格块底（未选）,.grid-blk,--ui-color-accent-ink,--ui-color-accent-soft,#1f4d7a,#dfefff,11px/400,4.5,7.47,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,"底色 rgba(24,144,255,.14) 按白底合成"
+TX-23,正文,强调墨色文字／网格块底（选中）,.grid-blk.sel,--ui-color-accent-ink,--ui-color-accent-selected,#1f4d7a,#bee0ff,11px/400,4.5,6.37,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,"底色 rgba(24,144,255,.28) 按白底合成"
+TX-24,正文,主文字／强调浅底（选中树块）,.tree-blk.sel,--ui-color-fg,--ui-color-accent-subtle,#1c1d1f,#e6f4ff,12px/400,4.5,15.06,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-25,正文,品牌字／深色底,.brand,--ui-color-on-accent,--ui-color-inverse-surface,#ffffff,#222222,11px/700,4.5,15.91,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-26,正文,选中步骤说明（primary × opacity .7）,.step-item.active .step-desc,--ui-color-accent,--ui-color-accent-subtle,#549cff,#e6f4ff,11px/400,4.5,2.47,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,元素自带 opacity:.7，按与强调浅底合成后的有效色计算
+TX-27,正文,输入文字／白底,.ne-field input；.ne-field textarea；.proj-field input/select,--ui-color-fg,--ui-color-surface,#1f1f1f,#ffffff,12px/400,4.5,16.48,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+TX-28,正文,主文字／强调幽灵底,.ol-ch-head,--ui-color-fg,--ui-color-accent-ghost,#1d1e1f,#eff7ff,12px/600,4.5,15.44,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,"底色 rgba(24,144,255,.07) 按白底合成"
+TX-29,正文,主文字／强调柔底（悬停）,.ol-sec:hover；.ol-ch-head:hover,--ui-color-fg,--ui-color-accent-soft,#1b1d1f,#dfefff,12px/400,4.5,14.43,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+BT-01,按钮／控件,主按钮文字（AntD 默认）,.ant-btn-primary,#ffffff,#1890ff,#ffffff,#1890ff,14px/400,4.5,3.24,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor/antd.min.css .ant-btn-primary；第三方硬编码
+BT-02,按钮／控件,主按钮文字（AntD hover／focus）,".ant-btn-primary:hover,:focus",#ffffff,#40a9ff,#ffffff,#40a9ff,14px/400,4.5,2.52,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-03,按钮／控件,主按钮文字（AntD active）,.ant-btn-primary:active,#ffffff,#096dd9,#ffffff,#096dd9,14px/400,4.5,5.00,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-04,按钮／控件,主按钮文字（AntD disabled）,.ant-btn-primary[disabled],"rgba(0,0,0,.25)",#f5f5f5,#b8b8b8,#f5f5f5,14px/400,,1.82,参考,禁用／仅记录（不判）,vendor 硬编码；禁用控件豁免
+BT-05,按钮／控件,默认按钮文字（AntD）,.ant-btn,"rgba(0,0,0,.85)",#ffffff,#262626,#ffffff,14px/400,4.5,15.13,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-06,按钮／控件,默认按钮文字（AntD hover／focus）,".ant-btn:hover,:focus",#40a9ff,#ffffff,#40a9ff,#ffffff,14px/400,4.5,2.52,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-07,按钮／控件,默认按钮文字（AntD active）,.ant-btn:active,#096dd9,#ffffff,#096dd9,#ffffff,14px/400,4.5,5.00,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-08,按钮／控件,默认按钮文字（AntD disabled）,.ant-btn[disabled],"rgba(0,0,0,.25)",#f5f5f5,#b8b8b8,#f5f5f5,14px/400,,1.82,参考,禁用／仅记录（不判）,vendor 硬编码；禁用控件豁免
+BT-09,按钮／控件,危险按钮文字（AntD 默认）,.ant-btn-dangerous,#ff4d4f,#ffffff,#ff4d4f,#ffffff,14px/400,4.5,3.27,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码；删除／拒绝等白底红字按钮
+BT-10,按钮／控件,危险按钮文字（AntD hover／focus）,".ant-btn-dangerous:hover,:focus",#ff7875,#ffffff,#ff7875,#ffffff,14px/400,4.5,2.56,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-11,按钮／控件,危险按钮文字（AntD active）,.ant-btn-dangerous:active,#d9363e,#ffffff,#d9363e,#ffffff,14px/400,4.5,4.62,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-12,按钮／控件,文字按钮（AntD 默认）,.ant-btn-text,"rgba(0,0,0,.85)",#ffffff,#262626,#ffffff,14px/400,4.5,15.13,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-13,按钮／控件,文字按钮（AntD hover／focus）,".ant-btn-text:hover,:focus","rgba(0,0,0,.85)","rgba(0,0,0,.018)",#262626,#fafafa,14px/400,4.5,14.50,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,半透明悬停底按白底合成
+BT-14,按钮／控件,文字按钮（AntD active）,.ant-btn-text:active,"rgba(0,0,0,.85)","rgba(0,0,0,.028)",#252525,#f8f8f8,14px/400,4.5,14.43,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,半透明按下底按白底合成
+BT-15,按钮／控件,默认按钮边框（AntD）,.ant-btn,#d9d9d9,#ffffff,#d9d9d9,#ffffff,-,3.0,1.41,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,UI 控件边界
+BT-16,按钮／控件,默认按钮边框（AntD hover／focus）,".ant-btn:hover,:focus",#40a9ff,#ffffff,#40a9ff,#ffffff,-,3.0,2.52,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,UI 控件边界
+BT-17,按钮／控件,默认按钮边框（AntD active）,.ant-btn:active,#096dd9,#ffffff,#096dd9,#ffffff,-,3.0,5.00,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,UI 控件边界
+BT-18,按钮／控件,默认按钮边框（AntD disabled）,.ant-btn[disabled],#d9d9d9,#f5f5f5,#d9d9d9,#f5f5f5,-,,1.29,参考,禁用／仅记录（不判）,禁用控件豁免
+BT-19,按钮／控件,主按钮填充对白底（AntD）,.ant-btn-primary,#1890ff,#ffffff,#1890ff,#ffffff,-,3.0,3.24,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,按钮外边界可见性
+BT-20,按钮／控件,输入框边框（AntD 默认）,.ant-input,#d9d9d9,#ffffff,#d9d9d9,#ffffff,-,3.0,1.41,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,UI 控件边界
+BT-21,按钮／控件,输入框边框（AntD hover）,.ant-input:hover,#40a9ff,#ffffff,#40a9ff,#ffffff,-,3.0,2.52,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,UI 控件边界
+BT-22,按钮／控件,输入框边框（AntD focus）,.ant-input:focus,#40a9ff,#ffffff,#40a9ff,#ffffff,-,3.0,2.52,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,UI 控件边界
+BT-23,按钮／控件,输入框占位文字（AntD）,.ant-input::placeholder,#bfbfbf,#ffffff,#bfbfbf,#ffffff,14px/400,4.5,1.84,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,占位文字属文本
+BT-24,按钮／控件,输入框已输入文字（AntD）,.ant-input,"rgba(0,0,0,.85)",#ffffff,#262626,#ffffff,14px/400,4.5,15.13,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,vendor 硬编码
+BT-25,按钮／控件,输入框文字（AntD disabled）,.ant-input[disabled],"rgba(0,0,0,.25)",#f5f5f5,#b8b8b8,#f5f5f5,14px/400,,1.82,参考,禁用／仅记录（不判）,禁用控件豁免
+BT-26,按钮／控件,输入框边框（AntD disabled）,.ant-input[disabled],#d9d9d9,#f5f5f5,#d9d9d9,#f5f5f5,-,,1.29,参考,禁用／仅记录（不判）,禁用控件豁免
+BT-27,按钮／控件,表单输入／下拉边框,".proj-field input, .proj-field select",--ui-color-line-subtle,--ui-color-surface,#f0f0f0,#ffffff,-,3.0,1.14,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,border:var(--border-1)＝#f0f0f0；UI 控件边界
+BT-28,按钮／控件,批注编辑输入／文本域边框,".ne-field input, .ne-field textarea",--ui-color-line,--ui-color-surface,#d9d9d9,#ffffff,-,3.0,1.41,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,border:var(--border-2)＝#d9d9d9；UI 控件边界
+BT-29,按钮／控件,大纲移动按钮边框,.ol-btn,--ui-color-control-border,--ui-color-surface,#d9d9d9,#ffffff,-,3.0,1.41,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,"rgba(0,0,0,.15) 按白底合成；UI 控件边界"
+BT-30,按钮／控件,大纲移动按钮文字（默认 opacity .45）,.ol-mv .ol-btn,--ui-color-fg,--ui-color-surface,#9a9a9a,#ffffff,10px/400,4.5,2.81,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,.ol-mv{opacity:.45}，悬停恢复为 1
+BT-31,按钮／控件,步骤菜单键盘焦点环,.step-item:focus-visible,--ui-color-accent,--ui-color-surface,#1677ff,#ffffff,-,3.0,4.10,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,outline:2px solid var(--primary)；非文本 3:1
+BT-32,按钮／控件,工具页签激活下划线,.tool-tab.active,--ui-color-accent,--ui-color-surface-subtle,#1677ff,#fafafa,-,3.0,3.93,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+BT-33,按钮／控件,大纲移动按钮文字（disabled opacity .3）,.ol-btn:disabled,--ui-color-fg,--ui-color-surface,#bcbcbc,#ffffff,10px/400,,1.90,参考,禁用／仅记录（不判）,禁用控件豁免
+BT-34,按钮／控件,危险按钮边框（AntD 默认）,.ant-btn-dangerous,#ff4d4f,#ffffff,#ff4d4f,#ffffff,-,3.0,3.27,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,vendor 硬编码；UI 控件边界
+BT-35,按钮／控件,危险按钮边框（AntD hover／focus）,".ant-btn-dangerous:hover,:focus",#ff7875,#ffffff,#ff7875,#ffffff,-,3.0,2.56,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,vendor 硬编码；UI 控件边界
+BT-36,按钮／控件,危险按钮边框（AntD active）,.ant-btn-dangerous:active,#d9363e,#ffffff,#d9363e,#ffffff,-,3.0,4.62,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,vendor 硬编码；UI 控件边界
+BT-37,按钮／控件,输入框焦点外圈阴影（AntD）,.ant-input:focus,"rgba(24,144,255,.2)",#ffffff,#d1e9ff,#ffffff,-,3.0,1.25,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,box-shadow 外圈按白底合成；与 BT-22 同属焦点指示
+ST-01,状态,校验通过文字,.vpass,--ui-color-success,--ui-color-surface,#52c41a,#ffffff,12px/600,4.5,2.27,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,--success 经别名指向 --ui-color-success
+ST-02,状态,校验失败文字,.vfail,--ui-color-danger,--ui-color-surface,#ff4d4f,#ffffff,12px/600,4.5,3.27,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,--error 经别名指向 --ui-color-danger
+ST-03,状态,告警标签文字／底,.warn-tag,--ui-color-warning-text,--ui-color-warning-subtle,#d48806,#fffbe6,10px/400,4.5,2.76,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+ST-04,状态,已批准批注标签文字／底,.note-item.is-approve .note-tag,--ui-color-success-text,--ui-color-success-subtle,#389e0d,#f6ffed,10px/400,4.5,3.37,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+ST-05,状态,建档错误提示文字,.proj-msg,--ui-color-danger-text,--ui-color-surface,#cf1322,#ffffff,12px/400,4.5,5.57,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,
+ST-06,状态,结果图标：成功底白字,.rb-icon.ok,--ui-color-on-accent,--ui-color-success,#ffffff,#52c41a,22px/700,3.0,2.27,FAIL,WCAG 2.2 AA 1.4.3 大字 3:1,22px 粗体按大字 3:1
+ST-07,状态,结果图标：失败底白字,.rb-icon.err,--ui-color-on-accent,--ui-color-danger,#ffffff,#ff4d4f,22px/700,3.0,3.27,PASS,WCAG 2.2 AA 1.4.3 大字 3:1,
+ST-08,状态,结果图标：进行中底白字,.rb-icon.busy,--ui-color-on-accent,--ui-color-accent,#ffffff,#1677ff,22px/700,3.0,4.10,PASS,WCAG 2.2 AA 1.4.3 大字 3:1,
+ST-09,状态,结果图标：中性底,.rb-icon,--ui-color-fg-soft,--ui-color-surface-sunken,#545454,#f0f0f0,22px/700,3.0,6.65,PASS,WCAG 2.2 AA 1.4.3 大字 3:1,
+ST-10,状态,状态栏成功圆点,.ft-dot.ok,--ui-color-success,--ui-color-surface,#52c41a,#ffffff,-,3.0,2.27,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+ST-11,状态,状态栏失败圆点,.ft-dot.err,--ui-color-danger,--ui-color-surface,#ff4d4f,#ffffff,-,3.0,3.27,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+ST-12,状态,状态栏告警圆点,.ft-dot.warn,--ui-color-warning,--ui-color-surface,#faad14,#ffffff,-,3.0,1.90,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+ST-13,状态,状态栏进行中圆点,.ft-dot.busy,--ui-color-accent,--ui-color-surface,#1677ff,#ffffff,-,3.0,4.10,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+ST-14,状态,状态栏中性圆点,.ft-dot,--ui-color-fg-disabled,--ui-color-surface,#bfbfbf,#ffffff,-,3.0,1.84,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+ST-15,状态,已批准批注左边条,.note-item.is-approve,--ui-color-success,--ui-color-surface,#52c41a,#ffffff,-,3.0,2.27,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,状态另有批准标签文字承载，颜色非唯一载体
+ST-16,状态,已批准提案左边条,.prop-item.prop-approved,--ui-color-success,--ui-color-surface,#52c41a,#ffffff,-,3.0,2.27,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,状态另有标签／文字承载，颜色非唯一载体
+ST-17,状态,待处理批注左边条,.note-item:not(.is-approve),--ui-color-accent,--ui-color-surface,#1677ff,#ffffff,-,3.0,4.10,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+ST-18,状态,待审提案左边条,.prop-item.prop-pending,--ui-color-accent,--ui-color-surface,#1677ff,#ffffff,-,3.0,4.10,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+ST-19,状态,已拒绝／已过期提案左边条,".prop-item.prop-rejected, .prop-item.prop-stale",--ui-color-line-muted,--ui-color-surface,#8c8c8c,#ffffff,-,3.0,3.36,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+ST-20,状态,已拒绝／已过期提案正文（容器 opacity .72）,".prop-item.prop-rejected, .prop-item.prop-stale",--ui-color-fg,--ui-color-surface,#5d5d5d,#ffffff,12px/400,4.5,6.58,PASS,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,整卡 opacity:.72，按与白底合成后的有效色计算
+ST-21,状态,已拒绝／已过期提案编号（容器 opacity .72）,".prop-item.prop-rejected .prop-id, .prop-item.prop-stale .prop-id",--ui-color-fg-muted,--ui-color-surface,#acacac,#ffffff,11px/400,4.5,2.27,FAIL,WCAG 2.2 AA 1.4.3 常规文字 4.5:1,整卡 opacity:.72 叠加弱文字色后的有效对比度
+GR-01,图形,浅分隔线／卡片描边,--ui-color-line-subtle（--border-1）,--ui-color-line-subtle,--ui-color-surface,#f0f0f0,#ffffff,-,3.0,1.14,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,#f0f0f0；用于卡片、分区、工具栏底边等，非全部属控件边界
+GR-02,图形,分隔线／容器描边,--ui-color-line（--border-2）,--ui-color-line,--ui-color-surface,#d9d9d9,#ffffff,-,3.0,1.41,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,#d9d9d9；用于 .more-list、.result-banner、.db-div 等
+GR-03,图形,网格线,--ui-color-grid-line,--ui-color-grid-line,--ui-color-surface,#ebebeb,#ffffff,-,3.0,1.19,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,"rgba(0,0,0,.08) 按白底合成；装饰性网格线"
+GR-04,图形,网格画板边框,--ui-color-grid-border,--ui-color-grid-border,--ui-color-surface,#dbdbdb,#ffffff,-,3.0,1.38,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,"rgba(0,0,0,.14) 按白底合成"
+GR-05,图形,网格块边框（未选）,.grid-blk,--ui-color-accent-border,--ui-color-surface,#80c2ff,#ffffff,-,3.0,1.90,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,"rgba(24,144,255,.55) 按白底合成；实际贴邻强调柔底"
+GR-06,图形,网格块边框（选中）,.grid-blk.sel,--ui-color-accent-vivid,--ui-color-accent-selected,#1890ff,#bee0ff,-,3.0,2.36,FAIL,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,选中底色按白底合成
+GR-07,图形,网格拖拽手柄,.grid-handle,--ui-color-accent-vivid,--ui-color-surface,#1890ff,#ffffff,-,3.0,3.24,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,
+GR-08,图形,滚动条滑块,::-webkit-scrollbar-thumb,--ui-color-scrollbar-thumb,--ui-color-surface,#d9d9d9,#ffffff,-,,1.41,参考,禁用／仅记录（不判）,"rgba(0,0,0,.15) 按白底合成；仅记录"
+GR-09,图形,加载指示环,.ant-spin,--ui-color-accent,--ui-color-surface,#1677ff,#ffffff,-,3.0,4.10,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,border-top-color:var(--primary)
+GR-10,图形,选中树块左边条,.tree-blk.sel,--ui-color-accent,--ui-color-accent-subtle,#1677ff,#e6f4ff,-,3.0,3.66,PASS,WCAG 2.2 AA 1.4.11 非文本图形／控件边界 3:1,

@@ -1,0 +1,19 @@
+{
+  "capturedAt": "2026-12-23T06:23:33.910Z",
+  "base": "http://127.0.0.1:8795/",
+  "viewport": [
+    1440,
+    920
+  ],
+  "dpr": 1,
+  "states": [
+    "01-initial",
+    "02-preview",
+    "03-modify",
+    "04-note-editor",
+    "05-tools-plan",
+    "06-proposals",
+    "07-merge"
+  ],
+  "errors": []
+}

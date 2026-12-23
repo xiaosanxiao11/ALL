@@ -5,98 +5,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AutoAtlasLayout</title>
 <link rel="stylesheet" href="/static/vendor/antd.min.css">
+<link rel="stylesheet" href="/static/tokens.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 
 <div class="app">
 
-  <!-- ==================== 文档信息条（非标题栏）====================
-       窗口标题栏用 Windows 原生的，这里只放文档名与刷新，不可拖动。 -->
-  <div class="doc-bar" id="docBar">
-    <span class="db-doc" id="docName">—</span>
+  <!-- 顶栏：品牌、当前项目、规格、全局入口（系统标题栏仍是 Windows 原生） -->
+  <header class="doc-bar" id="docBar">
+    <span class="brand">AAL</span>
+    <span class="appname">编排工作台</span>
+    <span class="db-div"></span>
     <span class="db-proj" id="projectName" title="当前项目"></span>
+    <span class="db-doc" id="docName">—</span>
     <span class="db-sp"></span>
-    <button class="ant-btn ant-btn-text ant-btn-sm" id="btnProject" title="项目建档 / 切换">项目</button>
-    <button class="ant-btn ant-btn-text ant-btn-sm" id="btnStatus" title="刷新规格与状态">
-      <span class="ico">⟳</span>
+    <button class="top-btn" id="btnProposals" title="查看协作提案">
+      协作提案 <span class="top-badge" id="proposalBadge">0</span>
     </button>
-  </div>
+    <button class="top-btn" id="btnProject" title="项目与建档">项目</button>
+    <button class="top-btn top-icon" id="btnStatus" title="刷新规格与状态" aria-label="刷新规格与状态">⟳</button>
+  </header>
 
-  <!-- ==================== 主体 ==================== -->
+  <!-- 主体：左导航＋页面结构 / 中预览 / 右上下文面板 -->
   <div class="app-body">
 
-    <!-- 左侧导航 -->
     <aside class="app-sider">
       <div class="sider-label">工作流</div>
-      <ul class="ant-menu ant-menu-light ant-menu-inline step-menu" id="stepMenu">
-        <li class="ant-menu-item step-item active" data-tab="generate">
+      <ol class="step-menu" id="stepMenu">
+        <li class="step-item active" data-tab="generate" role="button" tabindex="0" title="审阅：预览与判断">
           <span class="step-no">1</span>
-          <span class="step-txt">生成</span>
-          <span class="step-desc">页规格 → 预览</span>
+          <span class="step-txt">审阅</span>
+          <span class="step-desc">预览与判断</span>
         </li>
-        <li class="ant-menu-item step-item" data-tab="modify">
+        <li class="step-item" data-tab="modify" role="button" tabindex="0" title="修改：批注与修正">
           <span class="step-no">2</span>
           <span class="step-txt">修改</span>
-          <span class="step-desc">批注 → 回写</span>
+          <span class="step-desc">批注与修正</span>
         </li>
-        <li class="ant-menu-item step-item" data-tab="merge">
+        <li class="step-item" data-tab="merge" role="button" tabindex="0" title="并入：出件与校验">
           <span class="step-no">3</span>
           <span class="step-txt">并入</span>
-          <span class="step-desc">出件 → 校验</span>
+          <span class="step-desc">出件与校验</span>
         </li>
-      </ul>
+      </ol>
 
-      <div class="sider-label">页面结构</div>
+      <div class="sider-label sider-tree-label"><span>页面结构</span><span id="treeCount"></span></div>
       <div class="tree-wrap" id="treePages">
         <div class="ant-empty-simple">尚未加载</div>
       </div>
     </aside>
 
-    <!-- 中间主区 -->
     <main class="app-main">
-
-      <!-- 工具条 -->
+      <!-- 工具条：当前阶段专用，数量受控，主按钮不溢出 -->
       <div class="toolbar">
         <div class="tb-group" data-panel="generate">
-          <button class="ant-btn ant-btn-default" id="btnOpenSpec">
-            <span class="ico">📂</span> 打开规格</button>
-          <button class="ant-btn ant-btn-default" id="btnNewSpec">
-            <span class="ico">＋</span> 新建页型</button>
-          <button class="ant-btn ant-btn-default" id="btnDupPage" title="复制选中的页为相邻副本">复制页</button>
-          <button class="ant-btn ant-btn-default" id="btnDelPage" title="删除选中的页（只改页规格副本）">删除页</button>
-          <button class="ant-btn ant-btn-default" id="btnPageUp" title="同节内上移一页">上移页</button>
-<button class="ant-btn ant-btn-default" id="btnPageDown" title="同节内下移一页">下移页</button>
-<button class="ant-btn ant-btn-default" id="btnPageType" title="在页型 A（三段式）与 B（图文分栏）之间切换">换页型</button>
-<button class="ant-btn ant-btn-default" id="btnSplitPage" title="按网格行把当前页拆成两页">拆页</button>
-<button class="ant-btn ant-btn-default" id="btnMergePage" title="把当前页与下一页合并为一页">并页</button>
-          <button class="ant-btn ant-btn-default" id="btnBlockText" title="编辑选中块的文字">改字</button>
-          <button class="ant-btn ant-btn-default" id="btnResetSpec" title="丢弃页规格副本编辑，恢复项目原规格">恢复原规格</button>
-          <button class="ant-btn ant-btn-default" id="btnSpecDiff" title="查看当前副本与项目原规格的差异">差异</button>
-          <button class="ant-btn ant-btn-primary" id="btnPreview">
-            <span class="ico">▶</span> 生成预览</button>
+          <button class="ant-btn" id="btnOpenSpec" title="重新读取当前页规格">重新加载规格</button>
+          <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
+          <button class="ant-btn ant-btn-primary" id="btnToModify" hidden>进入修改 →</button>
+          <button class="ant-btn js-open-tools" id="btnSpecTools" title="页计划、网格、大纲等高级编辑">页规格工具 ▾</button>
         </div>
         <div class="tb-group" data-panel="modify" hidden>
-          <button class="ant-btn ant-btn-default" id="btnRefreshNotes">
-            <span class="ico">⟳</span> 刷新批注</button>
-          <button class="ant-btn ant-btn-primary" id="btnApplyNotes">
-            <span class="ico">✓</span> 应用批注</button>
-          <button class="ant-btn ant-btn-default ant-btn-dangerous" id="btnClearNotes">
-            <span class="ico">🗑</span> 清空</button>
+          <button class="ant-btn ant-btn-primary" id="btnApplyNotes" title="应用已保存的批注并刷新预览">应用批注并刷新预览</button>
+          <button class="ant-btn" id="btnRefreshNotes" title="重新读取批注文件">刷新批注</button>
+          <button class="ant-btn" id="btnSpecDiff" title="查看当前副本与项目原规格的差异">查看差异</button>
+          <details class="more-menu" id="moreMenu">
+            <summary class="ant-btn">更多 ▾</summary>
+            <div class="more-list">
+              <button class="ant-btn ant-btn-sm js-open-tools" type="button">页规格工具…</button>
+              <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnClearNotes" type="button">清空批注…</button>
+              <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnResetSpec" type="button">恢复原规格…</button>
+            </div>
+          </details>
         </div>
         <div class="tb-group" data-panel="merge" hidden>
-          <button class="ant-btn ant-btn-primary" id="btnBuild">
-            <span class="ico">📄</span> 出件</button>
-          <button class="ant-btn ant-btn-default" id="btnVerify">
-            <span class="ico">🔍</span> 校验</button>
-          <button class="ant-btn ant-btn-default" id="btnOpenOut">
-            <span class="ico">📁</span> 产物</button>
+          <button class="ant-btn ant-btn-primary" id="btnBuild" title="按当前生效规格生成出件数据并调用 InDesign">出件</button>
+          <button class="ant-btn" id="btnVerify" title="校验已有出件产物与回读">校验</button>
+          <button class="ant-btn" id="btnOpenOut" title="在文件管理器中打开产物目录">打开产物目录</button>
         </div>
 
         <div class="tb-spacer"></div>
 
-        <!-- 缩放：只作用于预览，不影响整窗 -->
-        <div class="tb-zoom">
+        <div class="tb-zoom" id="tbZoom">
           <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomOut" title="缩小">−</button>
           <button class="zoom-val" id="zoomVal" title="点击恢复 100%">100%</button>
           <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomIn" title="放大">＋</button>
@@ -104,80 +94,107 @@
         </div>
       </div>
 
-      <!-- 预览区 -->
-      <div class="preview-area" id="previewArea">
-        <div class="preview-empty" id="previewEmpty">
-          <div class="pe-icon">▤</div>
-          <div class="pe-title">尚未生成预览</div>
-          <div class="pe-hint">点上方「生成预览」，版面会显示在这里</div>
+      <div class="workspace">
+        <!-- 预览区：审阅／修改阶段共用 -->
+        <div class="preview-area" id="previewArea">
+          <div class="preview-empty" id="previewEmpty">
+            <div class="pe-icon">▤</div>
+            <div class="pe-title">尚未生成预览</div>
+            <div class="pe-hint">点「生成预览」后，版面、告警与修改结果会显示在这里。</div>
+          </div>
+          <div class="preview-scroll" id="previewScroll" hidden>
+            <div class="preview-stage" id="previewStage">
+              <iframe id="previewFrame" title="版面预览"></iframe>
+            </div>
+          </div>
         </div>
-        <div class="preview-scroll" id="previewScroll" hidden>
-          <div class="preview-stage" id="previewStage">
-            <iframe id="previewFrame" title="版面预览"></iframe>
+
+        <!-- 并入阶段：结果视图，不在结果页重复摆预览 -->
+        <div class="result-area" id="resultArea" hidden>
+          <div class="result-banner" id="resultBanner">
+            <div class="rb-icon" id="resultIcon">·</div>
+            <div class="rb-main">
+              <div class="rb-title" id="resultTitle">尚未出件</div>
+              <div class="rb-sub" id="resultSub">确认预览后，在并入阶段生成并校验产物。</div>
+            </div>
+          </div>
+          <div class="metric-grid" id="resultMetrics"></div>
+          <div class="result-panel">
+            <div class="rp-head">产物 <span id="artifactSummary"></span></div>
+            <div id="artifactList"><span class="muted">尚未出件</span></div>
+          </div>
+          <div class="result-panel">
+            <div class="rp-head">校验结果 <span id="verifySummary"></span></div>
+            <div id="verifyResult"><span class="muted">尚未校验</span></div>
           </div>
         </div>
       </div>
     </main>
 
-    <!-- 右侧面板 -->
-    <aside class="app-side">
-      <div class="side-head" id="sideTitle">属性</div>
+    <!-- 右栏：按阶段只显示当前任务需要的信息 -->
+    <aside class="app-side" id="rightPanel">
+      <div class="side-head" id="sideTitle">审阅</div>
       <div class="side-body">
 
         <div class="side-block" id="secSpec">
-          <div class="sb-title">页规格</div>
+          <div class="sb-title">当前页规格</div>
           <div id="specInfo"><span class="muted">未加载</span></div>
         </div>
 
-        <div class="side-block" id="secOutline" hidden>
-          <div class="sb-title">大纲编辑 <span class="sb-cnt" id="outlineRev"></span></div>
-          <div id="outlineTree" class="ol-tree"></div>
-          <div class="ol-actions">
-            <button class="ant-btn ant-btn-default ant-btn-sm" id="btnOutlineReset">恢复原件</button>
-          </div>
-          <div class="grid-tip">双击章名或节名改名；↑↓ 调序。改动写入副本，原件不动。</div>
-        </div>
-
-        <div class="side-block" id="secGrid" hidden>
-          <div class="sb-title">网格拖拽 <span class="sb-cnt" id="gridHint"></span></div>
-          <div id="gridBoard" class="grid-board"></div>
-          <div class="grid-tip">拖动块移动位置，拖右下角改尺寸；松手写回副本。</div>
-        </div>
-
         <div class="side-block" id="secPages">
-          <div class="sb-title">排布指标</div>
+          <div class="sb-title">排布告警 <span class="sb-cnt" id="metricsSummary"></span></div>
           <div id="metricsList"><span class="muted">生成预览后显示</span></div>
         </div>
 
+        <div class="side-block" id="secNotesSummary">
+          <div class="sb-title">已保存批注</div>
+          <div id="notesSummary"><span class="muted">加载中…</span></div>
+        </div>
+
+        <div class="side-block" id="secNext">
+          <div class="sb-title">接下来</div>
+          <div class="grid-tip" id="nextHint">预览可接受：进入修改或直接并入；发现问题：进入修改，在预览上选中对象后批注或替换文字。</div>
+        </div>
+
+        <div class="side-block" id="secEdit" hidden>
+          <div class="sb-title">当前选中 <span class="sb-cnt" id="selPath"></span></div>
+          <div id="selText" class="sel-text muted">在预览中点选块或文字项</div>
+          <div class="ctx-actions">
+            <button class="ant-btn ant-btn-sm" id="btnApprovePage" disabled>批准本页</button>
+            <button class="ant-btn ant-btn-sm" id="btnAddNote" disabled>加批注</button>
+            <button class="ant-btn ant-btn-sm" id="btnSetText" disabled title="先把选中的文字项整项改写">改整项文字</button>
+            <button class="ant-btn ant-btn-sm" id="btnReplaceText" disabled title="先在预览的文字项中拖选要替换的片段">替换选中文字</button>
+          </div>
+          <div class="note-editor" id="noteEditor" hidden>
+            <div class="ne-title" id="noteEditorTitle">加批注</div>
+            <label class="ne-field" id="noteFieldOld" hidden>原文（选中文字）
+              <input class="ant-input ant-input-sm" id="noteOld" type="text">
+            </label>
+            <label class="ne-field"><span id="noteNewLabel">新文字</span>
+              <textarea class="ant-input" id="noteNew" rows="3"></textarea>
+            </label>
+            <div class="ne-actions">
+              <button class="ant-btn ant-btn-sm" id="btnNoteCommit" type="button">加入批注</button>
+              <button class="ant-btn ant-btn-sm" id="btnNoteCancel" type="button">取消</button>
+              <span class="ne-tip">加入后即保存到批注文件，尚未写回页规格。</span>
+            </div>
+          </div>
+        </div>
+
         <div class="side-block" id="secNotes" hidden>
-          <div class="sb-title">批注清单 <span class="sb-cnt" id="noteCount"></span></div>
+          <div class="sb-title">待处理批注 <span class="sb-cnt" id="noteCount"></span></div>
           <div id="noteList"><span class="muted">暂无批注</span></div>
         </div>
 
         <div class="side-block" id="secResult" hidden>
-          <div class="sb-title">校验结果</div>
-          <div id="verifyResult"><span class="muted">尚未校验</span></div>
-        </div>
-
-        <div class="side-block" id="secProposal">
-          <div class="sb-title">提案审批 <span class="sb-cnt" id="proposalCount"></span></div>
-          <div class="ol-actions">
-            <button class="ant-btn ant-btn-primary ant-btn-sm" id="btnBatchApprove">批量批准</button>
-            <button class="ant-btn ant-btn-default ant-btn-dangerous ant-btn-sm" id="btnBatchReject">批量拒绝</button>
-            <span class="sb-cnt" id="propSelCount"></span>
-          </div>
-          <div id="proposalList"><span class="muted">加载中…</span></div>
-          <div class="ol-actions">
-            <button class="ant-btn ant-btn-default ant-btn-sm" id="btnRefreshProposal">刷新</button>
-          </div>
-          <div class="grid-tip">提案来自协作方；批准后写回页规格副本并重预览，原件不动。</div>
+          <div class="sb-title">本轮交付</div>
+          <div id="resultSummary"><span class="muted">尚未出件</span></div>
         </div>
 
       </div>
     </aside>
   </div>
 
-  <!-- ==================== 状态栏 ==================== -->
   <footer class="app-footer">
     <span class="ft-dot" id="stDot"></span>
     <span id="stMsg">就绪</span>
@@ -186,26 +203,106 @@
   </footer>
 </div>
 
+<!-- 协作提案抽屉：全局入口，按需打开，不常驻右栏 -->
+<div class="drawer-mask" id="propMask" hidden></div>
+<aside class="side-drawer prop-drawer" id="propDrawer" hidden aria-label="协作提案">
+  <div class="drawer-head">
+    <span>协作提案</span>
+    <span class="sb-cnt" id="proposalCount"></span>
+    <button class="ant-btn ant-btn-text ant-btn-sm" id="propClose" title="关闭">✕</button>
+  </div>
+  <div class="drawer-body" id="secProposal">
+    <div class="prop-actions">
+      <button class="ant-btn ant-btn-primary ant-btn-sm" id="btnBatchApprove">批量批准</button>
+      <button class="ant-btn ant-btn-default ant-btn-dangerous ant-btn-sm" id="btnBatchReject">批量拒绝</button>
+      <span class="sb-cnt" id="propSelCount"></span>
+      <span class="tb-spacer"></span>
+      <button class="ant-btn ant-btn-default ant-btn-sm" id="btnRefreshProposal">刷新</button>
+    </div>
+    <div id="proposalList"><span class="muted">加载中…</span></div>
+    <div class="grid-tip">提案来自协作方；批准后写回页规格副本并重预览，原件不动。请核对动作摘要后批准。</div>
+  </div>
+</aside>
+
+<!-- 页规格工具抽屉：页计划／网格／大纲等高级编辑，不进入主线常驻 -->
+<div class="drawer-mask" id="toolsMask" hidden></div>
+<aside class="side-drawer tools-drawer" id="toolsDrawer" hidden aria-label="页规格工具">
+  <div class="drawer-head">
+    <span>页规格工具</span>
+    <span class="sb-cnt">高级编辑 · 写副本</span>
+    <button class="ant-btn ant-btn-text ant-btn-sm" id="toolsClose" title="关闭">✕</button>
+  </div>
+  <div class="tool-tabs" id="toolTabs">
+    <button class="tool-tab active" data-tool="plan" type="button">页计划</button>
+    <button class="tool-tab" data-tool="grid" type="button">网格拖拽</button>
+    <button class="tool-tab" data-tool="outline" type="button">大纲编辑</button>
+  </div>
+  <div class="drawer-body">
+    <div class="tool-pane" id="toolPlan">
+      <div class="tool-note">先选中一页，再执行。页计划与网格调整直接写 <span class="mono">spec-编辑后.json</span> 副本并自动重预览；原件不动。</div>
+      <div class="plan-group">
+        <div class="plan-title">页序与增删</div>
+        <div class="plan-btns">
+          <button class="ant-btn ant-btn-default" id="btnDupPage" title="复制选中的页为相邻副本">复制页</button>
+          <button class="ant-btn ant-btn-default ant-btn-dangerous" id="btnDelPage" title="删除选中的页（只改页规格副本）">删除页…</button>
+          <button class="ant-btn ant-btn-default" id="btnPageUp" title="同节内上移一页">上移页</button>
+          <button class="ant-btn ant-btn-default" id="btnPageDown" title="同节内下移一页">下移页</button>
+        </div>
+      </div>
+      <div class="plan-group">
+        <div class="plan-title">页型与拆分合并</div>
+        <div class="plan-btns">
+          <button class="ant-btn ant-btn-default" id="btnPageType" title="在页型 A（三段式）与 B（图文分栏）之间切换">换页型…</button>
+          <button class="ant-btn ant-btn-default" id="btnSplitPage" title="按网格行把当前页拆成两页">拆页…</button>
+          <button class="ant-btn ant-btn-default" id="btnMergePage" title="把当前页与下一页合并为一页">并页…</button>
+        </div>
+      </div>
+      <div class="plan-group">
+        <div class="plan-title">块级直接改字（不经过批注）</div>
+        <div class="plan-btns">
+          <button class="ant-btn ant-btn-default" id="btnBlockText" title="直接改写选中块的文字项并写副本">直接改字…</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-pane" id="secGrid" hidden>
+      <div class="sb-title">网格拖拽 <span class="sb-cnt" id="gridHint"></span></div>
+      <div id="gridBoard" class="grid-board"></div>
+      <div class="grid-tip">拖动块移动位置，拖右下角改尺寸；松手写回副本。图框按纵向分带定位，不参与网格拖拽。</div>
+    </div>
+
+    <div class="tool-pane" id="secOutline" hidden>
+      <div class="sb-title">大纲编辑 <span class="sb-cnt" id="outlineRev"></span></div>
+      <div id="outlineTree" class="ol-tree"></div>
+      <div class="ol-actions">
+        <button class="ant-btn ant-btn-default ant-btn-sm ant-btn-dangerous" id="btnOutlineReset">恢复原件…</button>
+      </div>
+      <div class="grid-tip">双击章名或节名改名；↑↓ 调序。改动写入大纲副本，原件不动；不影响当前页规格预览，但影响后续文档出件。</div>
+    </div>
+  </div>
+</aside>
+
 <!-- 项目建档 / 切换 -->
 <div class="proj-mask" id="projMask" hidden></div>
 <div class="proj-dialog" id="projDialog" hidden>
   <div class="proj-head">
-    <span>项目建档 / 切换</span>
+    <span>项目与建档</span>
     <button class="ant-btn ant-btn-text ant-btn-sm" id="projClose">✕</button>
   </div>
   <div class="proj-body">
+    <div class="proj-sep">已有项目</div>
     <div class="proj-row">
       <label class="proj-field" style="flex:1">已建项目
         <select id="projPick"></select>
       </label>
       <button class="ant-btn ant-btn-default" id="projUse">切换</button>
     </div>
-    <div class="proj-sep">新建项目清单（不覆盖已有清单）</div>
+    <div class="proj-sep">新建项目清单（不覆盖已有清单，不复制输入件）</div>
     <label class="proj-field">项目名称<input id="projName" autocomplete="off"></label>
     <label class="proj-field">项目 ID（可选，字母数字下划线连接号）<input id="projId" autocomplete="off"></label>
     <label class="proj-field">页规格（工作区相对路径）<input id="projSpec"></label>
     <label class="proj-field">结构化大纲（工作区相对路径）<input id="projOutline"></label>
-    <label class="proj-field">令牌（工作区相对路径）<input id="projTokens"></label>
+    <label class="proj-field">令牌（工作区相对路径，版面令牌）<input id="projTokens"></label>
     <label class="proj-field">工作目录（工作区相对路径）<input id="projWorkdir"></label>
     <label class="proj-field">批注文件（工作区相对路径）<input id="projNotes"></label>
     <div class="proj-msg" id="projMsg"></div>

@@ -1,0 +1,24 @@
+{
+ "rows": 146,
+ "by_category": {
+  "color": 43,
+  "font-size": 10,
+  "font-family": 5,
+  "spacing": 57,
+  "radius": 7,
+  "border-width": 4,
+  "shadow": 2,
+  "motion": 5,
+  "font-weight": 3,
+  "line-height": 7,
+  "letter-spacing": 3
+ },
+ "by_action": {
+  "tokenize": 124,
+  "defer": 14,
+  "keep-legacy-alias": 2,
+  "keep-geometry": 6
+ },
+ "raw_css_decls": 923,
+ "geometry_decls": 139
+}

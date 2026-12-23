@@ -1,0 +1,154 @@
+{
+  "viewport": [
+    1440,
+    920
+  ],
+  "dpr": 1,
+  "base": "http://127.0.0.1:8795/",
+  "states": [
+    {
+      "state": "01-initial",
+      "before_sha256": "e03fcc404b0e8e56b46106c26783ae1b89902ff97f6267b143728f85fdc18cab",
+      "after_sha256": "0b7108462b45c022aed1053e0c41fa9cd5f2e79a173aa9fca9caad6edde8ac2c",
+      "diff_pixels": 5416,
+      "diff_bbox": [
+        153,
+        55,
+        1078,
+        109
+      ]
+    },
+    {
+      "state": "02-preview",
+      "before_sha256": "f4ab1534912aa83822335023c059ab3a596ef356fe54cc30ff33dadcccab49b7",
+      "after_sha256": "8d8d0c106c9083c64f652b2851677c19aa31b044d17cd89f4efd9c651f552eb0",
+      "diff_pixels": 6304,
+      "diff_bbox": [
+        153,
+        55,
+        1088,
+        120
+      ]
+    },
+    {
+      "state": "03-modify",
+      "before_sha256": "70a2cef9ed587bdf1118afd428d7624877e8f2dfcb09e0d7e741cf96391fb395",
+      "after_sha256": "d5d3851a2f56b6f702de53f219b3906f8ff08148cdfd2e504e1eecb258bcc218",
+      "diff_pixels": 9800,
+      "diff_bbox": [
+        153,
+        55,
+        1234,
+        679
+      ]
+    },
+    {
+      "state": "04-note-editor",
+      "before_sha256": "cd59c083b9f3269bc5c928b6aad45faf3b958fffd97323a76515572d185320ef",
+      "after_sha256": "ff565b5773afefcd4a4378c422f092efbb61011d4b0862636dc24a2c5114adc7",
+      "diff_pixels": 12652,
+      "diff_bbox": [
+        153,
+        55,
+        1416,
+        836
+      ]
+    },
+    {
+      "state": "05-tools-plan",
+      "before_sha256": "0475dc303c903b03e885375ec512d7a94ba6abd05f9bee41797acb3d92499856",
+      "after_sha256": "7d38937b4ed7a259b1ae7d0dbdff12f01c22658c38162354dcff98eebc434efe",
+      "diff_pixels": 10799,
+      "diff_bbox": [
+        153,
+        19,
+        1415,
+        368
+      ]
+    },
+    {
+      "state": "06-proposals",
+      "before_sha256": "9017b5fe739fb87e858feb7c902589daf680f404c2bac64942b75e93c99774e2",
+      "after_sha256": "29006f8e49099616d9e93cb11f9823914f4c3df980ed3af4900febcb942cef28",
+      "diff_pixels": 10810,
+      "diff_bbox": [
+        153,
+        19,
+        1424,
+        212
+      ]
+    },
+    {
+      "state": "07-merge",
+      "before_sha256": "353b67a611e8fabbbfeafaf75624e36a3d386408dc0e8a0ac31940f1fbb6c296",
+      "after_sha256": "84ac3a12342623cd0c2c2278d2611af83f0e1c2367f02a9f575aa9ef9d0a11ab",
+      "diff_pixels": 3308,
+      "diff_bbox": [
+        154,
+        55,
+        492,
+        185
+      ]
+    }
+  ],
+  "before_meta": {
+    "capturedAt": "2026-12-23T11:30:39.268Z",
+    "base": "http://127.0.0.1:8795/",
+    "viewport": [
+      1440,
+      920
+    ],
+    "dpr": 1,
+    "states": [
+      "01-initial",
+      "02-preview",
+      "03-modify",
+      "04-note-editor",
+      "05-tools-plan",
+      "06-proposals",
+      "07-merge"
+    ],
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "after_meta": {
+    "capturedAt": "2026-12-23T11:40:40.127Z",
+    "base": "http://127.0.0.1:8795/",
+    "viewport": [
+      1440,
+      920
+    ],
+    "dpr": 1,
+    "states": [
+      "01-initial",
+      "02-preview",
+      "03-modify",
+      "04-note-editor",
+      "05-tools-plan",
+      "06-proposals",
+      "07-merge"
+    ],
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  "reproducibility": "after-run1 vs after-run2: 01/03/04/05/06/07 diff 0 px; 02-preview 1 px anti-alias transient",
+  "console_note": "both captures have one console resource error: GET /favicon.ico 404; no JS exception",
+  "contrast": {
+    "baseline_csv": "tokens/09-B试皮-对比度实测.csv",
+    "after_csv": "tokens/10-C试皮-对比度实测.csv",
+    "before": {
+      "PASS": 74,
+      "FAIL": 16,
+      "参考": 7
+    },
+    "after": {
+      "PASS": 90,
+      "FAIL": 0,
+      "参考": 7
+    },
+    "fail_to_pass": 16,
+    "new_fail": 0
+  }
+}

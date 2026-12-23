@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 
 from aal import annotate  # noqa: E402
 
-VALID_ACTIONS = ("approve", "note", "set_text", "replace", "move")
+VALID_ACTIONS = ("approve", "note", "set_text", "replace", "replace_range", "move")
 
 
 def validate(notes):
@@ -52,6 +52,13 @@ def validate(notes):
                 errs.append("第 %d 条 replace 缺 old" % i)
             if "new" not in n:
                 errs.append("第 %d 条 replace 缺 new" % i)
+        if act == "replace_range":
+            if n.get("block") is None or n.get("item") is None:
+                errs.append("第 %d 条 replace_range 缺 block／item" % i)
+            if n.get("start") is None or n.get("end") is None:
+                errs.append("第 %d 条 replace_range 缺 start／end" % i)
+            if "new" not in n:
+                errs.append("第 %d 条 replace_range 缺 new" % i)
         if act == "move" and n.get("block") is None:
             errs.append("第 %d 条 move 缺 block" % i)
     return errs

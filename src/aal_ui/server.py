@@ -15,6 +15,7 @@ r"""AAL 工作台后端：为独立窗口提供「生成 → 修改 → 并入�
           POST /api/verify           校验（复用 aal.py verify）
           GET  /api/status           产物与日志状态
     操作日志 GET /api/audit/log        只读读取 outputs\_运行日志\审计.jsonl（S3-R4-A）
+    历史     GET /api/history ＋ POST /api/spec/undo／redo／revert（S3-R4-C，快照栈）
     上下文 默认读工作区根 `project.json`（AAL_PROJECT 可覆盖）；POST /api/context
           {"manifest": "工作区相对路径"} 可切换项目上下文。
 
@@ -276,57 +277,297 @@ def _save_spec_copy(new_spec, action, body=None, page=None):
             raise
     out_path = _spec_copy_path()
     before = _rev_state(out_path)["revision"] if os.path.exists(out_path) else 0
-    snap_rev = _snapshot_before(action, page)
+    prev_spec = STATE.spec
+    prev_content = _read_text(prev_spec)
+    prev_rev = _rev_state(prev_spec)["revision"]
     _write_json(out_path, new_spec)
     after = _rev_bump(out_path)
     STATE = replace(STATE, spec=out_path)
-    _commit_undo_meta(action, page, snap_rev, out_path, after)
+    _history_record(action, page, body, prev_content, prev_rev, _rel(prev_spec),
+                    out_path, after, _read_text(out_path))
     _audit(action, target=_rel(out_path), rev_before=before, rev_after=after,
            page=page)
     return out_path, after
 
 
-def _undo_paths(write=False):
-    """单步撤回快照与其索引的路径（项目 workdir 下的“快照”目录）。"""
-    d = _safe(os.path.join(STATE.workdir, "快照"), write=write)
-    return os.path.join(d, "上一步.json"), os.path.join(d, "上一步.meta.json")
+HISTORY_LIMIT = 50          # 撤销栈最多保留的操作步数（S3-R4-C）
 
 
-def _snapshot_before(action, page=None):
-    """写前快照：把当前生效页规格另存为“上一步”，返回其修订号。"""
-    snap, _ = _undo_paths(write=True)
-    os.makedirs(os.path.dirname(snap), exist_ok=True)
-    content = _read_text(STATE.spec)
-    if content:
-        with open(snap, "w", encoding="utf-8") as f:
-            f.write(content)
-    return _rev_state(STATE.spec)["revision"]
+def _history_dir(write=False):
+    """历史快照目录：项目 workdir\\历史（不写 inputs／references）。"""
+    return _safe(os.path.join(STATE.workdir, "历史"), write=write)
 
 
-def _commit_undo_meta(action, page, before_rev, after_path, after_rev):
-    """写入成功后再落“上一步”索引：记录该操作后的路径与修订号。"""
-    _, meta = _undo_paths(write=True)
-    _write_json(meta, {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                       "action": action, "page": page,
-                       "before_revision": before_rev,
-                       "after_spec": _rel(after_path),
-                       "after_revision": after_rev})
+def _history_index_path():
+    return os.path.join(_history_dir(), "索引.json")
 
 
-def act_undo_spec(body):
-    """单步撤回页规格：仅当当前修订号仍等于快照记录的“操作后修订号”才允许。
+def _load_history():
+    data = _read_json(_history_index_path(), None)
+    if not isinstance(data, dict):
+        return None
+    if not isinstance(data.get("states"), list) or not isinstance(data.get("ops"), list):
+        return None
+    if not data["states"]:
+        return None
+    return data
 
-    快照由最近一次页规格写（编辑／页计划／批注应用／提案写回／恢复原规格）留下；
-    撤回后清除索引，只支持单步，不提供重做。
-    """
-    global STATE
-    if body is not None and not isinstance(body, dict):
-        raise ValueError("请求体必须是对象")
-    body = body or {}
-    meta_path = _undo_paths()[1]
-    meta = _read_json(meta_path, None)
-    if not isinstance(meta, dict) or not meta.get("after_spec"):
-        raise ValueError("没有可撤回的操作")
+
+def _save_history(idx):
+    d = _history_dir(write=True)
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, "索引.json")
+    tmp = path + ".tmp"
+    _write_json(tmp, idx)
+    os.replace(tmp, path)
+
+
+def _history_content(idx, state_index):
+    st = idx["states"][state_index]
+    fn = st.get("file") if isinstance(st, dict) else None
+    p = os.path.join(_history_dir(), fn or "")
+    if not fn or not os.path.isfile(p):
+        raise ValueError("历史快照缺失：状态 %s" % state_index)
+    return _read_text(p)
+
+
+def _history_write_state(idx, content):
+    d = _history_dir(write=True)
+    os.makedirs(d, exist_ok=True)
+    nid = int(idx.get("next_id", 0)) + 1
+    idx["next_id"] = nid
+    name = "状态-%04d.json" % nid
+    with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+        f.write(content)
+    return {"file": name,
+            "sha": hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]}
+
+
+def _read_json_text(text):
+    try:
+        val = json.loads(text) if text else {}
+    except ValueError:
+        return {}
+    return val if isinstance(val, dict) else {}
+
+
+_HISTORY_KIND = {
+    "spec/block": "geometry", "spec/drag": "geometry", "spec/text": "text",
+    "spec/page": "page", "spec/page_type": "page", "spec/split": "page",
+    "spec/merge": "page", "spec/section": "page", "spec/reset": "reset",
+    "notes/apply": "notes",
+}
+
+
+def _hs_sheet(spec, page_id):
+    for sh in (spec or {}).get("sheets", []):
+        if sh.get("id") == page_id:
+            return sh
+    return None
+
+
+def _hs_cut(s, n=60):
+    s = str(s if s is not None else "").replace("\n", " ").strip()
+    return s if len(s) <= n else s[:n] + "…"
+
+
+def _hs_text_of_block(blk, item=None):
+    if not isinstance(blk, dict):
+        return ""
+    items = blk.get("items")
+    if isinstance(items, list) and items:
+        i = item if isinstance(item, int) and 0 <= item < len(items) else 0
+        return str((items[i] or {}).get("text") or "")
+    if blk.get("caption") is not None:
+        return str(blk.get("caption") or "")
+    return str(blk.get("text") or "")
+
+
+def _history_op(action, page, body, before, after):
+    """由写前／写后规格生成用户可读摘要与 Agents 可读 detail（S3-R4-C）。"""
+    body = body if isinstance(body, dict) else {}
+    kind = _HISTORY_KIND.get(action, "other")
+    detail = {"page": page}
+    summary = action
+    hints = {}
+    if action in ("spec/block", "spec/drag"):
+        page = page or str(body.get("page") or "")
+        detail["page"] = page
+        bi = body.get("block")
+        sh_b, sh_a = _hs_sheet(before, page), _hs_sheet(after, page)
+        blocks_b = (sh_b or {}).get("blocks") or []
+        blocks_a = (sh_a or {}).get("blocks") or []
+        verb = "移动块" if action == "spec/drag" else "改块网格"
+        summary = "%s %s" % (verb, page)
+        if isinstance(bi, int) and 0 <= bi < len(blocks_a):
+            bb = blocks_b[bi] if bi < len(blocks_b) else {}
+            ba = blocks_a[bi]
+            changed = {}
+            for k in ("col", "span", "row", "rows"):
+                if bb.get(k) != ba.get(k):
+                    changed[k] = [bb.get(k), ba.get(k)]
+            detail.update({"block": bi, "role": ba.get("role"), "changed": changed,
+                           "changed_fields": sorted(changed)})
+            if changed:
+                def _fmt(b):
+                    g = "c%s+%s" % (b.get("col"), b.get("span"))
+                    if b.get("row") is not None:
+                        g += " r%s+%s" % (b.get("row"), b.get("rows", 1))
+                    return g
+                summary = "%s %s·块%s（%s → %s）" % (verb, page, bi, _fmt(bb), _fmt(ba))
+        hints["content_untouched"] = True
+    elif action == "spec/text":
+        page = page or str(body.get("page") or "")
+        detail["page"] = page
+        sh_b, sh_a = _hs_sheet(before, page), _hs_sheet(after, page)
+        blocks_b = (sh_b or {}).get("blocks") or []
+        blocks_a = (sh_a or {}).get("blocks") or []
+        bi = body.get("block")
+        item = body.get("item") if isinstance(body.get("item"), int) else None
+        old_t = new_t = ""
+        if isinstance(bi, int) and 0 <= bi < len(blocks_a):
+            bb = blocks_b[bi] if bi < len(blocks_b) else {}
+            ba = blocks_a[bi]
+            old_t = _hs_text_of_block(bb, item)
+            new_t = _hs_text_of_block(ba, item)
+            detail.update({"block": bi, "item": item, "role": ba.get("role"),
+                           "before": _hs_cut(old_t), "after": _hs_cut(new_t)})
+        summary = "改字 %s·块%s%s（“%s”→“%s”）" % (
+            page, bi, ("·项%s" % item) if item is not None else "",
+            _hs_cut(old_t, 24), _hs_cut(new_t, 24))
+    elif action == "spec/page":
+        page = page or str(body.get("page") or "")
+        detail["page"] = page
+        pa = str(body.get("action") or "")
+        verb = {"duplicate": "复制页", "remove": "删除页", "move": "移动页"}.get(pa, "页计划")
+        if pa == "move" and body.get("direction") in ("up", "down"):
+            verb = "上移页" if body.get("direction") == "up" else "下移页"
+        detail["page_action"] = pa
+        summary = "%s %s" % (verb, page)
+        if pa == "duplicate":
+            ids_b = [s.get("id") for s in (before or {}).get("sheets", [])]
+            ids_a = [s.get("id") for s in (after or {}).get("sheets", [])]
+            new_ids = [i for i in ids_a if i not in ids_b]
+            if new_ids:
+                detail["result_page"] = new_ids[0]
+                summary = "复制页 %s → %s" % (page, new_ids[0])
+    elif action == "spec/page_type":
+        page = page or str(body.get("page") or "")
+        detail["page"] = page
+        b = (_hs_sheet(before, page) or {}).get("page_type")
+        a = (_hs_sheet(after, page) or {}).get("page_type")
+        detail.update({"from": b, "to": a})
+        summary = "换页型 %s %s→%s" % (page, b, a)
+    elif action == "spec/split":
+        page = page or str(body.get("page") or "")
+        detail["page"] = page
+        summary = "拆页 %s" % page
+    elif action == "spec/merge":
+        page = page or str(body.get("page") or "")
+        detail["page"] = page
+        if body.get("with_page"):
+            detail["with_page"] = body.get("with_page")
+        summary = "并页 %s%s" % (
+            page, ("+" + str(body.get("with_page"))) if body.get("with_page") else "")
+    elif action == "spec/section":
+        page = page or str(body.get("page") or "")
+        detail["page"] = page
+        b = (_hs_sheet(before, page) or {}).get("section")
+        a = (_hs_sheet(after, page) or {}).get("section")
+        detail.update({"from": b, "to": a})
+        if body.get("section_id"):
+            detail["section_id"] = body.get("section_id")
+        summary = "改节 %s %s→%s" % (page, b, a)
+    elif action == "spec/reset":
+        summary = "恢复原规格"
+        detail = {}
+    elif action == "notes/apply":
+        pages_changed = []
+        blocks_changed = 0
+        for sh_a in (after or {}).get("sheets", []):
+            sh_b = _hs_sheet(before, sh_a.get("id"))
+            if sh_b != sh_a:
+                pages_changed.append(sh_a.get("id"))
+                if sh_b:
+                    for x, y in zip(sh_b.get("blocks", []), sh_a.get("blocks", [])):
+                        if x != y:
+                            blocks_changed += 1
+        detail = {"pages_changed": pages_changed, "blocks_changed": blocks_changed}
+        summary = "应用批注（%s 页，%s 块变动）" % (len(pages_changed), blocks_changed)
+    return kind, summary, detail, hints
+
+
+def _history_record(action, page, body, prev_content, prev_rev, prev_spec_rel,
+                    after_path, after_rev, after_content):
+    """写成功后追加历史：状态快照＋操作摘要；失败只告警，不反转已完成的写入。"""
+    try:
+        idx = _load_history()
+        if idx is not None:
+            same = (idx.get("spec") == _rel(after_path)
+                    and idx.get("current_revision") == prev_rev)
+            if not same:
+                idx = None
+        if idx is None:
+            d = _history_dir(write=True)
+            os.makedirs(d, exist_ok=True)
+            try:
+                for fn in os.listdir(d):
+                    if fn.startswith("状态-") and fn.endswith(".json"):
+                        os.remove(os.path.join(d, fn))
+            except OSError:
+                pass
+            idx = {"schema": 1, "next_id": 0, "spec": _rel(after_path),
+                   "current_revision": prev_rev, "cursor": 0,
+                   "states": [], "ops": []}
+            idx["states"].append(_history_write_state(idx, prev_content))
+        else:
+            # 新编辑截断游标之后的 redo 分支
+            for st in idx["states"][idx["cursor"] + 1:]:
+                try:
+                    os.remove(os.path.join(_history_dir(), st.get("file", "")))
+                except OSError:
+                    pass
+            idx["states"] = idx["states"][:idx["cursor"] + 1]
+            idx["ops"] = idx["ops"][:idx["cursor"]]
+        kind, summary, detail, hints = _history_op(
+            action, page, body, _read_json_text(prev_content),
+            _read_json_text(after_content))
+        after_state = _history_write_state(idx, after_content)
+        idx["states"].append(after_state)
+        op = {"id": after_state["file"].replace("状态-", "op-").replace(".json", ""),
+              "ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+              "action": action, "kind": kind, "page": page,
+              "summary": summary, "detail": detail, "hints": hints,
+              "revision_before": prev_rev, "revision_after": after_rev,
+              "state_before": len(idx["states"]) - 2,
+              "state_after": len(idx["states"]) - 1}
+        pid = getattr(_AUDIT_CTX, "proposal_id", None)
+        if pid:
+            op["proposal_id"] = pid
+        idx["ops"].append(op)
+        idx["cursor"] = len(idx["ops"])
+        idx["spec"] = _rel(after_path)
+        idx["current_revision"] = after_rev
+        overflow = len(idx["ops"]) - int(HISTORY_LIMIT)
+        if overflow > 0:
+            for st in idx["states"][:overflow]:
+                try:
+                    os.remove(os.path.join(_history_dir(), st.get("file", "")))
+                except OSError:
+                    pass
+            idx["states"] = idx["states"][overflow:]
+            idx["ops"] = idx["ops"][overflow:]
+            idx["cursor"] = max(0, idx["cursor"] - overflow)
+            for i, op in enumerate(idx["ops"]):
+                op["state_before"] = i
+                op["state_after"] = i + 1
+        _save_history(idx)
+    except Exception as e:  # noqa: BLE001
+        print("历史记录失败：%s" % e, file=sys.stderr)
+
+
+def _history_guard(idx, body, label):
+    """恢复前守卫：请求 revision 与当前修订号、历史记录一致，且规格路径未切换。"""
     cur_path = STATE.spec
     cur_rev = _rev_state(cur_path)["revision"]
     if "revision" in body:
@@ -336,32 +577,136 @@ def act_undo_spec(body):
         if want != cur_rev:
             raise Conflict("修订号不符：请求基于 revision=%s，当前为 %s；请重新读取后再写"
                            % (want, cur_rev))
-    if _rel(cur_path) != meta.get("after_spec") or cur_rev != meta.get("after_revision"):
-        raise Conflict("没有可撤回的操作或修订号已变化（当前 %s，快照后为 %s）"
-                       % (cur_rev, meta.get("after_revision")))
-    raw = _read_text(_undo_paths()[0])
-    if not raw:
-        raise ValueError("撤回快照缺失")
+    if _rel(cur_path) != idx.get("spec"):
+        raise Conflict("历史对应当前页规格已切换，不能%s" % label)
+    if cur_rev != idx.get("current_revision"):
+        raise Conflict("修订号已变化（当前 %s，历史记录为 %s），可能有其他操作或协作者写入"
+                       % (cur_rev, idx.get("current_revision")))
+    return cur_path, cur_rev
+
+
+def _history_restore(idx, target):
+    """把状态 target 的快照写回当前生效规格并递增修订号；调用方已做守卫。"""
+    cur_path = STATE.spec
+    content = _history_content(idx, target)
     try:
-        restored = json.loads(raw)
+        restored = json.loads(content)
     except ValueError:
-        raise ValueError("撤回快照不是有效 JSON") from None
+        raise ValueError("历史快照不是有效 JSON") from None
     if not isinstance(restored, dict) or not restored.get("sheets"):
-        raise ValueError("撤回快照缺少 sheets")
+        raise ValueError("历史快照缺少 sheets")
     pagespec.validate(restored, tokens_of())
-    before = cur_rev
+    cur_rev = _rev_state(cur_path)["revision"]
     _write_json(cur_path, restored)
-    after = _rev_bump(cur_path)
-    try:
-        os.remove(meta_path)
-    except OSError:
-        pass
-    _audit("spec/undo", target=_rel(cur_path), rev_before=before, rev_after=after,
-           page=meta.get("page"))
+    new_rev = _rev_bump(cur_path)
+    idx["cursor"] = target
+    idx["current_revision"] = new_rev
+    _save_history(idx)
     resolved = pagespec.resolve(restored, tokens_of())
     warns = [w for pg in resolved for w in pg.get("warn", [])]
-    return {"ok": True, "undone": meta.get("action"), "page": meta.get("page"),
-            "spec": _rel(cur_path), "revision": after, "warnings": warns}
+    return cur_path, cur_rev, new_rev, warns
+
+
+def act_undo_spec(body):
+    """历史栈撤销一步：仅当当前修订号仍等于历史当前修订号才允许；撤销后可重做。"""
+    global STATE
+    if body is not None and not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    body = body or {}
+    idx = _load_history()
+    if idx is None or idx.get("cursor", 0) <= 0:
+        raise ValueError("没有可撤销的操作")
+    cur_path, cur_rev = _history_guard(idx, body, "撤销")
+    op = idx["ops"][idx["cursor"] - 1]
+    cur_path, before, after, warns = _history_restore(idx, idx["cursor"] - 1)
+    _audit("spec/undo", target=_rel(cur_path), rev_before=before, rev_after=after,
+           page=op.get("page"))
+    return {"ok": True, "undone": op.get("action"), "summary": op.get("summary"),
+            "page": op.get("page"), "spec": _rel(cur_path), "revision": after,
+            "cursor": idx["cursor"],
+            "can_redo": idx["cursor"] < len(idx["ops"]), "warnings": warns}
+
+
+def act_redo_spec(body):
+    """历史栈重做一步：仅当当前修订号仍等于历史当前修订号才允许。"""
+    global STATE
+    if body is not None and not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    body = body or {}
+    idx = _load_history()
+    if idx is None or idx.get("cursor", 0) >= len(idx.get("ops", [])):
+        raise ValueError("没有可重做的操作")
+    cur_path, cur_rev = _history_guard(idx, body, "重做")
+    cursor = idx["cursor"]
+    op = idx["ops"][cursor]
+    cur_path, before, after, warns = _history_restore(idx, cursor + 1)
+    _audit("spec/redo", target=_rel(cur_path), rev_before=before, rev_after=after,
+           page=op.get("page"))
+    return {"ok": True, "redone": op.get("action"), "summary": op.get("summary"),
+            "page": op.get("page"), "spec": _rel(cur_path), "revision": after,
+            "cursor": idx["cursor"],
+            "can_undo": idx["cursor"] > 0, "warnings": warns}
+
+
+def act_revert_spec(body):
+    """回到历史某一步（状态下标）：to=0 为初始态；守卫与撤销相同。"""
+    global STATE
+    if body is not None and not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    body = body or {}
+    if "to" not in body:
+        raise ValueError("缺 to（目标状态下标，0＝初始）")
+    to = body.get("to")
+    if not isinstance(to, int) or isinstance(to, bool):
+        raise ValueError("to 必须是整数")
+    idx = _load_history()
+    if idx is None:
+        raise ValueError("没有历史，不能回退")
+    if to < 0 or to >= len(idx["states"]):
+        raise ValueError("to 超出历史范围：0～%s" % (len(idx["states"]) - 1))
+    old_cursor = idx.get("cursor", 0)
+    if to == old_cursor:
+        raise ValueError("已在该步，无需回退")
+    cur_path, cur_rev = _history_guard(idx, body, "回退")
+    if to < old_cursor:
+        page = idx["ops"][to].get("page")
+    else:
+        page = idx["ops"][to - 1].get("page")
+    cur_path, before, after, warns = _history_restore(idx, to)
+    _audit("spec/revert", target=_rel(cur_path), rev_before=before, rev_after=after,
+           page=page)
+    return {"ok": True, "reverted_to": to, "from": old_cursor, "page": page,
+            "spec": _rel(cur_path), "revision": after, "cursor": to,
+            "can_undo": to > 0, "can_redo": to < len(idx["ops"]), "warnings": warns}
+
+
+def act_history(params):
+    """只读：历史摘要（用户语言 summary＋Agents detail）；新的在前。"""
+    if params is not None and not isinstance(params, dict):
+        raise ValueError("参数必须是对象")
+    params = params or {}
+    try:
+        limit = int(params.get("limit", 50))
+    except (TypeError, ValueError):
+        raise ValueError("limit 必须是整数") from None
+    if limit < 1 or limit > 200:
+        raise ValueError("limit 须在 1～200 之间")
+    idx = _load_history()
+    if idx is None:
+        return {"ok": True, "cursor": 0, "total": 0, "can_undo": False,
+                "can_redo": False, "items": []}
+    cursor = idx.get("cursor", 0)
+    items = []
+    for i, op in enumerate(idx["ops"]):
+        it = dict(op)
+        it["state_before"] = i
+        it["state_after"] = i + 1
+        it["undone"] = i >= cursor
+        items.append(it)
+    items = items[::-1][:limit]
+    return {"ok": True, "cursor": cursor, "total": len(idx["ops"]),
+            "can_undo": cursor > 0, "can_redo": cursor < len(idx["ops"]),
+            "items": items}
 
 
 # ---------------------------------------------------------------- 业务动作 --
@@ -412,10 +757,11 @@ def act_notes_apply(body):
                 "spec": _rel(out_spec), "applied": False,
                 "diff": _read_text(diff_md) if os.path.exists(diff_md) else ""}
     before = _rev_state(spec_path)["revision"]
-    snap_rev = _snapshot_before("notes/apply")
+    prev_content = _read_text(spec_path)
     after = _rev_bump(out_spec)
     STATE = replace(STATE, spec=out_spec)
-    _commit_undo_meta("notes/apply", None, snap_rev, out_spec, after)
+    _history_record("notes/apply", None, body, prev_content, before,
+                    _rel(spec_path), out_spec, after, _read_text(out_spec))
     _audit("notes/apply", target=_rel(out_spec), rev_before=before, rev_after=after)
     return {"ok": True, "code": 0, "log": out[-3000:],
             "spec": _rel(out_spec), "revision": after, "applied": True,
@@ -1743,6 +2089,8 @@ ROUTES = {
     "/api/spec/merge": act_page_merge,
     "/api/spec/reset": act_reset_spec,
     "/api/spec/undo": act_undo_spec,
+    "/api/spec/redo": act_redo_spec,
+    "/api/spec/revert": act_revert_spec,
     "/api/spec/diff": act_spec_diff,
 }
 
@@ -1837,6 +2185,14 @@ class Handler(BaseHTTPRequestHandler):
                 qs = {k: v[-1] for k, v in parse_qs(urlsplit(self.path).query).items()}
                 try:
                     self._json(200, act_audit_log(qs))
+                except ValueError as e:
+                    self._json(400, {"ok": False, "error": str(e)})
+                return
+            if path == "/api/history":
+                # 只读历史摘要：用户语言 summary＋Agents detail（S3-R4-C）
+                qs = {k: v[-1] for k, v in parse_qs(urlsplit(self.path).query).items()}
+                try:
+                    self._json(200, act_history(qs))
                 except ValueError as e:
                     self._json(400, {"ok": False, "error": str(e)})
                 return

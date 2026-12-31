@@ -176,7 +176,7 @@ def test_http_undo_route_200_400_409(srv):
         assert status == 200 and data["ok"] is True
         assert data["undone"] == "spec/block" and data["revision"] == rev + 1
         status, data = _post(port, "/api/spec/undo", {"revision": rev + 1})
-        assert status == 400 and "没有可撤回" in data["error"], "单步撤回不可重复"
+        assert status == 400 and "没有可撤销" in data["error"], "撤销栈到底后不可再撤销"
     finally:
         server.shutdown()
         server.server_close()

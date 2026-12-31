@@ -65,18 +65,22 @@ def test_init_loads_notes_and_edit_view_by_default():
     assert "if (S.spec) await doPreview();" in init
 
 
-def test_toolbar_regrouped_and_preview_mode_switch_in_top_bar():
+def test_toolbar_regrouped_and_preview_mode_in_toolbar():
     html = _html()
     top = html[:html.index('class="toolbar"')]
-    assert 'id="previewSwitch"' in top
-    assert 'id="btnPreviewEdit"' in top
-    assert 'id="btnCleanPreview"' in top
+    toolbar = html[html.index('class="toolbar"'):html.index('class="app-body"')]
+    assert 'id="previewSwitch"' not in top, "顶栏只做信息预览，不放预览模式"
+    assert 'id="viewSwitch"' not in top, "视图切换移入工具条"
+    assert 'id="previewSwitch"' in toolbar
+    assert 'id="btnPreviewEdit"' in toolbar
+    assert 'id="btnCleanPreview"' in toolbar
     assert html.count('class="tb-cluster"') >= 3
     edit = html[html.index('data-panel="edit"'):html.index('data-panel="export"')]
     assert 'id="btnRefreshPreview"' in edit
-    assert 'id="btnPreview"' in edit and 'id="btnApplyNotes"' in edit
-    assert 'id="btnPagePlan"' in edit
-    assert 'id="btnPreviewGrid"' in top
+    assert 'id="btnPreview"' in edit and 'id="btnApplyNotes"' not in edit
+    assert 'id="btnApplyNotes"' in html, "应用批注移入右栏批注区"
+    assert 'id="pageMenu"' in edit and 'id="btnPagePlan"' not in html
+    assert 'id="btnPreviewGrid"' in toolbar
     js = _js()
     assert "$('#btnPreviewEdit').onclick = () => setPreviewMode('edit');" in js
     assert "$('#btnPreviewGrid').onclick = () => setPreviewMode('grid');" in js

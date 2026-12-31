@@ -192,15 +192,17 @@ def _js():
     return (UI / "app.js").read_text(encoding="utf-8")
 
 
-def test_undo_button_in_more_menu_and_wired():
+def test_undo_redo_in_toolbar_and_wired():
     html = _html()
-    seg = html[html.index('id="moreMenu"'):html.index('id="btnSpecTools"')]
-    assert 'id="btnUndoSpec"' in seg, "撤回入口放在「更多」菜单，避免工具条单行溢出"
+    toolbar = html[html.index('class="toolbar"'):html.index('class="app-body"')]
+    assert 'id="btnUndo"' in toolbar and 'id="btnRedo"' in toolbar
+    assert 'id="btnUndoSpec"' not in html, "撤回从「更多」菜单移到工具条编辑组"
     js = _js()
     assert "async function undoSpec()" in js
-    assert "/api/spec/undo" in js
+    assert "async function redoSpec()" in js
+    assert "/api/spec/undo" in js and "/api/spec/redo" in js
     assert "revision: S.rev.spec" in js
-    assert "$('#btnUndoSpec').onclick = undoSpec;" in js
-    fn = js[js.index("async function undoSpec()"):js.index("async function showSpecDiff()")]
+    assert "$('#btnUndo').onclick = undoSpec;" in js
+    assert "$('#btnRedo').onclick = redoSpec;" in js
+    fn = js[js.index("async function undoSpec()"):js.index("async function redoSpec()")]
     assert "await loadSpec();" in fn and "await doPreview();" in fn
-    assert "修订号" in fn

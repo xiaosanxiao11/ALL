@@ -27,19 +27,19 @@ def test_view_buttons_switch_edit_and_export():
     assert 'id="btnCleanPreview"' in html and 'id="btnExitClean"' in html
 
 
-def test_drawers_focus_management_and_escape_close():
+def test_drawers_removed_and_escape_handles_overlays():
     js = _js()
     assert "if (e.key !== 'Escape') return;" in js
-    assert "function openProposalDrawer()" in js and "close.focus();" in js
-    assert "function closeProposalDrawer()" in js
-    assert "const opener = $('#btnProposals');" in js
-    assert "toolsOpener = document.activeElement" in js
-    assert "function closeToolsDrawer()" in js
-    assert "const back = toolsOpener && document.contains(toolsOpener) ? toolsOpener : $('#btnSpecTools');" in js
-    esc_block = js[js.index("/* 键盘：Esc 关闭当前打开的抽屉"):]
+    assert "function openProposalDrawer()" not in js
+    assert "function closeToolsDrawer()" not in js
+    assert "openAuditDrawer" not in js
+    assert "function setRightTab(name)" in js
+    esc_block = js[js.index("/* 键盘：Esc"):]
     esc_block = esc_block[:esc_block.index("$('#btnApprovePage')")]
-    assert "closeProposalDrawer();" in esc_block
-    assert "closeToolsDrawer();" in esc_block
+    assert "closeDrawer();" in esc_block
+    html = (UI / "index.html").read_text(encoding="utf-8")
+    assert 'id="propDrawer"' not in html and 'id="toolsDrawer"' not in html
+    assert 'id="tabHistory"' in html and 'id="tabProposal"' in html
 
 
 def test_antd_buttons_have_visible_focus_ring():

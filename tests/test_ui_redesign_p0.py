@@ -131,7 +131,7 @@ def test_replace_range_note_is_validated():
 def test_ui_structure_contains_merged_note_editor_and_result_view():
     html = (UI / "index.html").read_text(encoding="utf-8")
     for needle in ('id="btnAddNote"', 'id="noteEditor"', 'id="btnReplaceText"',
-                   'id="btnApprovePage"', 'id="propDrawer"', 'id="toolsDrawer"',
+                   'id="btnApprovePage"', 'id="tabProposal"', 'id="tabHistory"',
                    'id="resultArea"', 'id="btnOpenOut"', 'id="btnViewEdit"',
                    'id="btnViewExport"'):
         assert needle in html, needle

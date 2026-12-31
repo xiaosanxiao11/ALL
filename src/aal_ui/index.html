@@ -13,56 +13,78 @@
 
 <div class="app">
 
-  <!-- 顶栏：品牌、当前项目、规格、全局入口（系统标题栏仍是 Windows 原生） -->
+  <!-- 顶栏：信息预览（品牌、项目、文档、状态角标、项目入口），不放操作按钮 -->
   <header class="doc-bar" id="docBar">
     <span class="brand">AAL</span>
     <span class="appname">编排工作台</span>
     <span class="db-div"></span>
     <span class="db-proj" id="projectName" title="当前项目"></span>
     <span class="db-doc" id="docName">—</span>
-    <span class="view-switch" id="viewSwitch" role="tablist" aria-label="工作区视图">
-      <button class="view-btn active" id="btnViewEdit" data-view="edit" type="button" role="tab" aria-selected="true">编辑</button>
-      <button class="view-btn" id="btnViewExport" data-view="export" type="button" role="tab" aria-selected="false">导出与并入</button>
-    </span>
-    <span class="view-switch" id="previewSwitch" role="group" aria-label="预览模式">
-      <button class="view-btn active" id="btnPreviewEdit" type="button">编辑预览</button>
-      <button class="view-btn" id="btnPreviewGrid" type="button">网格编辑</button>
-      <button class="view-btn" id="btnCleanPreview" type="button">干净预览</button>
-    </span>
     <span class="db-sp"></span>
-    <button class="top-btn" id="btnProposals" title="查看协作提案">
-      协作提案 <span class="top-badge" id="proposalBadge">0</span>
-    </button>
-    <button class="top-btn" id="btnAuditLog" title="查看操作日志（只读）">操作日志</button>
-    <button class="top-btn" id="btnProject" title="项目与建档">项目</button>
-    <button class="top-btn top-icon" id="btnStatus" title="刷新规格与状态" aria-label="刷新规格与状态">⟳</button>
+    <span class="top-chips" role="group" aria-label="状态角标">
+      <button class="top-chip" id="chipWarn" type="button" title="本页告警">告警 <b id="chipWarnCount">0</b></button>
+      <button class="top-chip" id="chipNotes" type="button" title="本页批注">批注 <b id="chipNotesCount">0</b></button>
+      <button class="top-chip" id="chipProposals" type="button" title="待审协作提案">提案 <b id="proposalBadge">0</b></button>
+    </span>
+    <button class="top-btn" id="btnProject" title="项目与建档">项目 ⚙</button>
   </header>
 
-  <!-- 工具条：当前阶段专用，数量受控，主按钮不溢出 -->
+  <!-- 工具条：顶栏之下，承载全部操作（模式、预览、撤销重做、页面、布局、更多、翻页、缩放） -->
   <div class="toolbar">
     <div class="tb-group" data-panel="edit">
       <div class="tb-cluster">
-        <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
-        <button class="ant-btn" id="btnRefreshPreview" title="重新生成当前预览（不生成 PDF）">刷新预览</button>
+        <span class="view-switch" id="viewSwitch" role="tablist" aria-label="工作区视图">
+          <button class="view-btn active" id="btnViewEdit" data-view="edit" type="button" role="tab" aria-selected="true">编辑</button>
+          <button class="view-btn" id="btnViewExport" data-view="export" type="button" role="tab" aria-selected="false">导出与并入</button>
+        </span>
       </div>
       <div class="tb-cluster">
-        <button class="ant-btn ant-btn-primary" id="btnApplyNotes" title="应用已保存的批注并刷新预览">应用批注并刷新预览</button>
-        <button class="ant-btn" id="btnRefreshNotes" title="重新读取批注文件">刷新批注</button>
-        <details class="more-menu" id="moreMenu">
-          <summary class="ant-btn">更多 ▾</summary>
+        <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
+        <span class="view-switch" id="previewSwitch" role="group" aria-label="预览模式">
+          <button class="view-btn active" id="btnPreviewEdit" type="button">编辑预览</button>
+          <button class="view-btn" id="btnPreviewGrid" type="button">网格编辑</button>
+          <button class="view-btn" id="btnCleanPreview" type="button">干净预览</button>
+        </span>
+        <button class="ant-btn ant-btn-sm" id="btnRefreshPreview" title="重新生成当前预览（不生成 PDF）">刷新预览</button>
+      </div>
+      <div class="tb-cluster">
+        <button class="ant-btn ant-btn-sm" id="btnUndo" type="button" title="撤销上一步（Ctrl+Z）">撤销</button>
+        <button class="ant-btn ant-btn-sm" id="btnRedo" type="button" title="重做（Ctrl+Y）">重做</button>
+      </div>
+      <div class="tb-cluster">
+        <details class="more-menu" id="pageMenu">
+          <summary class="ant-btn ant-btn-sm">页面 ▾</summary>
           <div class="more-list">
-            <button class="ant-btn ant-btn-sm" id="btnUndoSpec" type="button" title="撤回最近一次页规格修改（单步；修订号变化后不可撤回）">撤回上一步</button>
+            <button class="ant-btn ant-btn-sm" id="btnDupPage" type="button" title="复制选中的页为相邻副本">复制页</button>
+            <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnDelPage" type="button" title="删除选中的页（只改页规格副本）">删除页…</button>
+            <button class="ant-btn ant-btn-sm" id="btnPageUp" type="button" title="同节内上移一页">上移页</button>
+            <button class="ant-btn ant-btn-sm" id="btnPageDown" type="button" title="同节内下移一页">下移页</button>
+            <button class="ant-btn ant-btn-sm" id="btnPageType" type="button" title="在页型 A 与 B 之间切换">换页型…</button>
+            <button class="ant-btn ant-btn-sm" id="btnSplitPage" type="button" title="按网格行把当前页拆成两页">拆页…</button>
+            <button class="ant-btn ant-btn-sm" id="btnMergePage" type="button" title="把当前页与下一页合并为一页">并页…</button>
+            <button class="ant-btn ant-btn-sm" id="btnBlockText" type="button" title="直接改写选中块的文字项并写副本">直接改字…</button>
+          </div>
+        </details>
+        <details class="more-menu" id="layoutMenu">
+          <summary class="ant-btn ant-btn-sm">布局 ▾</summary>
+          <div class="more-list">
+            <button class="ant-btn ant-btn-sm" id="btnPresetEdit" type="button">预设：编辑</button>
+            <button class="ant-btn ant-btn-sm" id="btnPresetReview" type="button">预设：审阅</button>
+            <button class="ant-btn ant-btn-sm" id="btnPresetExport" type="button">预设：导出</button>
+            <button class="ant-btn ant-btn-sm" id="btnToggleLeft" type="button">显示／隐藏左栏</button>
+            <button class="ant-btn ant-btn-sm" id="btnToggleRight" type="button">显示／隐藏右栏</button>
+            <button class="ant-btn ant-btn-sm" id="btnLayoutReset" type="button">恢复默认布局</button>
+          </div>
+        </details>
+        <details class="more-menu" id="moreMenu">
+          <summary class="ant-btn ant-btn-sm">更多 ▾</summary>
+          <div class="more-list">
             <button class="ant-btn ant-btn-sm" id="btnOpenSpec" type="button" title="重新读取当前页规格">重新加载规格</button>
             <button class="ant-btn ant-btn-sm" id="btnSpecDiff" type="button" title="查看当前副本与项目原规格的差异">查看差异</button>
-            <button class="ant-btn ant-btn-sm js-open-tools" type="button">页规格工具…</button>
             <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnClearNotes" type="button">清空批注…</button>
             <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnResetSpec" type="button">恢复原规格…</button>
           </div>
         </details>
-      </div>
-      <div class="tb-cluster">
-        <button class="ant-btn js-open-tools" id="btnSpecTools" title="页计划、网格、大纲等高级编辑">页规格工具 ▾</button>
-        <button class="ant-btn" id="btnPagePlan" title="直接打开页计划">页计划</button>
       </div>
     </div>
     <div class="tb-group" data-panel="export" hidden>
@@ -89,10 +111,10 @@
     </div>
   </div>
 
-  <!-- 主体：左导航＋页面结构 / 中预览 / 右上下文面板 -->
-  <div class="app-body">
+  <!-- 主体：左导航 / 中预览 / 右上下文面板 -->
+  <div class="app-body" id="appBody">
 
-    <aside class="app-sider">
+    <aside class="app-sider" id="leftPanel">
       <div class="sider-label sider-tree-label"><span>结构</span><span id="treeCount"></span></div>
       <div class="struct-tabs" id="structTabs">
         <button class="struct-tab active" data-struct="pages" type="button">本规格页面</button>
@@ -104,17 +126,32 @@
       <div class="tree-wrap" id="leftOutlinePane" hidden>
         <div class="outline-left-head">
           <span class="sb-cnt" id="outlineCoverage"></span>
-          <button class="ant-btn ant-btn-sm" id="btnOutlineEdit" type="button" title="打开大纲编辑抽屉">编辑大纲…</button>
+          <button class="ant-btn ant-btn-sm" id="btnOutlineEdit" type="button" title="展开或收起大纲编辑">编辑大纲…</button>
         </div>
         <div id="leftOutline" class="ol-tree"></div>
         <div class="grid-tip">点击有页规格的节跳到预览；尚无页规格的节标为覆盖缺口。</div>
+        <div id="secOutline" class="ol-edit-box" hidden>
+          <div class="sb-title">大纲编辑 <span class="sb-cnt" id="outlineRev"></span></div>
+          <div id="outlineTree" class="ol-tree"></div>
+          <div class="ol-actions">
+            <button class="ant-btn ant-btn-default ant-btn-sm ant-btn-dangerous" id="btnOutlineReset">恢复原件…</button>
+          </div>
+          <div class="grid-tip">双击章名或节名改名；↑↓ 调序。改动写入大纲副本，原件不动；不影响当前页规格预览，但影响后续文档出件。</div>
+        </div>
       </div>
     </aside>
+    <div class="panel-resizer" id="resizeLeft" title="拖动调整左栏宽度" hidden></div>
 
     <main class="app-main">
       <div class="workspace">
-        <!-- 预览区：审阅／修改阶段共用 -->
+        <!-- 预览区：审阅／修改共用 -->
         <div class="preview-area" id="previewArea">
+          <div class="preview-alertbar" id="pageAlertBar" hidden>
+            <button class="alert-chip" id="alertWarn" type="button">本页告警 <b id="alertWarnCount">0</b></button>
+            <button class="alert-chip" id="alertNotes" type="button">本页批注 <b id="alertNotesCount">0</b></button>
+            <button class="alert-chip" id="alertPending" type="button">待处理批注 <b id="alertPendingCount">0</b></button>
+            <span class="alert-mode" id="previewModeLabel"></span>
+          </div>
           <div class="preview-empty" id="previewEmpty">
             <div class="pe-icon">▤</div>
             <div class="pe-title">尚未生成预览</div>
@@ -133,7 +170,7 @@
           <div class="grid-alert preview-grid-alert" id="previewGridAlert" hidden></div>
         </div>
 
-        <!-- 并入阶段：结果视图，不在结果页重复摆预览 -->
+        <!-- 导出与并入：结果视图 -->
         <div class="result-area" id="resultArea" hidden>
           <div class="result-banner" id="resultBanner">
             <div class="rb-icon" id="resultIcon">·</div>
@@ -154,41 +191,20 @@
         </div>
       </div>
     </main>
+    <div class="panel-resizer" id="resizeRight" title="拖动调整右栏宽度" hidden></div>
 
-    <!-- 右栏：按阶段只显示当前任务需要的信息 -->
+    <!-- 右栏：三页签（当前／历史／提案） -->
     <aside class="app-side" id="rightPanel">
-      <div class="side-head" id="sideTitle">审阅</div>
-      <div class="side-body">
+      <div class="side-tabs" id="sideTabs" role="tablist" aria-label="右栏页签">
+        <button class="side-tab active" id="tabBtnCurrent" data-tab="current" type="button" role="tab" aria-selected="true">当前</button>
+        <button class="side-tab" id="tabBtnHistory" data-tab="history" type="button" role="tab" aria-selected="false">历史</button>
+        <button class="side-tab" id="tabBtnProposal" data-tab="proposal" type="button" role="tab" aria-selected="false">提案 <span class="top-badge" id="proposalTabBadge">0</span></button>
+      </div>
 
+      <div class="side-body" id="tabCurrent">
         <div class="side-block" id="secSpec">
           <div class="sb-title">当前页 <span class="sb-cnt" id="pageNo"></span></div>
           <div id="pageInfo"><span class="muted">尚未加载页规格</span></div>
-          <details class="spec-meta" id="specMetaBox">
-            <summary>规格信息</summary>
-            <div id="specInfo"><span class="muted">未加载</span></div>
-          </details>
-        </div>
-
-        <div class="side-block" id="secGridInfo">
-          <div class="sb-title">网格与选中块 <span class="sb-cnt" id="gridInfoHint"></span></div>
-          <div id="gridInfo"><span class="muted">尚未加载页规格</span></div>
-        </div>
-
-        <div class="side-block" id="secPages">
-          <details class="spec-meta" id="allWarnBox">
-            <summary>全部页告警 <span class="sb-cnt" id="metricsSummary"></span></summary>
-            <div id="metricsList"><span class="muted">生成预览后显示</span></div>
-          </details>
-        </div>
-
-        <div class="side-block" id="secNotesSummary">
-          <div class="sb-title">本页批注</div>
-          <div id="notesSummary"><span class="muted">加载中…</span></div>
-        </div>
-
-        <div class="side-block" id="secNext">
-          <div class="sb-title">接下来</div>
-          <div class="grid-tip" id="nextHint">预览可接受：进入修改或直接并入；发现问题：进入修改，在预览上选中对象后批注或替换文字。</div>
         </div>
 
         <div class="side-block" id="secEdit" hidden>
@@ -216,16 +232,106 @@
           </div>
         </div>
 
-        <div class="side-block" id="secNotes" hidden>
-          <div class="sb-title">待处理批注 <span class="sb-cnt" id="noteCount"></span></div>
+        <div class="side-block" id="secNotesSummary">
+          <div class="sb-title">本页批注</div>
+          <div id="notesSummary"><span class="muted">加载中…</span></div>
+        </div>
+
+        <div class="side-block" id="secNotes">
+          <div class="sb-title">批注列表 <span class="sb-cnt" id="noteCount"></span></div>
+          <div class="sb-actions">
+            <button class="ant-btn ant-btn-sm ant-btn-primary" id="btnApplyNotes" type="button" title="应用已保存的批注并刷新预览">应用批注并刷新预览</button>
+            <button class="ant-btn ant-btn-sm" id="btnRefreshNotes" type="button" title="重新读取批注文件">刷新批注</button>
+          </div>
           <div id="noteList"><span class="muted">暂无批注</span></div>
+        </div>
+
+        <div class="side-block" id="secPages">
+          <details class="spec-meta" id="allWarnBox">
+            <summary>全部页告警 <span class="sb-cnt" id="metricsSummary"></span></summary>
+            <div id="metricsList"><span class="muted">生成预览后显示</span></div>
+          </details>
+        </div>
+
+        <details class="side-block" id="secGridInfo">
+          <summary class="sb-title">网格与选中块 <span class="sb-cnt" id="gridInfoHint"></span></summary>
+          <div id="gridInfo"><span class="muted">尚未加载页规格</span></div>
+        </details>
+
+        <details class="side-block" id="specMetaBox">
+          <summary class="sb-title">规格信息</summary>
+          <div id="specInfo"><span class="muted">未加载</span></div>
+        </details>
+
+        <div class="side-block" id="secNext">
+          <div class="sb-title">接下来</div>
+          <div class="grid-tip" id="nextHint">预览可接受：进入修改或直接并入；发现问题：进入修改，在预览上选中对象后批注或替换文字。</div>
         </div>
 
         <div class="side-block" id="secResult" hidden>
           <div class="sb-title">本轮交付</div>
           <div id="resultSummary"><span class="muted">尚未出件</span></div>
         </div>
+      </div>
 
+      <div class="side-body" id="tabHistory" hidden>
+        <div class="side-block">
+          <div class="sb-title">历史 <span class="sb-cnt" id="historyCount"></span></div>
+          <div class="ctx-actions">
+            <button class="ant-btn ant-btn-sm" id="btnHistoryUndo" type="button">撤销</button>
+            <button class="ant-btn ant-btn-sm" id="btnHistoryRedo" type="button">重做</button>
+          </div>
+          <div id="historyList"><span class="muted">暂无历史</span></div>
+          <div class="grid-tip">只保留最近 50 步页规格修改；回到某步前会校验修订号；技术字段见下方「完整操作日志」。</div>
+        </div>
+        <details class="side-block" id="auditBox">
+          <summary class="sb-title">完整操作日志 <span class="sb-cnt" id="auditCount"></span></summary>
+          <div class="audit-filters">
+            <label class="audit-field">页
+              <select class="ant-input ant-input-sm" id="auditPage"><option value="">全部</option></select>
+            </label>
+            <label class="audit-field">来源
+              <select class="ant-input ant-input-sm" id="auditActor"><option value="">全部</option></select>
+            </label>
+            <label class="audit-field">类别
+              <select class="ant-input ant-input-sm" id="auditAction">
+                <option value="">全部</option>
+                <option value="spec/">页规格</option>
+                <option value="notes/">批注</option>
+                <option value="outline/">大纲</option>
+                <option value="proposal/">提案</option>
+                <option value="preview/">预览</option>
+                <option value="build">出件</option>
+                <option value="verify">校验</option>
+              </select>
+            </label>
+            <label class="audit-field">结果
+              <select class="ant-input ant-input-sm" id="auditResult">
+                <option value="">全部</option>
+                <option value="true">成功</option>
+                <option value="false">失败</option>
+              </select>
+            </label>
+            <button class="ant-btn ant-btn-sm" id="btnAuditRefresh" type="button">刷新</button>
+          </div>
+          <div id="auditList"><span class="muted">展开后加载…</span></div>
+          <div class="grid-tip">只读：数据来自 outputs\_运行日志\审计.jsonl，按时间倒序显示最近 100 条；本面板不写任何文件。</div>
+        </details>
+      </div>
+
+      <div class="side-body" id="tabProposal" hidden>
+        <div class="side-block" id="secProposal">
+          <div class="sb-title">协作提案 <span class="sb-cnt" id="proposalCount"></span></div>
+          <div class="prop-actions">
+            <button class="ant-btn ant-btn-primary ant-btn-sm" id="btnBatchApprove">批量批准</button>
+            <button class="ant-btn ant-btn-default ant-btn-dangerous ant-btn-sm" id="btnBatchReject">批量拒绝</button>
+            <span class="sb-cnt" id="propSelCount"></span>
+            <span class="tb-spacer"></span>
+            <button class="ant-btn ant-btn-default ant-btn-sm" id="btnRefreshProposal">刷新</button>
+          </div>
+          <div id="proposalList"><span class="muted">加载中…</span></div>
+          <div class="grid-tip">提案来自协作方；批准后写回页规格副本并重预览，原件不动。请核对动作摘要后批准。</div>
+        </div>
       </div>
     </aside>
   </div>
@@ -237,120 +343,6 @@
     <span class="ft-path" id="stWorkdir"></span>
   </footer>
 </div>
-
-<!-- 协作提案抽屉：全局入口，按需打开，不常驻右栏 -->
-<div class="drawer-mask" id="propMask" hidden></div>
-<aside class="side-drawer prop-drawer" id="propDrawer" hidden aria-label="协作提案">
-  <div class="drawer-head">
-    <span>协作提案</span>
-    <span class="sb-cnt" id="proposalCount"></span>
-    <button class="ant-btn ant-btn-text ant-btn-sm" id="propClose" title="关闭">✕</button>
-  </div>
-  <div class="drawer-body" id="secProposal">
-    <div class="prop-actions">
-      <button class="ant-btn ant-btn-primary ant-btn-sm" id="btnBatchApprove">批量批准</button>
-      <button class="ant-btn ant-btn-default ant-btn-dangerous ant-btn-sm" id="btnBatchReject">批量拒绝</button>
-      <span class="sb-cnt" id="propSelCount"></span>
-      <span class="tb-spacer"></span>
-      <button class="ant-btn ant-btn-default ant-btn-sm" id="btnRefreshProposal">刷新</button>
-    </div>
-    <div id="proposalList"><span class="muted">加载中…</span></div>
-    <div class="grid-tip">提案来自协作方；批准后写回页规格副本并重预览，原件不动。请核对动作摘要后批准。</div>
-  </div>
-</aside>
-
-<!-- 操作日志抽屉：只读，读 outputs\_运行日志\审计.jsonl -->
-<div class="drawer-mask" id="auditMask" hidden></div>
-<aside class="side-drawer audit-drawer" id="auditDrawer" hidden aria-label="操作日志">
-  <div class="drawer-head">
-    <span>操作日志</span>
-    <span class="sb-cnt" id="auditCount"></span>
-    <button class="ant-btn ant-btn-text ant-btn-sm" id="auditClose" title="关闭">✕</button>
-  </div>
-  <div class="drawer-body">
-    <div class="audit-filters">
-      <label class="audit-field">页
-        <select class="ant-input ant-input-sm" id="auditPage"><option value="">全部</option></select>
-      </label>
-      <label class="audit-field">来源
-        <select class="ant-input ant-input-sm" id="auditActor"><option value="">全部</option></select>
-      </label>
-      <label class="audit-field">类别
-        <select class="ant-input ant-input-sm" id="auditAction">
-          <option value="">全部</option>
-          <option value="spec/">页规格</option>
-          <option value="notes/">批注</option>
-          <option value="outline/">大纲</option>
-          <option value="proposal/">提案</option>
-          <option value="preview/">预览</option>
-          <option value="build">出件</option>
-          <option value="verify">校验</option>
-        </select>
-      </label>
-      <label class="audit-field">结果
-        <select class="ant-input ant-input-sm" id="auditResult">
-          <option value="">全部</option>
-          <option value="true">成功</option>
-          <option value="false">失败</option>
-        </select>
-      </label>
-      <button class="ant-btn ant-btn-sm" id="btnAuditRefresh" type="button">刷新</button>
-    </div>
-    <div id="auditList"><span class="muted">加载中…</span></div>
-    <div class="grid-tip">只读：数据来自 outputs\_运行日志\审计.jsonl，按时间倒序显示最近 100 条；本面板不写任何文件。</div>
-  </div>
-</aside>
-
-<!-- 页规格工具抽屉：页计划／网格／大纲等高级编辑，不进入主线常驻 -->
-<div class="drawer-mask" id="toolsMask" hidden></div>
-<aside class="side-drawer tools-drawer" id="toolsDrawer" hidden aria-label="页规格工具">
-  <div class="drawer-head">
-    <span>页规格工具</span>
-    <span class="sb-cnt">高级编辑 · 写副本</span>
-    <button class="ant-btn ant-btn-text ant-btn-sm" id="toolsClose" title="关闭">✕</button>
-  </div>
-    <div class="tool-tabs" id="toolTabs">
-      <button class="tool-tab active" data-tool="plan" type="button">页计划</button>
-      <button class="tool-tab" data-tool="outline" type="button">大纲编辑</button>
-  </div>
-  <div class="drawer-body">
-    <div class="tool-pane" id="toolPlan">
-      <div class="tool-note">先选中一页，再执行。页计划与网格调整直接写 <span class="mono">spec-编辑后.json</span> 副本并自动重预览；原件不动。</div>
-      <div class="plan-group">
-        <div class="plan-title">页序与增删</div>
-        <div class="plan-btns">
-          <button class="ant-btn ant-btn-default" id="btnDupPage" title="复制选中的页为相邻副本">复制页</button>
-          <button class="ant-btn ant-btn-default ant-btn-dangerous" id="btnDelPage" title="删除选中的页（只改页规格副本）">删除页…</button>
-          <button class="ant-btn ant-btn-default" id="btnPageUp" title="同节内上移一页">上移页</button>
-          <button class="ant-btn ant-btn-default" id="btnPageDown" title="同节内下移一页">下移页</button>
-        </div>
-      </div>
-      <div class="plan-group">
-        <div class="plan-title">页型与拆分合并</div>
-        <div class="plan-btns">
-          <button class="ant-btn ant-btn-default" id="btnPageType" title="在页型 A（三段式）与 B（图文分栏）之间切换">换页型…</button>
-          <button class="ant-btn ant-btn-default" id="btnSplitPage" title="按网格行把当前页拆成两页">拆页…</button>
-          <button class="ant-btn ant-btn-default" id="btnMergePage" title="把当前页与下一页合并为一页">并页…</button>
-        </div>
-      </div>
-      <div class="plan-group">
-        <div class="plan-title">块级直接改字（不经过批注）</div>
-        <div class="plan-btns">
-          <button class="ant-btn ant-btn-default" id="btnBlockText" title="直接改写选中块的文字项并写副本">直接改字…</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="tool-pane" id="secOutline" hidden>
-      <div class="sb-title">大纲编辑 <span class="sb-cnt" id="outlineRev"></span></div>
-      <div id="outlineTree" class="ol-tree"></div>
-      <div class="ol-actions">
-        <button class="ant-btn ant-btn-default ant-btn-sm ant-btn-dangerous" id="btnOutlineReset">恢复原件…</button>
-      </div>
-      <div class="grid-tip">双击章名或节名改名；↑↓ 调序。改动写入大纲副本，原件不动；不影响当前页规格预览，但影响后续文档出件。</div>
-    </div>
-  </div>
-</aside>
 
 <!-- 项目建档 / 切换 -->
 <div class="proj-mask" id="projMask" hidden></div>
@@ -382,7 +374,7 @@
   </div>
 </div>
 
-<!-- 日志抽屉 -->
+<!-- 运行日志（仅失败时弹出，不常驻） -->
 <div class="log-mask" id="logMask" hidden></div>
 <div class="log-drawer" id="drawer" hidden>
   <div class="log-head">

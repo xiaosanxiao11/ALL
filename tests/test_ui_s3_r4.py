@@ -221,33 +221,33 @@ def _css():
     return (UI / "app.css").read_text(encoding="utf-8")
 
 
-def test_index_has_audit_drawer_with_filters():
+def test_index_has_audit_in_history_tab_with_filters():
     html = _html()
     for needle in (
-        'id="btnAuditLog"', 'id="auditDrawer"', 'id="auditMask"', 'id="auditClose"',
+        'id="tabHistory"', 'id="auditBox"',
         'id="auditPage"', 'id="auditActor"', 'id="auditAction"', 'id="auditResult"',
         'id="btnAuditRefresh"', 'id="auditList"', '只读',
     ):
         assert needle in html, needle
-    drawer = html[html.index('id="auditDrawer"'):html.index('id="toolsDrawer"')]
+    assert 'id="auditDrawer"' not in html and 'id="btnAuditLog"' not in html, "操作日志改为右栏历史页签内的二级入口"
+    seg = html[html.index('id="auditBox"'):html.index('id="tabProposal"')]
     for forbidden in ('<form', 'method="post"', '/api/spec', '/api/notes', '/api/proposal'):
-        assert forbidden not in drawer
+        assert forbidden not in seg
 
 
 def test_appjs_audit_ui_reads_only():
     js = _js()
     for fn in ("function auditActionLabel(", "function auditTime(",
                "function auditItemHtml(", "function renderAuditLog(",
-               "function loadAuditLog(", "function openAuditDrawer(",
-               "function closeAuditDrawer("):
+               "function loadAuditLog("):
         assert fn in js, fn
+    assert "openAuditDrawer" not in js and "auditDrawer" not in js
     assert "/api/audit/log?" in js
-    assert "$('#btnAuditLog').onclick = openAuditDrawer;" in js
     assert "$('#btnAuditRefresh').onclick = loadAuditLog;" in js
     assert "q.set('page', page);" in js and "q.set('actor', actor);" in js
     assert "q.set('action', action);" in js and "q.set('ok', ok);" in js
-    assert "if (!$('#auditDrawer').hidden)" in js
-    seg = js[js.index('/* ============================ 操作日志'):js.index('/* ============================ 事件绑定')]
+    assert "if (tab === 'history') { loadHistory(); loadAuditLog(); }" in js
+    seg = js[js.index('/* ============================ 操作日志'):js.index('/* ============================ 右栏页签')]
     assert "/api/audit/log" in seg
     for forbidden in ("/api/spec", "/api/notes", "/api/proposal", "method: 'POST'"):
         assert forbidden not in seg, "操作日志面板不得调用写接口：" + forbidden

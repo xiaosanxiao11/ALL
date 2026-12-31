@@ -160,14 +160,13 @@ function setView(v) {
   });
   $$('.tb-group').forEach((g) => { g.hidden = g.dataset.panel !== S.view; });
   [['#secSpec', edit], ['#secGridInfo', edit], ['#secPages', edit], ['#secEdit', edit], ['#secNotes', edit],
-    ['#secNotesSummary', false], ['#secNext', false], ['#secResult', exp],
+    ['#secNotesSummary', edit], ['#secNext', false], ['#secResult', exp],
     ['#previewArea', edit], ['#resultArea', exp], ['#tbZoom', edit], ['#tbPager', edit],
     ['#btnRefreshPreview', edit], ['#btnCleanPreview', edit],
     ['#btnPreviewEdit', edit], ['#btnPreviewGrid', edit]].forEach(([sel, on]) => {
     const el = $(sel);
     if (el) el.hidden = !on;
   });
-  $('#sideTitle').textContent = edit ? '编辑' : '导出与并入';
   if (edit) {
     if (S.cleanPreview) setPreviewMode('edit');
     syncPreviewChrome();
@@ -192,6 +191,9 @@ function setPreviewMode(mode) {
     const b = $(sel);
     if (b) b.classList.toggle('active', key === m);
   });
+  const modeLabel = $('#previewModeLabel');
+  if (modeLabel) modeLabel.textContent = m === 'clean' ? '干净预览' : (m === 'grid' ? '网格编辑' : '编辑预览');
+  if (typeof updateTopStats === 'function') updateTopStats();
   syncPreviewChrome();
   if (S.gridEdit) ensureGridOverlay();
   else clearGridOverlay();
@@ -350,6 +352,7 @@ function applyPageView() {
       st.textContent = '.page{display:none !important;}'
         + '.page.aal-cur{display:block !important;margin:0 auto !important;}'
         + 'html,body{overflow:hidden !important;}'
+        + '.hint{display:none !important;}'
         + '.aal-clean .aal-target{outline:none !important;}'
         + '.aal-clean .page-tag,.aal-clean .hint{display:none !important;}'
         + '.aal-edit-overlay .blk{outline:0.35mm dashed ' + accent + ' !important;outline-offset:0.4mm;}'
@@ -855,6 +858,7 @@ function renderPagePanel() {
     }
   }
   renderGridInfo();
+  updateTopStats();
 }
 
 function setCurrentPage(pid, opts) {
@@ -954,6 +958,7 @@ async function loadSpec() {
     loadOutline();
     renderSelectionPanel();
     renderNotesSummary();
+    loadHistory();
     syncStageUi();
     status('已加载页规格 ' + (S.spec.meta?.['版本'] || ''), 'ok');
   } catch (e) {
@@ -1643,18 +1648,34 @@ async function resetSpec() {
 }
 
 async function undoSpec() {
-  if (!window.confirm('撤回上一步页规格修改？\n只支持单步；若修订号已被其他操作或协作者推进，将拒绝撤回。')) return;
   try {
     const r = await post('/api/spec/undo', { revision: S.rev.spec });
-    if (!r.ok) throw new Error(r.error || '撤回失败');
+    if (!r.ok) throw new Error(r.error || '撤销失败');
     await loadSpec();
     await doPreview();
     if ($('#drawer') && $('#drawer').hidden) {
-      status('已撤回上一步：' + auditActionLabel(r.undone || ''), 'ok');
+      status('已撤销：' + (r.summary || auditActionLabel(r.undone || '')), 'ok');
     }
+    await loadHistory();
   } catch (e) {
-    status('撤回失败：' + e.message, 'err');
-    if (/409|修订号/.test(e.message)) await loadSpec();
+    status('撤销失败：' + e.message, 'err');
+    if (/409|修订号|没有可撤销/.test(e.message)) { await loadSpec(); await loadHistory(); }
+  }
+}
+
+async function redoSpec() {
+  try {
+    const r = await post('/api/spec/redo', { revision: S.rev.spec });
+    if (!r.ok) throw new Error(r.error || '重做失败');
+    await loadSpec();
+    await doPreview();
+    if ($('#drawer') && $('#drawer').hidden) {
+      status('已重做：' + (r.summary || auditActionLabel(r.redone || '')), 'ok');
+    }
+    await loadHistory();
+  } catch (e) {
+    status('重做失败：' + e.message, 'err');
+    if (/409|修订号|没有可重做/.test(e.message)) { await loadSpec(); await loadHistory(); }
   }
 }
 
@@ -2262,6 +2283,8 @@ function renderProposals(items) {
     badge.textContent = String(pending);
     if (badge.classList) badge.classList.toggle('zero', pending === 0);
   }
+  const tabBadge = $('#proposalTabBadge');
+  if (tabBadge) tabBadge.textContent = String(pending);
   if (!list.length) {
     box.innerHTML = '<span class="block-muted">暂无提案</span>';
     if (typeof document !== 'undefined') updatePropSelCount();
@@ -2294,6 +2317,7 @@ function renderProposals(items) {
     c.onchange = updatePropSelCount;
   });
   if (typeof document !== 'undefined') updatePropSelCount();
+  if (typeof updateTopStats === 'function') updateTopStats();
 }
 
 function selectedProposalIds() {
@@ -2413,7 +2437,7 @@ function syncStageUi() {
     cp.title = S.hasPreview ? '隐藏编辑叠层，只看干净页面' : '先生成预览';
   }
   const pb = !!S.previewBusy;
-  ['#btnPreview', '#btnOpenSpec', '#btnSpecTools', '#btnPagePlan'].forEach((sel) => {
+  ['#btnPreview', '#btnOpenSpec'].forEach((sel) => {
     const el = $(sel);
     if (!el) return;
     if (!el.dataset.baseTitle) el.dataset.baseTitle = el.title || '';
@@ -2444,6 +2468,7 @@ function syncStageUi() {
     open.classList.toggle('ant-btn-primary', mg && hasArts && S.lastVerifyOk === true);
   }
   renderResultView();
+  if (typeof updateTopStats === 'function') updateTopStats();
 }
 
 function renderResultView() {
@@ -2768,71 +2793,178 @@ async function loadAuditLog() {
   }
 }
 
-function openAuditDrawer() {
-  $('#auditMask').hidden = false;
-  $('#auditDrawer').hidden = false;
-  loadAuditLog();
-  const close = $('#auditClose');
-  if (close) close.focus();
+/* ============================ 右栏页签、布局与历史（S3-R5 / R4-C） ============================ */
+function setRightTab(name) {
+  const tab = ['current', 'history', 'proposal'].includes(name) ? name : 'current';
+  S.rightTab = tab;
+  [['#tabBtnCurrent', 'current', '#tabCurrent'], ['#tabBtnHistory', 'history', '#tabHistory'],
+    ['#tabBtnProposal', 'proposal', '#tabProposal']].forEach(([btn, key, box]) => {
+    const b = $(btn);
+    const p = $(box);
+    if (b) {
+      b.classList.toggle('active', key === tab);
+      b.setAttribute('aria-selected', key === tab ? 'true' : 'false');
+    }
+    if (p) p.hidden = key !== tab;
+  });
+  if (tab === 'history') { loadHistory(); loadAuditLog(); }
+  if (tab === 'proposal') loadProposals();
 }
 
-function closeAuditDrawer() {
-  $('#auditMask').hidden = true;
-  $('#auditDrawer').hidden = true;
-  const opener = $('#btnAuditLog');
-  if (opener) opener.focus();
+function toggleOutlineEdit() {
+  const box = $('#secOutline');
+  if (!box) return;
+  box.hidden = !box.hidden;
+  if (!box.hidden) loadOutline();
+  const btn = $('#btnOutlineEdit');
+  if (btn) btn.textContent = box.hidden ? '编辑大纲…' : '收起编辑';
+}
+
+const LAYOUT_KEY = 'aal-ui-layout';
+const LAYOUT_DEFAULT = { left: true, right: true, leftW: 240, rightW: 320 };
+
+function applyLayout(l) {
+  const st = Object.assign({}, LAYOUT_DEFAULT, l || {});
+  const body = $('#appBody');
+  if (body) {
+    body.style.setProperty('--left-w', Math.max(200, Math.min(320, Number(st.leftW) || 240)) + 'px');
+    body.style.setProperty('--right-w', Math.max(280, Math.min(480, Number(st.rightW) || 320)) + 'px');
+  }
+  document.body.classList.toggle('hide-left', !st.left);
+  document.body.classList.toggle('hide-right', !st.right);
+  const rl = $('#resizeLeft');
+  const rr = $('#resizeRight');
+  if (rl) rl.hidden = !st.left;
+  if (rr) rr.hidden = !st.right;
+  S.layout = st;
+  return st;
+}
+
+function saveLayout() {
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(S.layout)); } catch (_) { /* ignore */ }
+}
+
+function loadLayout() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); } catch (_) { saved = null; }
+  S.layout = applyLayout(saved);
+}
+
+function setLayoutPreset(name) {
+  const cur = Object.assign({}, S.layout || LAYOUT_DEFAULT);
+  if (name === 'review') { cur.left = false; cur.right = true; setView('edit'); }
+  else if (name === 'export') { cur.left = false; cur.right = true; setView('export'); }
+  else { cur.left = true; cur.right = true; setView('edit'); }
+  applyLayout(cur);
+  saveLayout();
+  status('布局：' + (name === 'review' ? '审阅' : (name === 'export' ? '导出' : '编辑')), 'ok');
+}
+
+function togglePanel(side) {
+  const cur = Object.assign({}, S.layout || LAYOUT_DEFAULT);
+  cur[side] = !cur[side];
+  applyLayout(cur);
+  saveLayout();
+}
+
+function bindResizer(sel, side) {
+  const el = $(sel);
+  if (!el) return;
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const cur = Object.assign({}, S.layout || LAYOUT_DEFAULT);
+    const startW = side === 'left' ? cur.leftW : cur.rightW;
+    const move = (ev) => {
+      const dx = ev.clientX - startX;
+      if (side === 'left') cur.leftW = Math.max(200, Math.min(320, startW + dx));
+      else cur.rightW = Math.max(280, Math.min(480, startW - dx));
+      applyLayout(cur);
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      saveLayout();
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  });
+}
+
+function updateTopStats() {
+  const pid = S.curPage || S.selPage;
+  const mp = pid ? pageMetrics(pid) : null;
+  const warns = (mp && mp.warn) ? mp.warn.length : 0;
+  const notes = pid ? pageNotes(pid).length : 0;
+  const pending = (S.notes || []).length;
+  [['#chipWarnCount', warns], ['#chipNotesCount', notes],
+    ['#alertWarnCount', warns], ['#alertNotesCount', notes],
+    ['#alertPendingCount', pending]].forEach(([sel, v]) => {
+    const el = $(sel);
+    if (el) el.textContent = String(v);
+  });
+  const bar = $('#pageAlertBar');
+  if (bar) bar.hidden = !(S.hasPreview && S.view === 'edit');
+}
+
+function updateHistoryButtons(canUndo, canRedo) {
+  [['#btnUndo', canUndo], ['#btnHistoryUndo', canUndo],
+    ['#btnRedo', canRedo], ['#btnHistoryRedo', canRedo]].forEach(([sel, on]) => {
+    const b = $(sel);
+    if (b) b.disabled = !on;
+  });
+}
+
+function renderHistory(data) {
+  const box = $('#historyList');
+  if (!box) return;
+  const items = (data && data.items) || [];
+  const cnt = $('#historyCount');
+  if (cnt) cnt.textContent = data && data.total ? `(${data.total} 步 · 当前 ${data.cursor})` : '';
+  updateHistoryButtons(!!(data && data.can_undo), !!(data && data.can_redo));
+  if (!items.length) {
+    box.innerHTML = '<span class="block-muted">暂无历史：修改页规格后在此出现，可撤销／重做／回到某步。</span>';
+    return;
+  }
+  box.innerHTML = items.map((it) => {
+    const target = it.undone ? it.state_after : it.state_before;
+    const label = it.undone ? '恢复到此后' : '回到此步';
+    return `<div class="prop-item history-item ${it.undone ? 'is-undone' : ''}">
+      <div class="prop-head"><span class="audit-action">${esc(it.summary || it.action || '')}</span></div>
+      <div class="prop-meta">${esc(auditTime(it.ts))} · ${esc(it.kind || '')}${it.page ? ' · 页 ' + esc(it.page) : ''}${it.proposal_id ? ' · 提案 ' + esc(it.proposal_id) : ''}</div>
+      <div class="ol-actions"><button class="ant-btn ant-btn-sm" type="button" data-revert="${esc(target)}" title="恢复历史状态（会校验修订号）">${label}</button></div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-revert]').forEach((b) => {
+    b.onclick = () => revertToStep(Number(b.dataset.revert));
+  });
+}
+
+async function loadHistory() {
+  try {
+    const data = await api('/api/history?limit=50');
+    renderHistory(data);
+  } catch (e) {
+    const box = $('#historyList');
+    if (box) box.innerHTML = `<span class="block-muted">读取历史失败：${esc(e.message)}</span>`;
+  }
+}
+
+async function revertToStep(to) {
+  try {
+    const r = await post('/api/spec/revert', { to, revision: S.rev.spec });
+    if (!r.ok) throw new Error(r.error || '回退失败');
+    status('已回到历史第 ' + to + ' 步', 'ok');
+    await loadSpec();
+    await doPreview();
+    await loadHistory();
+  } catch (e) {
+    status('回退失败：' + e.message, 'err');
+    if (/409|修订号/.test(e.message)) { await loadSpec(); await loadHistory(); }
+  }
 }
 
 /* ============================ 事件绑定 ============================ */
-function openProposalDrawer() {
-  $('#propMask').hidden = false;
-  $('#propDrawer').hidden = false;
-  loadProposals();
-  const close = $('#propClose');
-  if (close) close.focus();
-}
-
-function closeProposalDrawer() {
-  $('#propMask').hidden = true;
-  $('#propDrawer').hidden = true;
-  const opener = $('#btnProposals');
-  if (opener) opener.focus();
-}
-
-function showToolTab(name) {
-  $$('.tool-tab').forEach((b) => b.classList.toggle('active', b.dataset.tool === name));
-  const plan = $('#toolPlan');
-  const grid = $('#secGrid');
-  const outline = $('#secOutline');
-  if (plan) plan.hidden = name !== 'plan';
-  if (grid) grid.hidden = name !== 'grid';
-  if (outline) outline.hidden = name !== 'outline';
-  if (name === 'grid') renderGridBoard();
-  if (name === 'outline') loadOutline();
-}
-
-let toolsOpener = null;
-
-function openToolsDrawer(tab) {
-  const menu = $('#moreMenu');
-  if (menu) menu.open = false;
-  toolsOpener = document.activeElement && document.activeElement !== document.body
-    ? document.activeElement : null;
-  $('#toolsMask').hidden = false;
-  $('#toolsDrawer').hidden = false;
-  const name = typeof tab === 'string' ? tab : 'plan';
-  showToolTab(name);
-  const close = $('#toolsClose');
-  if (close) close.focus();
-}
-
-function closeToolsDrawer() {
-  $('#toolsMask').hidden = true;
-  $('#toolsDrawer').hidden = true;
-  const back = toolsOpener && document.contains(toolsOpener) ? toolsOpener : $('#btnSpecTools');
-  if (back) back.focus();
-  toolsOpener = null;
-}
 
 async function openOutputDir() {
   if (!S.artifacts.length) {
@@ -2875,11 +3007,6 @@ $('#btnClearNotes').onclick = async () => {
 };
 $('#btnBuild').onclick = doBuild;
 $('#btnVerify').onclick = doVerify;
-$('#btnStatus').onclick = async () => {
-  await loadSpec();
-  await loadStatus();
-  await loadProposals();
-};
 $('#btnProject').onclick = openProjectDialog;
 $('#projClose').onclick = closeProjectDialog;
 $('#projMask').onclick = closeProjectDialog;
@@ -2887,29 +3014,37 @@ $('#projSave').onclick = saveProject;
 $('#projUse').onclick = useSelectedProject;
 $('#btnOpenOut').onclick = openOutputDir;
 
-$('#btnProposals').onclick = openProposalDrawer;
-$('#propClose').onclick = closeProposalDrawer;
-$('#propMask').onclick = closeProposalDrawer;
-$('#btnAuditLog').onclick = openAuditDrawer;
-$('#auditClose').onclick = closeAuditDrawer;
-$('#auditMask').onclick = closeAuditDrawer;
 $('#btnAuditRefresh').onclick = loadAuditLog;
 ['#auditPage', '#auditActor', '#auditAction', '#auditResult'].forEach((s) => {
   const el = $(s);
   if (el) el.onchange = loadAuditLog;
 });
-$('#toolsClose').onclick = closeToolsDrawer;
-$('#toolsMask').onclick = closeToolsDrawer;
-$$('.tool-tab').forEach((b) => { b.onclick = () => showToolTab(b.dataset.tool); });
-$$('.js-open-tools').forEach((b) => { b.onclick = () => openToolsDrawer(); });
-$('#btnPagePlan').onclick = () => openToolsDrawer('plan');
-$('#btnOutlineEdit').onclick = () => openToolsDrawer('outline');
+$('#btnOutlineEdit').onclick = toggleOutlineEdit;
+$$('.side-tab').forEach((b) => { b.onclick = () => setRightTab(b.dataset.tab); });
+$('#chipProposals').onclick = () => setRightTab('proposal');
+$('#chipWarn').onclick = () => { setRightTab('current'); const e = $('#secSpec'); if (e) e.scrollIntoView({ block: 'start' }); };
+$('#chipNotes').onclick = () => { setRightTab('current'); const e = $('#secNotesSummary'); if (e) e.scrollIntoView({ block: 'start' }); };
+$('#alertWarn').onclick = $('#chipWarn').onclick;
+$('#alertNotes').onclick = $('#chipNotes').onclick;
+$('#alertPending').onclick = () => setRightTab('proposal');
+$('#btnPresetEdit').onclick = () => setLayoutPreset('edit');
+$('#btnPresetReview').onclick = () => setLayoutPreset('review');
+$('#btnPresetExport').onclick = () => setLayoutPreset('export');
+$('#btnToggleLeft').onclick = () => togglePanel('left');
+$('#btnToggleRight').onclick = () => togglePanel('right');
+$('#btnLayoutReset').onclick = () => { S.layout = applyLayout(LAYOUT_DEFAULT); saveLayout(); status('已恢复默认布局', 'ok'); };
+$('#btnUndo').onclick = undoSpec;
+$('#btnRedo').onclick = redoSpec;
+$('#btnHistoryUndo').onclick = undoSpec;
+$('#btnHistoryRedo').onclick = redoSpec;
+bindResizer('#resizeLeft', 'left');
+bindResizer('#resizeRight', 'right');
 $$('.struct-tab').forEach((b) => { b.onclick = () => setStructMode(b.dataset.struct); });
 $('#btnPrevPage').onclick = () => stepPage(-1);
 $('#btnNextPage').onclick = () => stepPage(1);
 $('#btnFirstPage').onclick = goFirstPage;
 
-/* 键盘：Esc 关闭当前打开的抽屉，并把焦点还给触发按钮 */
+/* 键盘：Esc 退出干净预览／关闭运行日志弹层 */
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (S.cleanPreview) {
@@ -2917,19 +3052,9 @@ document.addEventListener('keydown', (e) => {
     setCleanPreview(false);
     return;
   }
-  if (!$('#auditDrawer').hidden) {
+  if (!$('#drawer').hidden) {
     e.preventDefault();
-    closeAuditDrawer();
-    return;
-  }
-  if (!$('#propDrawer').hidden) {
-    e.preventDefault();
-    closeProposalDrawer();
-    return;
-  }
-  if (!$('#toolsDrawer').hidden) {
-    e.preventDefault();
-    closeToolsDrawer();
+    closeDrawer();
   }
 });
 
@@ -2963,7 +3088,6 @@ $('#btnOutlineReset').onclick = async () => {
 $('#btnMergePage').onclick = () => doMergePage();
 $('#btnBlockText').onclick = editBlockText;
 $('#btnResetSpec').onclick = resetSpec;
-$('#btnUndoSpec').onclick = undoSpec;
 $('#btnSpecDiff').onclick = showSpecDiff;
 
 /* 窗口标题栏与最小化/最大化/关闭一律用 Windows 原生控件，
@@ -3045,14 +3169,17 @@ window.addEventListener('resize', () => {
 
 /* 启动 */
 (async function init() {
+  loadLayout();
   setView('edit');
   setPreviewMode('edit');
   setStructMode('pages');
+  setRightTab('current');
   status('就绪');
   await loadSpec();
   await loadNotes({ silent: true });
   await loadStatus();
   await loadProposals();
+  await loadHistory();
   syncStageUi();
   if (S.spec) await doPreview();   // 首次进入默认生成预览
   else status(viewText(), 'err');

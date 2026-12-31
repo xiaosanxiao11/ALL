@@ -29,7 +29,7 @@ def test_index_has_pager_structure_and_preview_only_mask():
         'id="structTabs"', 'data-struct="pages"', 'data-struct="outline"',
         'id="leftOutlinePane"', 'id="leftOutline"', 'id="outlineCoverage"',
         'id="btnOutlineEdit"', 'id="pageInfo"', 'id="specMetaBox"',
-        'id="btnPreviewGrid"', 'id="btnPagePlan"',
+        'id="btnPreviewGrid"', 'id="pageMenu"',
     ):
         assert needle in html, needle
 
@@ -71,8 +71,9 @@ def test_right_panel_follows_current_page_and_outline_gaps():
     assert "renderNotesSummary();" in block
     # 网格编辑入口改到预览模式切换；页计划仍直达抽屉
     assert "$('#btnPreviewGrid').onclick = () => setPreviewMode('grid');" in js
-    assert "$('#btnPagePlan').onclick = () => openToolsDrawer('plan');" in js
-    assert "$('#btnOutlineEdit').onclick = () => openToolsDrawer('outline');" in js
+    assert "$('#btnOutlineEdit').onclick = toggleOutlineEdit;" in js
+    assert "function toggleOutlineEdit()" in js
+    assert "$('#btnDupPage').onclick = () => doPagePlan('duplicate');" in js
     assert "function locateWarning(w, mp)" in js
     assert "locateWarning(w, mp);" in js
     assert "本页" in js

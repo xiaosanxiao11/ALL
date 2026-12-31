@@ -92,16 +92,20 @@
     "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   --ui-font-family-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
-  --ui-font-size-xs: 10px;
-  --ui-font-size-sm: 11px;
-  --ui-font-size-base: 12px;
-  --ui-font-size-md: 13px;
-  --ui-font-size-lg: 14px;
-  --ui-font-size-xl: 15px;
-  --ui-font-size-2xl: 16px;
-  --ui-font-size-3xl: 20px;
-  --ui-font-size-4xl: 22px;
-  --ui-font-size-display: 44px;
+/* 面板宽度变量（S3-R5；app.js 在 #appBody 上覆写，缺省跟随现有栏宽令牌） */
+--left-w: var(--sider-w);
+--right-w: var(--side-w);
+
+--ui-font-size-xs: 11px;
+--ui-font-size-sm: 11px;
+--ui-font-size-base: 12px;
+--ui-font-size-md: 12px;
+--ui-font-size-lg: 14px;
+--ui-font-size-xl: 14px;
+--ui-font-size-2xl: 16px;
+--ui-font-size-3xl: 16px;
+--ui-font-size-4xl: 16px;
+--ui-font-size-display: 44px; /* 仅作空态装饰图标，不用于正文 */
 
   /* 旧值令牌：A 阶段保留 1…20px 中实际出现的离格值，不做 4px 归一 */
   --ui-space-1: 1px;

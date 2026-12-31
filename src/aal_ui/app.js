@@ -1642,6 +1642,22 @@ async function resetSpec() {
   }
 }
 
+async function undoSpec() {
+  if (!window.confirm('撤回上一步页规格修改？\n只支持单步；若修订号已被其他操作或协作者推进，将拒绝撤回。')) return;
+  try {
+    const r = await post('/api/spec/undo', { revision: S.rev.spec });
+    if (!r.ok) throw new Error(r.error || '撤回失败');
+    await loadSpec();
+    await doPreview();
+    if ($('#drawer') && $('#drawer').hidden) {
+      status('已撤回上一步：' + auditActionLabel(r.undone || ''), 'ok');
+    }
+  } catch (e) {
+    status('撤回失败：' + e.message, 'err');
+    if (/409|修订号/.test(e.message)) await loadSpec();
+  }
+}
+
 async function showSpecDiff() {
   try {
     const r = await post('/api/spec/diff', {});
@@ -2947,6 +2963,7 @@ $('#btnOutlineReset').onclick = async () => {
 $('#btnMergePage').onclick = () => doMergePage();
 $('#btnBlockText').onclick = editBlockText;
 $('#btnResetSpec').onclick = resetSpec;
+$('#btnUndoSpec').onclick = undoSpec;
 $('#btnSpecDiff').onclick = showSpecDiff;
 
 /* 窗口标题栏与最小化/最大化/关闭一律用 Windows 原生控件，

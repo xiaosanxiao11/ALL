@@ -276,12 +276,92 @@ def _save_spec_copy(new_spec, action, body=None, page=None):
             raise
     out_path = _spec_copy_path()
     before = _rev_state(out_path)["revision"] if os.path.exists(out_path) else 0
+    snap_rev = _snapshot_before(action, page)
     _write_json(out_path, new_spec)
     after = _rev_bump(out_path)
     STATE = replace(STATE, spec=out_path)
+    _commit_undo_meta(action, page, snap_rev, out_path, after)
     _audit(action, target=_rel(out_path), rev_before=before, rev_after=after,
            page=page)
     return out_path, after
+
+
+def _undo_paths(write=False):
+    """单步撤回快照与其索引的路径（项目 workdir 下的“快照”目录）。"""
+    d = _safe(os.path.join(STATE.workdir, "快照"), write=write)
+    return os.path.join(d, "上一步.json"), os.path.join(d, "上一步.meta.json")
+
+
+def _snapshot_before(action, page=None):
+    """写前快照：把当前生效页规格另存为“上一步”，返回其修订号。"""
+    snap, _ = _undo_paths(write=True)
+    os.makedirs(os.path.dirname(snap), exist_ok=True)
+    content = _read_text(STATE.spec)
+    if content:
+        with open(snap, "w", encoding="utf-8") as f:
+            f.write(content)
+    return _rev_state(STATE.spec)["revision"]
+
+
+def _commit_undo_meta(action, page, before_rev, after_path, after_rev):
+    """写入成功后再落“上一步”索引：记录该操作后的路径与修订号。"""
+    _, meta = _undo_paths(write=True)
+    _write_json(meta, {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                       "action": action, "page": page,
+                       "before_revision": before_rev,
+                       "after_spec": _rel(after_path),
+                       "after_revision": after_rev})
+
+
+def act_undo_spec(body):
+    """单步撤回页规格：仅当当前修订号仍等于快照记录的“操作后修订号”才允许。
+
+    快照由最近一次页规格写（编辑／页计划／批注应用／提案写回／恢复原规格）留下；
+    撤回后清除索引，只支持单步，不提供重做。
+    """
+    global STATE
+    if body is not None and not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    body = body or {}
+    meta_path = _undo_paths()[1]
+    meta = _read_json(meta_path, None)
+    if not isinstance(meta, dict) or not meta.get("after_spec"):
+        raise ValueError("没有可撤回的操作")
+    cur_path = STATE.spec
+    cur_rev = _rev_state(cur_path)["revision"]
+    if "revision" in body:
+        want = body.get("revision")
+        if not isinstance(want, int) or isinstance(want, bool):
+            raise ValueError("revision 必须是整数")
+        if want != cur_rev:
+            raise Conflict("修订号不符：请求基于 revision=%s，当前为 %s；请重新读取后再写"
+                           % (want, cur_rev))
+    if _rel(cur_path) != meta.get("after_spec") or cur_rev != meta.get("after_revision"):
+        raise Conflict("没有可撤回的操作或修订号已变化（当前 %s，快照后为 %s）"
+                       % (cur_rev, meta.get("after_revision")))
+    raw = _read_text(_undo_paths()[0])
+    if not raw:
+        raise ValueError("撤回快照缺失")
+    try:
+        restored = json.loads(raw)
+    except ValueError:
+        raise ValueError("撤回快照不是有效 JSON") from None
+    if not isinstance(restored, dict) or not restored.get("sheets"):
+        raise ValueError("撤回快照缺少 sheets")
+    pagespec.validate(restored, tokens_of())
+    before = cur_rev
+    _write_json(cur_path, restored)
+    after = _rev_bump(cur_path)
+    try:
+        os.remove(meta_path)
+    except OSError:
+        pass
+    _audit("spec/undo", target=_rel(cur_path), rev_before=before, rev_after=after,
+           page=meta.get("page"))
+    resolved = pagespec.resolve(restored, tokens_of())
+    warns = [w for pg in resolved for w in pg.get("warn", [])]
+    return {"ok": True, "undone": meta.get("action"), "page": meta.get("page"),
+            "spec": _rel(cur_path), "revision": after, "warnings": warns}
 
 
 # ---------------------------------------------------------------- 业务动作 --
@@ -332,8 +412,10 @@ def act_notes_apply(body):
                 "spec": _rel(out_spec), "applied": False,
                 "diff": _read_text(diff_md) if os.path.exists(diff_md) else ""}
     before = _rev_state(spec_path)["revision"]
+    snap_rev = _snapshot_before("notes/apply")
     after = _rev_bump(out_spec)
     STATE = replace(STATE, spec=out_spec)
+    _commit_undo_meta("notes/apply", None, snap_rev, out_spec, after)
     _audit("notes/apply", target=_rel(out_spec), rev_before=before, rev_after=after)
     return {"ok": True, "code": 0, "log": out[-3000:],
             "spec": _rel(out_spec), "revision": after, "applied": True,
@@ -1660,6 +1742,7 @@ ROUTES = {
     "/api/outline": act_outline,
     "/api/spec/merge": act_page_merge,
     "/api/spec/reset": act_reset_spec,
+    "/api/spec/undo": act_undo_spec,
     "/api/spec/diff": act_spec_diff,
 }
 

@@ -30,7 +30,7 @@
 
 | 项 | 内容 |
 | :-- | :-- |
-| 启动 | 桌面「AutoAtlasLayout」快捷方式（`Ctrl+Alt+Shift+A`）、`启动AAL工作台.cmd` 或 `python src\aal_ui\启动工作台.py` |
+| 启动 | 桌面「AutoAtlasLayout」快捷方式（`Ctrl+Alt+Shift+A`）、`启动AAL工作台.cmd` 或 `python src\aal_ui\启动工作台.py`；界面测试用 `启动AAL工作台.cmd --browser`（默认浏览器打开 `http://127.0.0.1:8770/`，改 `app.css`／`app.js` 后刷新即生效，刷新不保留当前页） |
 | 窗口 | Windows 原生标题栏，标题 `AutoAtlasLayout`（英文全写、无空格） |
 | 图标 | `assets\brand\final\AAL.ico`（D2c 墨底 + 56 px 明黄亮框）；明亮配色变体在 `variant/light` 分支 |
 | 后端 | `src\aal_ui\server.py`，只绑 `127.0.0.1`，路径限制在工作区内 |

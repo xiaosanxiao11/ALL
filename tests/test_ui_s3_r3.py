@@ -61,3 +61,29 @@ def test_init_loads_notes_and_edit_view_by_default():
     init = js[js.index("(async function init()"):]
     assert "setView('edit');" in init
     assert "await loadNotes({ silent: true });" in init
+
+
+def test_toolbar_regrouped_and_preview_mode_switch_in_top_bar():
+    html = _html()
+    top = html[:html.index('class="toolbar"')]
+    assert 'id="previewSwitch"' in top
+    assert 'id="btnPreviewEdit"' in top
+    assert 'id="btnCleanPreview"' in top
+    assert html.count('class="tb-cluster"') >= 3
+    edit = html[html.index('data-panel="edit"'):html.index('data-panel="export"')]
+    assert 'id="btnRefreshPreview"' in edit
+    assert 'id="btnPreview"' in edit and 'id="btnApplyNotes"' in edit
+    assert 'id="btnGridDirect"' in edit and 'id="btnPagePlan"' in edit
+    js = _js()
+    assert "$('#btnPreviewEdit').onclick = () => setCleanPreview(false);" in js
+
+
+def test_edit_preview_shows_block_borders_and_info_in_frame():
+    js = _js()
+    assert "function syncPreviewBlockInfo()" in js
+    assert "function syncPreviewChrome()" in js
+    assert "data-aal-info" in js
+    assert "aal-edit-overlay" in js
+    assert ".aal-edit-overlay .blk{" in js
+    assert ".aal-edit-overlay .blk::after{" in js
+    assert "outline:0.35mm dashed" in js

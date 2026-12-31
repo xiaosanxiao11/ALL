@@ -24,6 +24,10 @@
       <button class="view-btn active" id="btnViewEdit" data-view="edit" type="button" role="tab" aria-selected="true">编辑</button>
       <button class="view-btn" id="btnViewExport" data-view="export" type="button" role="tab" aria-selected="false">导出与并入</button>
     </span>
+    <span class="view-switch" id="previewSwitch" role="group" aria-label="预览模式">
+      <button class="view-btn active" id="btnPreviewEdit" type="button">编辑预览</button>
+      <button class="view-btn" id="btnCleanPreview" type="button">干净预览</button>
+    </span>
     <span class="db-sp"></span>
     <button class="top-btn" id="btnProposals" title="查看协作提案">
       协作提案 <span class="top-badge" id="proposalBadge">0</span>
@@ -58,22 +62,29 @@
       <!-- 工具条：当前阶段专用，数量受控，主按钮不溢出 -->
       <div class="toolbar">
         <div class="tb-group" data-panel="edit">
-          <button class="ant-btn" id="btnOpenSpec" title="重新读取当前页规格">重新加载规格</button>
-          <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
-          <button class="ant-btn js-open-tools" id="btnSpecTools" title="页计划、网格、大纲等高级编辑">页规格工具 ▾</button>
-          <button class="ant-btn" id="btnGridDirect" title="直接打开网格拖拽">网格拖拽</button>
-          <button class="ant-btn" id="btnPagePlan" title="直接打开页计划">页计划</button>
-          <button class="ant-btn ant-btn-primary" id="btnApplyNotes" title="应用已保存的批注并刷新预览">应用批注并刷新预览</button>
-          <button class="ant-btn" id="btnRefreshNotes" title="重新读取批注文件">刷新批注</button>
-          <button class="ant-btn" id="btnSpecDiff" title="查看当前副本与项目原规格的差异">查看差异</button>
-          <details class="more-menu" id="moreMenu">
-            <summary class="ant-btn">更多 ▾</summary>
-            <div class="more-list">
-              <button class="ant-btn ant-btn-sm js-open-tools" type="button">页规格工具…</button>
-              <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnClearNotes" type="button">清空批注…</button>
-              <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnResetSpec" type="button">恢复原规格…</button>
-            </div>
-          </details>
+          <div class="tb-cluster">
+            <button class="ant-btn" id="btnOpenSpec" title="重新读取当前页规格">重新加载规格</button>
+            <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
+            <button class="ant-btn" id="btnRefreshPreview" title="重新生成当前预览（不生成 PDF）">刷新预览</button>
+          </div>
+          <div class="tb-cluster">
+            <button class="ant-btn ant-btn-primary" id="btnApplyNotes" title="应用已保存的批注并刷新预览">应用批注并刷新预览</button>
+            <button class="ant-btn" id="btnRefreshNotes" title="重新读取批注文件">刷新批注</button>
+            <button class="ant-btn" id="btnSpecDiff" title="查看当前副本与项目原规格的差异">查看差异</button>
+            <details class="more-menu" id="moreMenu">
+              <summary class="ant-btn">更多 ▾</summary>
+              <div class="more-list">
+                <button class="ant-btn ant-btn-sm js-open-tools" type="button">页规格工具…</button>
+                <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnClearNotes" type="button">清空批注…</button>
+                <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnResetSpec" type="button">恢复原规格…</button>
+              </div>
+            </details>
+          </div>
+          <div class="tb-cluster">
+            <button class="ant-btn js-open-tools" id="btnSpecTools" title="页计划、网格、大纲等高级编辑">页规格工具 ▾</button>
+            <button class="ant-btn" id="btnGridDirect" title="直接打开网格拖拽">网格拖拽</button>
+            <button class="ant-btn" id="btnPagePlan" title="直接打开页计划">页计划</button>
+          </div>
         </div>
         <div class="tb-group" data-panel="export" hidden>
           <button class="ant-btn ant-btn-primary" id="btnBuild" title="按当前生效规格生成出件数据并调用 InDesign">出件</button>
@@ -82,9 +93,6 @@
         </div>
 
         <div class="tb-spacer"></div>
-
-        <button class="ant-btn" id="btnRefreshPreview" title="重新生成当前预览（不生成 PDF）">刷新预览</button>
-        <button class="ant-btn" id="btnCleanPreview" title="隐藏编辑叠层，只看干净页面">干净预览</button>
 
         <div class="tb-pager" id="tbPager">
           <button class="ant-btn ant-btn-text ant-btn-sm" id="btnFirstPage" title="回到开头">⏮</button>

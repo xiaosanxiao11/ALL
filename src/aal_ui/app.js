@@ -161,13 +161,15 @@ function setView(v) {
   [['#secSpec', edit], ['#secPages', edit], ['#secEdit', edit], ['#secNotes', edit],
     ['#secNotesSummary', false], ['#secNext', false], ['#secResult', exp],
     ['#previewArea', edit], ['#resultArea', exp], ['#tbZoom', edit], ['#tbPager', edit],
-    ['#btnRefreshPreview', edit], ['#btnCleanPreview', edit]].forEach(([sel, on]) => {
+    ['#btnRefreshPreview', edit], ['#btnCleanPreview', edit],
+    ['#btnPreviewEdit', edit]].forEach(([sel, on]) => {
     const el = $(sel);
     if (el) el.hidden = !on;
   });
   $('#sideTitle').textContent = edit ? '编辑' : '导出与并入';
   if (edit) {
     if (S.cleanPreview) setCleanPreview(false);
+    syncPreviewChrome();
     updatePager();
     renderPagePanel();
   } else {
@@ -182,10 +184,11 @@ function setCleanPreview(on) {
   document.body.classList.toggle('clean-preview', S.cleanPreview);
   const exit = $('#btnExitClean');
   if (exit) exit.hidden = !S.cleanPreview;
-  const btn = $('#btnCleanPreview');
-  if (btn) btn.classList.toggle('ant-btn-primary', S.cleanPreview);
-  const d = previewDoc();
-  if (d && d.body) d.body.classList.toggle('aal-clean', S.cleanPreview);
+  const clean = $('#btnCleanPreview');
+  const editBtn = $('#btnPreviewEdit');
+  if (clean) clean.classList.toggle('active', S.cleanPreview);
+  if (editBtn) editBtn.classList.toggle('active', !S.cleanPreview);
+  syncPreviewChrome();
   status(S.cleanPreview ? '干净预览：已隐藏编辑叠层（Esc 退出）' : viewText());
 }
 
@@ -322,6 +325,10 @@ function applyPageView() {
   const d = previewDoc();
   if (!d) return;
   try {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const accent = rootStyle.getPropertyValue('--ui-color-accent').trim() || '#0958d9';
+    const onAccent = rootStyle.getPropertyValue('--ui-color-on-accent').trim() || '#ffffff';
+    const mono = rootStyle.getPropertyValue('--ui-font-family-mono').trim() || 'monospace';
     let st = d.getElementById('aalPageStyle');
     if (!st) {
       st = d.createElement('style');
@@ -330,10 +337,18 @@ function applyPageView() {
         + '.page.aal-cur{display:block !important;margin:0 auto !important;}'
         + 'html,body{overflow:hidden !important;}'
         + '.aal-clean .aal-target{outline:none !important;}'
-        + '.aal-clean .page-tag,.aal-clean .hint{display:none !important;}';
+        + '.aal-clean .page-tag,.aal-clean .hint{display:none !important;}'
+        + '.aal-edit-overlay .blk{outline:0.35mm dashed ' + accent + ' !important;outline-offset:0.4mm;}'
+        + '.aal-edit-overlay .blk::after{content:attr(data-aal-info);position:absolute;left:0;top:0;z-index:6;'
+        + 'max-width:100%;padding:0.6mm 1.2mm;background:' + accent + ';color:' + onAccent + ';'
+        + 'font-family:' + mono + ';font-size:6pt;line-height:1.35;white-space:nowrap;overflow:hidden;'
+        + 'text-overflow:ellipsis;pointer-events:none;}'
+        + '.aal-clean .blk{outline:none !important;}'
+        + '.aal-clean .blk::after{display:none !important;}';
       d.head.appendChild(st);
     }
-    if (d.body) d.body.classList.toggle('aal-clean', !!S.cleanPreview);
+    syncPreviewBlockInfo();
+    syncPreviewChrome();
     const pages = Array.from(d.querySelectorAll('.page'));
     let found = false;
     pages.forEach((p) => {
@@ -346,6 +361,34 @@ function applyPageView() {
       S.curPage = pages[0].id || S.curPage;
     }
   } catch (_) { /* iframe 未加载完成 */ }
+}
+
+/* 编辑预览：块边框与块信息显示在预览窗口内；干净预览时由 .aal-clean 隐藏。 */
+function syncPreviewBlockInfo() {
+  const d = previewDoc();
+  if (!d) return;
+  const sheets = (S.spec && S.spec.sheets) || [];
+  d.querySelectorAll('.blk').forEach((el) => {
+    const pid = el.dataset.page;
+    const bi = Number(el.dataset.block);
+    const sh = sheets.find((x) => x.id === pid);
+    const b = sh && (sh.blocks || [])[bi];
+    if (b) {
+      const grid = b.role === 'figure'
+        ? `c${b.col}+${b.span}`
+        : `c${b.col}+${b.span} r${b.row}+${b.rows || 1}`;
+      el.setAttribute('data-aal-info', `${b.role} #${bi} · ${grid}`);
+    } else {
+      el.setAttribute('data-aal-info', `${el.dataset.role || 'block'} #${bi}`);
+    }
+  });
+}
+
+function syncPreviewChrome() {
+  const d = previewDoc();
+  if (!d || !d.body) return;
+  d.body.classList.toggle('aal-clean', !!S.cleanPreview);
+  d.body.classList.toggle('aal-edit-overlay', S.view === 'edit' && !S.cleanPreview);
 }
 
 function updatePager() {
@@ -2331,6 +2374,7 @@ async function openOutputDir() {
 $('#btnPreview').onclick = doPreview;
 $('#btnRefreshPreview').onclick = () => flushPreview(true);
 $('#btnCleanPreview').onclick = () => setCleanPreview(true);
+$('#btnPreviewEdit').onclick = () => setCleanPreview(false);
 $('#btnExitClean').onclick = () => setCleanPreview(false);
 $('#btnRefreshProposal').onclick = loadProposals;
 $('#btnBatchApprove').onclick = () => decideProposals('approve');

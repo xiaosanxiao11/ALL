@@ -805,3 +805,10 @@ body.clean-preview .toolbar,
 body.clean-preview .app-footer { display: none; }
 body.clean-preview .preview-scroll { padding: var(--ui-space-12); }
 .clean-exit { position: absolute; top: var(--ui-space-12); right: var(--ui-space-12); z-index: 30; }
+.tb-cluster {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--ui-space-6);
+  padding-right: var(--ui-space-10);
+  border-right: var(--ui-stroke-thin) solid var(--border-1);
+}
+.tb-cluster:last-child { border-right: none; padding-right: 0; }

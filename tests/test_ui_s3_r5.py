@@ -154,6 +154,14 @@ def test_preview_hint_hidden_in_workbench():
     assert ".hint{display:none !important;}" in js
 
 
+def test_undo_redo_shortcuts_wired():
+    js = _js()
+    assert "if (k === 'z' && !e.shiftKey)" in js
+    assert "(k === 'z' && e.shiftKey) || k === 'y'" in js
+    assert "undoSpec();" in js and "redoSpec();" in js
+    assert "if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;" in js
+
+
 def test_outline_edit_inline():
     js = _js()
     assert "function toggleOutlineEdit()" in js

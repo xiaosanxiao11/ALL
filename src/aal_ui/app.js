@@ -3266,6 +3266,23 @@ document.addEventListener('keydown', (e) => {
   else goLastPage();
 });
 
+/* S3-R4-C／R5 补齐：撤销 Ctrl+Z，重做 Ctrl+Y 或 Ctrl+Shift+Z（编辑视图；输入框内不拦截） */
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  if (S.view !== 'edit' || S.cleanPreview) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+  if (e.target && e.target.isContentEditable) return;
+  const k = String(e.key || '').toLowerCase();
+  if (k === 'z' && !e.shiftKey) {
+    e.preventDefault();
+    undoSpec();
+  } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+    e.preventDefault();
+    redoSpec();
+  }
+});
+
 /* 兜底：部分输入法/触控板会发 ctrl+wheel 之外的组合键 */
 window.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey)) return;

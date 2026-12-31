@@ -300,8 +300,9 @@
 
     <div class="tool-pane" id="secGrid" hidden>
       <div class="sb-title">网格拖拽 <span class="sb-cnt" id="gridHint"></span></div>
+      <div class="grid-alert" id="gridAlert" hidden></div>
       <div id="gridBoard" class="grid-board"></div>
-      <div class="grid-tip">拖动块移动位置，拖右下角改尺寸；松手写回副本。图框按纵向分带定位，不参与网格拖拽。</div>
+      <div class="grid-tip">拖动块移动位置，拖右下角改尺寸；硬冲突（块—块占同一格）实时标红并禁止写回；软告警写回后在顶部提示，不遮挡界面。图框按纵向分带定位，不参与网格拖拽。</div>
     </div>
 
     <div class="tool-pane" id="secOutline" hidden>

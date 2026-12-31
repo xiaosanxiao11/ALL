@@ -549,11 +549,12 @@ async function loadSpec() {
 function renderSpec() {
   const m = (S.spec && S.spec.meta) || {};
   const sheets = (S.spec && S.spec.sheets) || [];
+  const size = (S.spec && S.spec.page && S.spec.page.size_mm) || [420, 297];
   const kv = [
     ['项目', m['项目'] || '—'],
     ['版本', m['版本'] || '—'],
     ['页数', sheets.length + ' 页'],
-    ['开本', '420 × 297 mm'],
+    ['开本', size[0] + ' × ' + size[1] + ' mm'],
   ];
   $('#specInfo').innerHTML = '<dl class="kv">' + kv.map(
     ([k, v]) => `<dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd>`).join('') + '</dl>';
@@ -707,6 +708,9 @@ function renderGridBoard() {
   const sec = $('#secGrid');
   const board = $('#gridBoard');
   if (!sec || !board) return;
+  showGridAlert('', '');
+  const size = (S.spec && S.spec.page && S.spec.page.size_mm) || [420, 297];
+  board.style.aspectRatio = size[0] + ' / ' + size[1];
   const sh = gridSheet();
   if (!sh) {
     board.innerHTML = '<div class="muted">尚未加载页规格</div>';
@@ -741,6 +745,78 @@ function renderGridBoard() {
   });
 }
 
+function showGridAlert(kind, msg) {
+  const el = $('#gridAlert');
+  if (!el) return;
+  el.className = 'grid-alert' + (kind ? ' ' + kind : '');
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+function gridCellsOf(b) {
+  const cells = [];
+  if (!b || typeof b.row !== 'number') return cells;
+  const cols = b.span || 1;
+  const rows = b.rows || 1;
+  for (let r = b.row; r < b.row + rows; r += 1) {
+    for (let c = b.col; c < b.col + cols; c += 1) cells.push([c, r]);
+  }
+  return cells;
+}
+
+/* #4 硬冲突：文本网格块与其他文本网格块占同一格；图框不参与。 */
+function gridConflicts(sh, bi, cand) {
+  const target = gridCellsOf(cand);
+  const targetSet = new Set(target.map(([c, r]) => c + ',' + r));
+  const blocks = [];
+  const cells = new Set();
+  (sh.blocks || []).forEach((b, j) => {
+    if (j === bi || b.role === 'figure' || typeof b.row !== 'number') return;
+    const hit = gridCellsOf(b).filter(([c, r]) => targetSet.has(c + ',' + r));
+    if (!hit.length) return;
+    blocks.push(j);
+    hit.forEach(([c, r]) => cells.add(c + ',' + r));
+  });
+  return { blocks, cells: Array.from(cells).map((s) => s.split(',').map(Number)) };
+}
+
+function paintGridConflict(bi, conf) {
+  const board = $('#gridBoard');
+  if (!board) return;
+  board.querySelectorAll('.grid-blk.conflict').forEach((el) => el.classList.remove('conflict'));
+  board.querySelectorAll('.grid-cell-conflict').forEach((el) => el.remove());
+  if (!conf || !conf.blocks.length) return;
+  conf.blocks.forEach((j) => {
+    const el = board.querySelector('.grid-blk[data-block="' + j + '"]');
+    if (el) el.classList.add('conflict');
+  });
+  const dragEl = board.querySelector('.grid-blk[data-block="' + bi + '"]');
+  if (dragEl) dragEl.classList.add('conflict');
+  const cellW = 100 / GRID_COLS;
+  const cellH = 100 / GRID_ROWS;
+  conf.cells.forEach(([c, r]) => {
+    const d = document.createElement('div');
+    d.className = 'grid-cell-conflict';
+    d.style.left = (c * cellW) + '%';
+    d.style.top = (r * cellH) + '%';
+    d.style.width = cellW + '%';
+    d.style.height = cellH + '%';
+    board.appendChild(d);
+  });
+}
+
+function moveGridBlockEl(bi, cand) {
+  const board = $('#gridBoard');
+  const el = board && board.querySelector('.grid-blk[data-block="' + bi + '"]');
+  if (!el) return;
+  const cellW = 100 / GRID_COLS;
+  const cellH = 100 / GRID_ROWS;
+  el.style.left = (cand.col * cellW) + '%';
+  el.style.top = (cand.row * cellH) + '%';
+  el.style.width = (cand.span * cellW) + '%';
+  el.style.height = (cand.rows * cellH) + '%';
+}
+
 function beginDrag(ev, bi) {
   const sh = gridSheet();
   if (!sh) return;
@@ -762,6 +838,8 @@ function beginDrag(ev, bi) {
   const toRow = (dy) => Math.max(0, Math.min(GRID_ROWS - 1,
     Math.round(startRow + (dy / rect.height) * GRID_ROWS)));
   let payload = null;
+  let lastCand = null;
+  let lastConf = null;
   const move = (e) => {
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
@@ -772,14 +850,34 @@ function beginDrag(ev, bi) {
         Math.round(startRows + (dy / rect.height) * GRID_ROWS)));
       payload = { x: startCol / GRID_COLS, y: startRow / GRID_ROWS,
                   span, rows };
+      lastCand = { col: startCol, row: startRow, span, rows };
     } else {
-      payload = { x: toCol(dx) / GRID_COLS, y: toRow(dy) / GRID_ROWS };
+      const col = toCol(dx);
+      const row = toRow(dy);
+      payload = { x: col / GRID_COLS, y: row / GRID_ROWS };
+      lastCand = { col, row, span: startSpan, rows: startRows };
+    }
+    lastConf = gridConflicts(sh, bi, lastCand);
+    moveGridBlockEl(bi, lastCand);
+    paintGridConflict(bi, lastConf);
+    if (lastConf.blocks.length) {
+      showGridAlert('hard', '硬冲突：与块 ' + lastConf.blocks.join('、')
+        + ' 在 ' + lastConf.cells.length + ' 格重叠；松手不会写回。');
+    } else {
+      showGridAlert('', '');
     }
   };
   const up = async () => {
     document.removeEventListener('pointermove', move);
     document.removeEventListener('pointerup', up);
     if (!payload) return;
+    if (lastConf && lastConf.blocks.length) {
+      renderGridBoard();
+      showGridAlert('hard', '硬冲突，未写回：与块 ' + lastConf.blocks.join('、')
+        + ' 重叠，原布局保持不变。');
+      status('硬冲突，未写回；原布局保持不变', 'err');
+      return;
+    }
     try {
       const body = Object.assign({ page: sh.id, block: bi }, payload);
       const r = await post('/api/spec/drag', body);
@@ -790,8 +888,12 @@ function beginDrag(ev, bi) {
       const g = r.grid || {};
       status('已写回 c' + g.col + '+' + g.span + ' r' + g.row + '+' + g.rows
         + (r.clamped ? '（已夹紧到网格内）' : ''), 'ok');
-      if ((r.warnings || []).length) drawer('拖拽告警', r.warnings.join('\n'));
+      if ((r.warnings || []).length) {
+        showGridAlert('soft', '已写回；版式告警 ' + r.warnings.length + ' 条：'
+          + r.warnings.join('；'));
+      }
     } catch (e) {
+      renderGridBoard();
       status('拖拽写回失败：' + e.message, 'err');
     }
   };

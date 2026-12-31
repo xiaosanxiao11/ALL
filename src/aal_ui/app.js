@@ -350,6 +350,33 @@ function pageNotes(pid) {
   return (S.notes || []).filter((n) => n.page === pid);
 }
 
+/* 本页告警定位：按告警文本中的角色匹配到块并高亮；匹配不到则高亮整页。 */
+function locateWarning(w, mp) {
+  const d = previewDoc();
+  const pid = S.curPage;
+  clearPreviewHighlight();
+  if (!d) {
+    status('本页告警：' + w, 'busy');
+    return;
+  }
+  const details = (mp && mp.detail) || [];
+  let bi = -1;
+  for (let i = 0; i < details.length; i += 1) {
+    const role = details[i] && details[i].role;
+    if (role && String(w).includes(role)) { bi = i; break; }
+  }
+  let el = null;
+  if (bi >= 0) el = d.querySelector(`.blk[data-page="${pid}"][data-block="${bi}"]`);
+  if (!el) el = d.querySelector(`.page[id="${pid}"]`);
+  if (el) {
+    el.classList.add('aal-target');
+    setTimeout(() => el.classList.remove('aal-target'), 2000);
+    status('已定位告警：' + w, 'busy');
+  } else {
+    status('本页告警：' + w, 'busy');
+  }
+}
+
 /* 右栏按当前页重排（S3-R1 #2）：当前页标题／页码 → 本页块数与告警 → 本页批注 → 折叠规格信息。 */
 function renderPagePanel() {
   const box = $('#pageInfo');
@@ -390,7 +417,7 @@ function renderPagePanel() {
   box.querySelectorAll('.page-warn').forEach((b) => {
     b.onclick = () => {
       const w = warns[Number(b.dataset.warn)];
-      status('本页告警：' + w, 'busy');
+      locateWarning(w, mp);
     };
   });
   box.querySelectorAll('.page-note-row').forEach((b) => {
@@ -1456,7 +1483,10 @@ function renderNotes() {
     box.innerHTML = '<div class="grid-tip" style="margin-top:0">暂无批注。在左侧预览中点选页、块或文字项后，用上方动作加入。</div>';
     return;
   }
-  box.innerHTML = S.notes.map((n, i) => {
+  // 修改阶段仍以当前页优先：本页批注排前，其余保持原顺序。
+  const ordered = S.notes.map((n, i) => ({ n, i }))
+    .sort((a, b) => ((a.n.page === S.curPage ? 0 : 1) - (b.n.page === S.curPage ? 0 : 1)) || (a.i - b.i));
+  box.innerHTML = ordered.map(({ n, i }) => {
     const isAp = n.action === 'approve';
     let body;
     if (isAp) body = '（批准通过）';
@@ -1464,7 +1494,8 @@ function renderNotes() {
     else if (n.action === 'replace_range') body = `${esc(n.quote || '')} → ${esc(n.new)}`;
     else body = esc(n.value || '');
     const pos = [n.page, n.block != null ? '块' + n.block : '',
-                 n.item != null ? '项' + n.item : ''].filter(Boolean).join(' · ');
+                 n.item != null ? '项' + n.item : ''].filter(Boolean).join(' · ')
+      + (S.curPage && n.page === S.curPage ? ' · 本页' : '');
     return `<div class="note-item ${isAp ? 'is-approve' : ''}">
       <div class="note-meta">
         <span class="note-tag">${esc(ACT_NAME[n.action] || n.action)}</span>
@@ -1801,29 +1832,22 @@ function syncStageUi() {
   const bm = $('#btnToModify');
   if (bm) bm.hidden = !(S.phase === 'generate' && S.hasPreview);
   const pb = !!S.previewBusy;
-  ['#btnPreview', '#btnOpenSpec', '#btnToModify', '#btnApplyNotes', '#btnSpecTools',
+  ['#btnPreview', '#btnOpenSpec', '#btnToModify', '#btnSpecTools',
     '#btnGridDirect', '#btnPagePlan'].forEach((sel) => {
     const el = $(sel);
     if (!el) return;
-    if (sel === '#btnApplyNotes') {
-      if (pb) el.disabled = true;
-      el.title = pb ? '正在生成预览，稍后再操作' : el.title;
-      return;
-    }
-    if (pb) {
-      el.disabled = true;
-      el.title = '正在生成预览，稍后再操作';
-    } else {
-      el.disabled = false;
-    }
+    if (!el.dataset.baseTitle) el.dataset.baseTitle = el.title || '';
+    el.disabled = pb;
+    el.title = pb ? '正在生成预览，稍后再操作' : (el.dataset.baseTitle || '');
   });
 
   const apply = $('#btnApplyNotes');
   if (apply) {
     const canApply = S.phase === 'modify' && S.notesLoaded && S.notes.length > 0 && !S.notesApplied;
-    apply.disabled = !canApply;
-    apply.title = S.notesApplied ? '这些批注已应用；新增或修改批注后可再次应用'
-      : (!S.notes.length ? '先在预览中点选对象并加入批注' : '应用已保存的批注并刷新预览');
+    apply.disabled = !canApply || pb;
+    apply.title = pb ? '正在生成预览，稍后再操作'
+      : (S.notesApplied ? '这些批注已应用；新增或修改批注后可再次应用'
+        : (!S.notes.length ? '先在预览中点选对象并加入批注' : '应用已保存的批注并刷新预览'));
   }
   const build = $('#btnBuild');
   const verify = $('#btnVerify');

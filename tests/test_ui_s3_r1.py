@@ -73,6 +73,19 @@ def test_right_panel_follows_current_page_and_outline_gaps():
     assert "$('#btnGridDirect').onclick = () => openToolsDrawer('grid');" in js
     assert "$('#btnPagePlan').onclick = () => openToolsDrawer('plan');" in js
     assert "$('#btnOutlineEdit').onclick = () => openToolsDrawer('outline');" in js
+    assert "function locateWarning(w, mp)" in js
+    assert "locateWarning(w, mp);" in js
+    assert "本页" in js
+
+
+def test_preview_busy_restores_button_titles_and_notes_sort_current_page_first():
+    js = _js()
+    busy = js[js.index("function syncStageUi()"):js.index("function renderResultView()")]
+    assert "el.dataset.baseTitle = el.title || '';" in busy
+    assert "el.disabled = pb;" in busy
+    notes = js[js.index("function renderNotes()"):js.index("async function saveNotes(")]
+    assert "a.n.page === S.curPage ? 0 : 1" in notes
+    assert "· 本页" in notes
 
 
 def test_s3_r1_css_uses_tokens_and_masks_preview():

@@ -132,7 +132,8 @@ def test_ui_structure_contains_merged_note_editor_and_result_view():
     html = (UI / "index.html").read_text(encoding="utf-8")
     for needle in ('id="btnAddNote"', 'id="noteEditor"', 'id="btnReplaceText"',
                    'id="btnApprovePage"', 'id="propDrawer"', 'id="toolsDrawer"',
-                   'id="resultArea"', 'id="btnOpenOut"', 'id="btnToModify"'):
+                   'id="resultArea"', 'id="btnOpenOut"', 'id="btnViewEdit"',
+                   'id="btnViewExport"'):
         assert needle in html, needle
     assert 'id="btnNewSpec"' not in html
 
@@ -144,9 +145,9 @@ def test_appjs_guards_notes_and_wires_p0():
     assert "async function commitNoteEditor(" in src
     assert "async function openOutputDir(" in src
     assert "post('/api/open-output'" in src
-    # Ctrl+S 守卫：未进入修改阶段／批注未载入时不得保存
+    # Ctrl+S 守卫：不在编辑视图／批注未载入时不得保存
     guard = src[src.index("/* Ctrl+S 保存批注"):src.index("/* 窗口尺寸变化")]
-    assert "S.phase !== 'modify' || !S.notesLoaded" in guard
+    assert "S.view !== 'edit' || !S.notesLoaded" in guard
     assert "saveNotes();" in guard
     # 应用批注后重新载入规格并重预览
     apply_block = src[src.index("async function applyNotes()"):src.index("/* ============================ 并入")]

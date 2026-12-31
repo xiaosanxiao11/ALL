@@ -15,7 +15,8 @@ const S = {
   spec: null,
   notes: [],
   metrics: null,
-  phase: 'generate',
+  view: 'edit',         // S3-R3：edit 编辑 / export 导出与并入
+  cleanPreview: false,  // 干净预览：隐藏编辑叠层
   zoom: 1,
   fitMode: false,       // 适应宽度模式：窗口变化时自动重算
   fitPageMode: false,   // 整页适配模式（S3-R1）：同时适配宽高
@@ -24,6 +25,8 @@ const S = {
   curPage: '',          // 当前预览页（单页显示，S3-R1）
   previewBusy: false,   // 预览生成中（只冻结预览区，S3-R1）
   previewSeq: 0,        // 预览请求序号，防旧响应覆盖新预览
+  previewDirty: false,  // 有改动尚未生成预览（S3-R2 #20 批量刷新）
+  previewTimer: null,   // 防抖计时器
   outline: null,        // 最近一次大纲树（左栏覆盖缺口与编辑共用）
   structMode: 'pages',  // 左栏结构：pages 本规格页面 / outline 全本大纲
   lastReport: '',
@@ -126,54 +129,71 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
-/* ---------------------------- 阶段切换 ---------------------------- */
-function phaseText(p) {
-  if (p === 'generate') {
-    return S.spec ? ('已加载页规格 ' + (S.spec.meta?.['版本'] || '')) : '就绪';
+/* ---------------------------- 工作区视图（S3-R3：取消 1-2-3 阶段门） ---------------------------- */
+function viewText() {
+  if (S.view === 'export') {
+    if (!S.artifacts.length) return '导出与并入：尚未出件';
+    if (S.lastVerifyOk === true) return '导出与并入：校验通过，可查看产物';
+    if (S.lastVerifyOk === false) return '导出与并入：校验未通过，请查看报告';
+    return '导出与并入：已有产物 ' + S.artifacts.length + ' 个，尚未校验';
   }
-  if (p === 'modify') {
-    if (!S.hasPreview) return '先生成预览，再在预览上选中对象批注';
-    if (!S.notesLoaded) return '正在载入批注…';
-    if (!S.notes.length) return '暂无批注：在预览中选中对象后加入';
-    return S.notesApplied ? ('已应用 ' + S.notes.length + ' 条批注')
-      : ('待应用 ' + S.notes.length + ' 条批注');
+  if (!S.hasPreview) {
+    return S.spec ? ('编辑：已加载页规格 ' + (S.spec.meta?.['版本'] || '') + '；尚未生成预览') : '编辑：就绪';
   }
-  if (p === 'merge') {
-    if (!S.artifacts.length) return '尚未出件';
-    if (S.lastVerifyOk === true) return '校验通过，可查看产物';
-    if (S.lastVerifyOk === false) return '校验未通过，请查看报告';
-    return '已有产物 ' + S.artifacts.length + ' 个，尚未校验';
-  }
-  return '';
+  if (!S.notesLoaded) return '编辑：正在载入批注…';
+  if (!S.notes.length) return '编辑：暂无批注，可在预览中选中对象后加入';
+  return S.notesApplied ? ('编辑：已应用 ' + S.notes.length + ' 条批注')
+    : ('编辑：待应用 ' + S.notes.length + ' 条批注');
 }
 
-function setPhase(p) {
-  S.phase = p;
-  $$('.step-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === p));
-  $$('.tb-group').forEach((g) => { g.hidden = g.dataset.panel !== p; });
-  const gen = p === 'generate', mod = p === 'modify', mg = p === 'merge';
-  [['#secSpec', gen], ['#secPages', gen], ['#secNotesSummary', gen], ['#secNext', gen],
-    ['#secEdit', mod], ['#secNotes', mod], ['#secResult', mg],
-    ['#previewArea', !mg], ['#resultArea', mg], ['#tbZoom', !mg], ['#tbPager', !mg]].forEach(([sel, on]) => {
+function setView(v) {
+  S.view = v === 'export' ? 'export' : 'edit';
+  const edit = S.view === 'edit';
+  const exp = S.view === 'export';
+  document.body.classList.toggle('view-edit', edit);
+  document.body.classList.toggle('view-export', exp);
+  $$('.view-btn').forEach((b) => {
+    const on = b.dataset.view === S.view;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  $$('.tb-group').forEach((g) => { g.hidden = g.dataset.panel !== S.view; });
+  [['#secSpec', edit], ['#secPages', edit], ['#secEdit', edit], ['#secNotes', edit],
+    ['#secNotesSummary', false], ['#secNext', false], ['#secResult', exp],
+    ['#previewArea', edit], ['#resultArea', exp], ['#tbZoom', edit], ['#tbPager', edit],
+    ['#btnRefreshPreview', edit], ['#btnCleanPreview', edit],
+    ['#btnPreviewEdit', edit]].forEach(([sel, on]) => {
     const el = $(sel);
     if (el) el.hidden = !on;
   });
-  $('#sideTitle').textContent = { generate: '审阅', modify: '审校修改', merge: '结果' }[p] || '属性';
-  if (p === 'modify') loadNotes();
-  if (p === 'merge') loadStatus();
-  if (p !== 'merge') { updatePager(); renderPagePanel(); }
+  $('#sideTitle').textContent = edit ? '编辑' : '导出与并入';
+  if (edit) {
+    if (S.cleanPreview) setCleanPreview(false);
+    syncPreviewChrome();
+    updatePager();
+    renderPagePanel();
+  } else {
+    loadStatus();
+  }
   syncStageUi();
-  status(phaseText(p));
+  status(viewText());
 }
 
-$$('.step-item').forEach((b) => {
-  b.onclick = () => setPhase(b.dataset.tab);
-  // 键盘：Enter／Space 激活步骤（role=button 的可操作语义）
-  b.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    setPhase(b.dataset.tab);
-  });
+function setCleanPreview(on) {
+  S.cleanPreview = !!on;
+  document.body.classList.toggle('clean-preview', S.cleanPreview);
+  const exit = $('#btnExitClean');
+  if (exit) exit.hidden = !S.cleanPreview;
+  const clean = $('#btnCleanPreview');
+  const editBtn = $('#btnPreviewEdit');
+  if (clean) clean.classList.toggle('active', S.cleanPreview);
+  if (editBtn) editBtn.classList.toggle('active', !S.cleanPreview);
+  syncPreviewChrome();
+  status(S.cleanPreview ? '干净预览：已隐藏编辑叠层（Esc 退出）' : viewText());
+}
+
+$$('.view-btn').forEach((b) => {
+  b.onclick = () => setView(b.dataset.view);
 });
 
 /* ============================ 缩放（核心修复） ============================
@@ -305,15 +325,30 @@ function applyPageView() {
   const d = previewDoc();
   if (!d) return;
   try {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const accent = rootStyle.getPropertyValue('--ui-color-accent').trim() || '#0958d9';
+    const onAccent = rootStyle.getPropertyValue('--ui-color-on-accent').trim() || '#ffffff';
+    const mono = rootStyle.getPropertyValue('--ui-font-family-mono').trim() || 'monospace';
     let st = d.getElementById('aalPageStyle');
     if (!st) {
       st = d.createElement('style');
       st.id = 'aalPageStyle';
       st.textContent = '.page{display:none !important;}'
         + '.page.aal-cur{display:block !important;margin:0 auto !important;}'
-        + 'html,body{overflow:hidden !important;}';
+        + 'html,body{overflow:hidden !important;}'
+        + '.aal-clean .aal-target{outline:none !important;}'
+        + '.aal-clean .page-tag,.aal-clean .hint{display:none !important;}'
+        + '.aal-edit-overlay .blk{outline:0.35mm dashed ' + accent + ' !important;outline-offset:0.4mm;}'
+        + '.aal-edit-overlay .blk::after{content:attr(data-aal-info);position:absolute;left:0;top:0;z-index:6;'
+        + 'max-width:100%;padding:0.6mm 1.2mm;background:' + accent + ';color:' + onAccent + ';'
+        + 'font-family:' + mono + ';font-size:6pt;line-height:1.35;white-space:nowrap;overflow:hidden;'
+        + 'text-overflow:ellipsis;pointer-events:none;}'
+        + '.aal-clean .blk{outline:none !important;}'
+        + '.aal-clean .blk::after{display:none !important;}';
       d.head.appendChild(st);
     }
+    syncPreviewBlockInfo();
+    syncPreviewChrome();
     const pages = Array.from(d.querySelectorAll('.page'));
     let found = false;
     pages.forEach((p) => {
@@ -326,6 +361,34 @@ function applyPageView() {
       S.curPage = pages[0].id || S.curPage;
     }
   } catch (_) { /* iframe 未加载完成 */ }
+}
+
+/* 编辑预览：块边框与块信息显示在预览窗口内；干净预览时由 .aal-clean 隐藏。 */
+function syncPreviewBlockInfo() {
+  const d = previewDoc();
+  if (!d) return;
+  const sheets = (S.spec && S.spec.sheets) || [];
+  d.querySelectorAll('.blk').forEach((el) => {
+    const pid = el.dataset.page;
+    const bi = Number(el.dataset.block);
+    const sh = sheets.find((x) => x.id === pid);
+    const b = sh && (sh.blocks || [])[bi];
+    if (b) {
+      const grid = b.role === 'figure'
+        ? `c${b.col}+${b.span}`
+        : `c${b.col}+${b.span} r${b.row}+${b.rows || 1}`;
+      el.setAttribute('data-aal-info', `${b.role} #${bi} · ${grid}`);
+    } else {
+      el.setAttribute('data-aal-info', `${el.dataset.role || 'block'} #${bi}`);
+    }
+  });
+}
+
+function syncPreviewChrome() {
+  const d = previewDoc();
+  if (!d || !d.body) return;
+  d.body.classList.toggle('aal-clean', !!S.cleanPreview);
+  d.body.classList.toggle('aal-edit-overlay', S.view === 'edit' && !S.cleanPreview);
 }
 
 function updatePager() {
@@ -549,11 +612,12 @@ async function loadSpec() {
 function renderSpec() {
   const m = (S.spec && S.spec.meta) || {};
   const sheets = (S.spec && S.spec.sheets) || [];
+  const size = (S.spec && S.spec.page && S.spec.page.size_mm) || [420, 297];
   const kv = [
     ['项目', m['项目'] || '—'],
     ['版本', m['版本'] || '—'],
     ['页数', sheets.length + ' 页'],
-    ['开本', '420 × 297 mm'],
+    ['开本', size[0] + ' × ' + size[1] + ' mm'],
   ];
   $('#specInfo').innerHTML = '<dl class="kv">' + kv.map(
     ([k, v]) => `<dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd>`).join('') + '</dl>';
@@ -707,6 +771,9 @@ function renderGridBoard() {
   const sec = $('#secGrid');
   const board = $('#gridBoard');
   if (!sec || !board) return;
+  showGridAlert('', '');
+  const size = (S.spec && S.spec.page && S.spec.page.size_mm) || [420, 297];
+  board.style.aspectRatio = size[0] + ' / ' + size[1];
   const sh = gridSheet();
   if (!sh) {
     board.innerHTML = '<div class="muted">尚未加载页规格</div>';
@@ -741,6 +808,78 @@ function renderGridBoard() {
   });
 }
 
+function showGridAlert(kind, msg) {
+  const el = $('#gridAlert');
+  if (!el) return;
+  el.className = 'grid-alert' + (kind ? ' ' + kind : '');
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+function gridCellsOf(b) {
+  const cells = [];
+  if (!b || typeof b.row !== 'number') return cells;
+  const cols = b.span || 1;
+  const rows = b.rows || 1;
+  for (let r = b.row; r < b.row + rows; r += 1) {
+    for (let c = b.col; c < b.col + cols; c += 1) cells.push([c, r]);
+  }
+  return cells;
+}
+
+/* #4 硬冲突：文本网格块与其他文本网格块占同一格；图框不参与。 */
+function gridConflicts(sh, bi, cand) {
+  const target = gridCellsOf(cand);
+  const targetSet = new Set(target.map(([c, r]) => c + ',' + r));
+  const blocks = [];
+  const cells = new Set();
+  (sh.blocks || []).forEach((b, j) => {
+    if (j === bi || b.role === 'figure' || typeof b.row !== 'number') return;
+    const hit = gridCellsOf(b).filter(([c, r]) => targetSet.has(c + ',' + r));
+    if (!hit.length) return;
+    blocks.push(j);
+    hit.forEach(([c, r]) => cells.add(c + ',' + r));
+  });
+  return { blocks, cells: Array.from(cells).map((s) => s.split(',').map(Number)) };
+}
+
+function paintGridConflict(bi, conf) {
+  const board = $('#gridBoard');
+  if (!board) return;
+  board.querySelectorAll('.grid-blk.conflict').forEach((el) => el.classList.remove('conflict'));
+  board.querySelectorAll('.grid-cell-conflict').forEach((el) => el.remove());
+  if (!conf || !conf.blocks.length) return;
+  conf.blocks.forEach((j) => {
+    const el = board.querySelector('.grid-blk[data-block="' + j + '"]');
+    if (el) el.classList.add('conflict');
+  });
+  const dragEl = board.querySelector('.grid-blk[data-block="' + bi + '"]');
+  if (dragEl) dragEl.classList.add('conflict');
+  const cellW = 100 / GRID_COLS;
+  const cellH = 100 / GRID_ROWS;
+  conf.cells.forEach(([c, r]) => {
+    const d = document.createElement('div');
+    d.className = 'grid-cell-conflict';
+    d.style.left = (c * cellW) + '%';
+    d.style.top = (r * cellH) + '%';
+    d.style.width = cellW + '%';
+    d.style.height = cellH + '%';
+    board.appendChild(d);
+  });
+}
+
+function moveGridBlockEl(bi, cand) {
+  const board = $('#gridBoard');
+  const el = board && board.querySelector('.grid-blk[data-block="' + bi + '"]');
+  if (!el) return;
+  const cellW = 100 / GRID_COLS;
+  const cellH = 100 / GRID_ROWS;
+  el.style.left = (cand.col * cellW) + '%';
+  el.style.top = (cand.row * cellH) + '%';
+  el.style.width = (cand.span * cellW) + '%';
+  el.style.height = (cand.rows * cellH) + '%';
+}
+
 function beginDrag(ev, bi) {
   const sh = gridSheet();
   if (!sh) return;
@@ -762,6 +901,8 @@ function beginDrag(ev, bi) {
   const toRow = (dy) => Math.max(0, Math.min(GRID_ROWS - 1,
     Math.round(startRow + (dy / rect.height) * GRID_ROWS)));
   let payload = null;
+  let lastCand = null;
+  let lastConf = null;
   const move = (e) => {
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
@@ -772,26 +913,50 @@ function beginDrag(ev, bi) {
         Math.round(startRows + (dy / rect.height) * GRID_ROWS)));
       payload = { x: startCol / GRID_COLS, y: startRow / GRID_ROWS,
                   span, rows };
+      lastCand = { col: startCol, row: startRow, span, rows };
     } else {
-      payload = { x: toCol(dx) / GRID_COLS, y: toRow(dy) / GRID_ROWS };
+      const col = toCol(dx);
+      const row = toRow(dy);
+      payload = { x: col / GRID_COLS, y: row / GRID_ROWS };
+      lastCand = { col, row, span: startSpan, rows: startRows };
+    }
+    lastConf = gridConflicts(sh, bi, lastCand);
+    moveGridBlockEl(bi, lastCand);
+    paintGridConflict(bi, lastConf);
+    if (lastConf.blocks.length) {
+      showGridAlert('hard', '硬冲突：与块 ' + lastConf.blocks.join('、')
+        + ' 在 ' + lastConf.cells.length + ' 格重叠；松手不会写回。');
+    } else {
+      showGridAlert('', '');
     }
   };
   const up = async () => {
     document.removeEventListener('pointermove', move);
     document.removeEventListener('pointerup', up);
     if (!payload) return;
+    if (lastConf && lastConf.blocks.length) {
+      renderGridBoard();
+      showGridAlert('hard', '硬冲突，未写回：与块 ' + lastConf.blocks.join('、')
+        + ' 重叠，原布局保持不变。');
+      status('硬冲突，未写回；原布局保持不变', 'err');
+      return;
+    }
     try {
       const body = Object.assign({ page: sh.id, block: bi }, payload);
       const r = await post('/api/spec/drag', body);
       if (!r.ok) throw new Error(r.error || '拖拽写回失败');
       await loadSpec();
       S.lastReport = '';
-      await doPreview();
       const g = r.grid || {};
       status('已写回 c' + g.col + '+' + g.span + ' r' + g.row + '+' + g.rows
-        + (r.clamped ? '（已夹紧到网格内）' : ''), 'ok');
-      if ((r.warnings || []).length) drawer('拖拽告警', r.warnings.join('\n'));
+        + (r.clamped ? '（已夹紧到网格内）' : '') + '；预览将自动刷新，也可点「刷新预览」', 'ok');
+      if ((r.warnings || []).length) {
+        showGridAlert('soft', '已写回；版式告警 ' + r.warnings.length + ' 条：'
+          + r.warnings.join('；'));
+      }
+      markPreviewDirty();
     } catch (e) {
+      renderGridBoard();
       status('拖拽写回失败：' + e.message, 'err');
     }
   };
@@ -1170,10 +1335,42 @@ function scrollToPage(pid, block, item) {
   } catch (_) { /* ignore */ }
 }
 
+/* S3-R2 #20：多次改动合并一次预览（防抖）＋手动刷新；#21 预览走服务端快速路径（无 PDF）。 */
+function schedulePreview(delay) {
+  if (S.previewTimer) clearTimeout(S.previewTimer);
+  S.previewTimer = setTimeout(() => {
+    S.previewTimer = null;
+    flushPreview(false);
+  }, delay == null ? 450 : delay);
+}
+
+function markPreviewDirty(msg) {
+  S.previewDirty = true;
+  syncStageUi();
+  if (msg) status(msg, 'busy');
+  schedulePreview(450);
+}
+
+async function flushPreview(force) {
+  if (S.previewTimer) {
+    clearTimeout(S.previewTimer);
+    S.previewTimer = null;
+  }
+  if (S.previewBusy) {
+    schedulePreview(600);
+    return;
+  }
+  if (!S.previewDirty && !force) return;
+  S.previewDirty = false;
+  syncStageUi();
+  await doPreview();
+}
+
 /* ============================ 生成：预览 ============================ */
 async function doPreview() {
   if (S.previewBusy) return;
   const seq = ++S.previewSeq;
+  S.previewDirty = false;
   busyPreview(true, '正在生成预览…');
   try {
     const r = await post('/api/generate/preview', {});
@@ -1215,6 +1412,7 @@ async function doPreview() {
     status('预览已生成 · ' + (S.metrics.pages || []).length + ' 页', 'ok');
   } catch (e) {
     if (seq !== S.previewSeq) return;
+    S.previewDirty = true;
     status('预览失败：' + e.message, 'err');
   } finally {
     if (seq === S.previewSeq) busyPreview(false);
@@ -1303,7 +1501,7 @@ function hookFrameSelection(doc) {
   doc.__aalSelHooked = true;
   injectPreviewSelectionStyle(doc);
   doc.addEventListener('mouseup', () => {
-    if (S.phase !== 'modify' || S.selItem === null || S.selItem === undefined) return;
+    if (S.view !== 'edit' || S.cleanPreview || S.selItem === null || S.selItem === undefined) return;
     setTimeout(() => {
       const el = selectedPreviewEl();
       S.selRange = readPreviewRange(el);
@@ -1315,7 +1513,7 @@ function hookFrameSelection(doc) {
     }, 0);
   }, true);
   doc.addEventListener('click', (e) => {
-    if (S.phase !== 'modify') return;
+    if (S.view !== 'edit' || S.cleanPreview) return;
     const it = e.target && e.target.closest ? e.target.closest('.item') : null;
     const blk = e.target && e.target.closest ? e.target.closest('.blk') : null;
     const host = it || blk;
@@ -1433,7 +1631,7 @@ async function loadNotes(opts) {
     renderNotes();
     renderNotesSummary();
     syncStageUi();
-    if (S.phase === 'modify' && !silent) status(phaseText('modify'));
+    if (S.view === 'edit' && !silent) status(viewText());
   } catch (e) {
     if (!silent) status('读取批注失败：' + e.message, 'err');
     renderNotesSummary();
@@ -1803,7 +2001,7 @@ async function loadStatus() {
     $('#projectName').textContent = st.project || '';
     $('#stWorkdir').textContent = st.workdir || '';
     syncStageUi();
-    if (S.phase === 'merge') status(phaseText('merge'));
+    if (S.view === 'export') status(viewText());
   } catch (e) {
     status('读取状态失败：' + e.message, 'err');
   }
@@ -1829,10 +2027,21 @@ function syncStageUi() {
     if (lab) lab.textContent = S.hasPreview ? '重新生成预览' : '生成预览';
     if (bp.classList) bp.classList.toggle('ant-btn-primary', !S.hasPreview);
   }
-  const bm = $('#btnToModify');
-  if (bm) bm.hidden = !(S.phase === 'generate' && S.hasPreview);
+  const rp = $('#btnRefreshPreview');
+  if (rp) {
+    rp.disabled = !!S.previewBusy;
+    rp.textContent = S.previewDirty ? '刷新预览 •' : '刷新预览';
+    rp.title = S.previewDirty
+      ? '有改动尚未生成预览；点击立即刷新（也会自动刷新）'
+      : '重新生成当前预览（不生成 PDF）';
+  }
+  const cp = $('#btnCleanPreview');
+  if (cp) {
+    cp.disabled = !S.hasPreview || !!S.previewBusy;
+    cp.title = S.hasPreview ? '隐藏编辑叠层，只看干净页面' : '先生成预览';
+  }
   const pb = !!S.previewBusy;
-  ['#btnPreview', '#btnOpenSpec', '#btnToModify', '#btnSpecTools',
+  ['#btnPreview', '#btnOpenSpec', '#btnSpecTools',
     '#btnGridDirect', '#btnPagePlan'].forEach((sel) => {
     const el = $(sel);
     if (!el) return;
@@ -1843,7 +2052,7 @@ function syncStageUi() {
 
   const apply = $('#btnApplyNotes');
   if (apply) {
-    const canApply = S.phase === 'modify' && S.notesLoaded && S.notes.length > 0 && !S.notesApplied;
+    const canApply = S.view === 'edit' && S.notesLoaded && S.notes.length > 0 && !S.notesApplied;
     apply.disabled = !canApply || pb;
     apply.title = pb ? '正在生成预览，稍后再操作'
       : (S.notesApplied ? '这些批注已应用；新增或修改批注后可再次应用'
@@ -1853,7 +2062,7 @@ function syncStageUi() {
   const verify = $('#btnVerify');
   const open = $('#btnOpenOut');
   const hasArts = S.artifacts.length > 0;
-  const mg = S.phase === 'merge';
+  const mg = S.view === 'export';
   if (build) build.classList.toggle('ant-btn-primary', mg && !hasArts);
   if (verify) {
     verify.disabled = !hasArts;
@@ -2163,7 +2372,10 @@ async function openOutputDir() {
 }
 
 $('#btnPreview').onclick = doPreview;
-$('#btnToModify').onclick = () => setPhase('modify');
+$('#btnRefreshPreview').onclick = () => flushPreview(true);
+$('#btnCleanPreview').onclick = () => setCleanPreview(true);
+$('#btnPreviewEdit').onclick = () => setCleanPreview(false);
+$('#btnExitClean').onclick = () => setCleanPreview(false);
 $('#btnRefreshProposal').onclick = loadProposals;
 $('#btnBatchApprove').onclick = () => decideProposals('approve');
 $('#btnBatchReject').onclick = () => decideProposals('reject');
@@ -2215,6 +2427,11 @@ $('#btnFirstPage').onclick = goFirstPage;
 /* 键盘：Esc 关闭当前打开的抽屉，并把焦点还给触发按钮 */
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (S.cleanPreview) {
+    e.preventDefault();
+    setCleanPreview(false);
+    return;
+  }
   if (!$('#propDrawer').hidden) {
     e.preventDefault();
     closeProposalDrawer();
@@ -2290,7 +2507,7 @@ document.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (S.phase === 'merge') return;
+  if (S.view !== 'edit') return;
   if (!['PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) return;
   e.preventDefault();
   if (e.key === 'PageDown') stepPage(1);
@@ -2319,7 +2536,7 @@ window.addEventListener('keydown', (e) => {
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 's') {
     e.preventDefault();
-    if (S.phase !== 'modify' || !S.notesLoaded) {
+    if (S.view !== 'edit' || !S.notesLoaded) {
       status('当前阶段不保存批注；请先进入「修改」并等待批注载入', 'busy');
       return;
     }
@@ -2337,7 +2554,7 @@ window.addEventListener('resize', () => {
 
 /* 启动 */
 (async function init() {
-  setPhase('generate');
+  setView('edit');
   setStructMode('pages');
   status('就绪');
   await loadSpec();
@@ -2345,5 +2562,5 @@ window.addEventListener('resize', () => {
   await loadStatus();
   await loadProposals();
   syncStageUi();
-  status(phaseText('generate'), S.spec ? 'ok' : 'err');
+  status(viewText(), S.spec ? 'ok' : 'err');
 })();

@@ -20,6 +20,14 @@
     <span class="db-div"></span>
     <span class="db-proj" id="projectName" title="当前项目"></span>
     <span class="db-doc" id="docName">—</span>
+    <span class="view-switch" id="viewSwitch" role="tablist" aria-label="工作区视图">
+      <button class="view-btn active" id="btnViewEdit" data-view="edit" type="button" role="tab" aria-selected="true">编辑</button>
+      <button class="view-btn" id="btnViewExport" data-view="export" type="button" role="tab" aria-selected="false">导出与并入</button>
+    </span>
+    <span class="view-switch" id="previewSwitch" role="group" aria-label="预览模式">
+      <button class="view-btn active" id="btnPreviewEdit" type="button">编辑预览</button>
+      <button class="view-btn" id="btnCleanPreview" type="button">干净预览</button>
+    </span>
     <span class="db-sp"></span>
     <button class="top-btn" id="btnProposals" title="查看协作提案">
       协作提案 <span class="top-badge" id="proposalBadge">0</span>
@@ -28,29 +36,61 @@
     <button class="top-btn top-icon" id="btnStatus" title="刷新规格与状态" aria-label="刷新规格与状态">⟳</button>
   </header>
 
+  <!-- 工具条：当前阶段专用，数量受控，主按钮不溢出 -->
+  <div class="toolbar">
+    <div class="tb-group" data-panel="edit">
+      <div class="tb-cluster">
+        <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
+        <button class="ant-btn" id="btnRefreshPreview" title="重新生成当前预览（不生成 PDF）">刷新预览</button>
+      </div>
+      <div class="tb-cluster">
+        <button class="ant-btn ant-btn-primary" id="btnApplyNotes" title="应用已保存的批注并刷新预览">应用批注并刷新预览</button>
+        <button class="ant-btn" id="btnRefreshNotes" title="重新读取批注文件">刷新批注</button>
+        <details class="more-menu" id="moreMenu">
+          <summary class="ant-btn">更多 ▾</summary>
+          <div class="more-list">
+            <button class="ant-btn ant-btn-sm" id="btnOpenSpec" type="button" title="重新读取当前页规格">重新加载规格</button>
+            <button class="ant-btn ant-btn-sm" id="btnSpecDiff" type="button" title="查看当前副本与项目原规格的差异">查看差异</button>
+            <button class="ant-btn ant-btn-sm js-open-tools" type="button">页规格工具…</button>
+            <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnClearNotes" type="button">清空批注…</button>
+            <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnResetSpec" type="button">恢复原规格…</button>
+          </div>
+        </details>
+      </div>
+      <div class="tb-cluster">
+        <button class="ant-btn js-open-tools" id="btnSpecTools" title="页计划、网格、大纲等高级编辑">页规格工具 ▾</button>
+        <button class="ant-btn" id="btnGridDirect" title="直接打开网格拖拽">网格拖拽</button>
+        <button class="ant-btn" id="btnPagePlan" title="直接打开页计划">页计划</button>
+      </div>
+    </div>
+    <div class="tb-group" data-panel="export" hidden>
+      <button class="ant-btn ant-btn-primary" id="btnBuild" title="按当前生效规格生成出件数据并调用 InDesign">出件</button>
+      <button class="ant-btn" id="btnVerify" title="校验已有出件产物与回读">校验</button>
+      <button class="ant-btn" id="btnOpenOut" title="在文件管理器中打开产物目录">打开产物目录</button>
+    </div>
+
+    <div class="tb-spacer"></div>
+
+    <div class="tb-pager" id="tbPager">
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnFirstPage" title="回到开头">⏮</button>
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnPrevPage" title="上一页">上一页</button>
+      <span class="page-ind" id="pageIndicator">—</span>
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnNextPage" title="下一页">下一页</button>
+    </div>
+
+    <div class="tb-zoom" id="tbZoom">
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomOut" title="缩小">−</button>
+      <button class="zoom-val" id="zoomVal" title="点击恢复 100%">100%</button>
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomIn" title="放大">＋</button>
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFit" title="适应宽度">⤢</button>
+      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFitPage" title="整页适配">⛶</button>
+    </div>
+  </div>
+
   <!-- 主体：左导航＋页面结构 / 中预览 / 右上下文面板 -->
   <div class="app-body">
 
     <aside class="app-sider">
-      <div class="sider-label">工作流</div>
-      <ol class="step-menu" id="stepMenu">
-        <li class="step-item active" data-tab="generate" role="button" tabindex="0" title="审阅：预览与判断">
-          <span class="step-no">1</span>
-          <span class="step-txt">审阅</span>
-          <span class="step-desc">预览与判断</span>
-        </li>
-        <li class="step-item" data-tab="modify" role="button" tabindex="0" title="修改：批注与修正">
-          <span class="step-no">2</span>
-          <span class="step-txt">修改</span>
-          <span class="step-desc">批注与修正</span>
-        </li>
-        <li class="step-item" data-tab="merge" role="button" tabindex="0" title="并入：出件与校验">
-          <span class="step-no">3</span>
-          <span class="step-txt">并入</span>
-          <span class="step-desc">出件与校验</span>
-        </li>
-      </ol>
-
       <div class="sider-label sider-tree-label"><span>结构</span><span id="treeCount"></span></div>
       <div class="struct-tabs" id="structTabs">
         <button class="struct-tab active" data-struct="pages" type="button">本规格页面</button>
@@ -70,53 +110,6 @@
     </aside>
 
     <main class="app-main">
-      <!-- 工具条：当前阶段专用，数量受控，主按钮不溢出 -->
-      <div class="toolbar">
-        <div class="tb-group" data-panel="generate">
-          <button class="ant-btn" id="btnOpenSpec" title="重新读取当前页规格">重新加载规格</button>
-          <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
-          <button class="ant-btn ant-btn-primary" id="btnToModify" hidden>进入修改 →</button>
-          <button class="ant-btn js-open-tools" id="btnSpecTools" title="页计划、网格、大纲等高级编辑">页规格工具 ▾</button>
-          <button class="ant-btn" id="btnGridDirect" title="直接打开网格拖拽">网格拖拽</button>
-          <button class="ant-btn" id="btnPagePlan" title="直接打开页计划">页计划</button>
-        </div>
-        <div class="tb-group" data-panel="modify" hidden>
-          <button class="ant-btn ant-btn-primary" id="btnApplyNotes" title="应用已保存的批注并刷新预览">应用批注并刷新预览</button>
-          <button class="ant-btn" id="btnRefreshNotes" title="重新读取批注文件">刷新批注</button>
-          <button class="ant-btn" id="btnSpecDiff" title="查看当前副本与项目原规格的差异">查看差异</button>
-          <details class="more-menu" id="moreMenu">
-            <summary class="ant-btn">更多 ▾</summary>
-            <div class="more-list">
-              <button class="ant-btn ant-btn-sm js-open-tools" type="button">页规格工具…</button>
-              <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnClearNotes" type="button">清空批注…</button>
-              <button class="ant-btn ant-btn-sm ant-btn-dangerous" id="btnResetSpec" type="button">恢复原规格…</button>
-            </div>
-          </details>
-        </div>
-        <div class="tb-group" data-panel="merge" hidden>
-          <button class="ant-btn ant-btn-primary" id="btnBuild" title="按当前生效规格生成出件数据并调用 InDesign">出件</button>
-          <button class="ant-btn" id="btnVerify" title="校验已有出件产物与回读">校验</button>
-          <button class="ant-btn" id="btnOpenOut" title="在文件管理器中打开产物目录">打开产物目录</button>
-        </div>
-
-        <div class="tb-spacer"></div>
-
-        <div class="tb-pager" id="tbPager">
-          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnFirstPage" title="回到开头">⏮</button>
-          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnPrevPage" title="上一页">上一页</button>
-          <span class="page-ind" id="pageIndicator">—</span>
-          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnNextPage" title="下一页">下一页</button>
-        </div>
-
-        <div class="tb-zoom" id="tbZoom">
-          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomOut" title="缩小">−</button>
-          <button class="zoom-val" id="zoomVal" title="点击恢复 100%">100%</button>
-          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomIn" title="放大">＋</button>
-          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFit" title="适应宽度">⤢</button>
-          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFitPage" title="整页适配">⛶</button>
-        </div>
-      </div>
-
       <div class="workspace">
         <!-- 预览区：审阅／修改阶段共用 -->
         <div class="preview-area" id="previewArea">
@@ -134,6 +127,7 @@
             <div class="ant-spin"></div>
             <div class="load-text" id="previewMaskText">正在生成预览…</div>
           </div>
+          <button class="ant-btn ant-btn-sm clean-exit" id="btnExitClean" type="button" hidden>退出干净预览</button>
         </div>
 
         <!-- 并入阶段：结果视图，不在结果页重复摆预览 -->
@@ -300,8 +294,9 @@
 
     <div class="tool-pane" id="secGrid" hidden>
       <div class="sb-title">网格拖拽 <span class="sb-cnt" id="gridHint"></span></div>
+      <div class="grid-alert" id="gridAlert" hidden></div>
       <div id="gridBoard" class="grid-board"></div>
-      <div class="grid-tip">拖动块移动位置，拖右下角改尺寸；松手写回副本。图框按纵向分带定位，不参与网格拖拽。</div>
+      <div class="grid-tip">拖动块移动位置，拖右下角改尺寸；硬冲突（块—块占同一格）实时标红并禁止写回；软告警写回后在顶部提示，不遮挡界面。图框按纵向分带定位，不参与网格拖拽。</div>
     </div>
 
     <div class="tool-pane" id="secOutline" hidden>

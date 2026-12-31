@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
-"""S3-R2 网格反馈：硬冲突实时高亮／禁写、非阻塞提示、真实 A3 比例。"""
+"""S3-R2 网格反馈：硬冲突实时高亮／禁写、非阻塞提示、真实 A3 比例、快速与批量预览。"""
+import importlib.util
+import os
 import shutil
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,3 +78,61 @@ def test_node_grid_conflict_probe():
                        capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
     assert "grid_conflict_probe: OK" in r.stdout
+
+
+def test_preview_script_no_pdf_fast_path():
+    tmp = tempfile.mkdtemp(prefix="aal-s3r2-preview-")
+    try:
+        spec = ROOT / "inputs" / "页规格" / "spec-ch2-B.json"
+        r = subprocess.run(
+            [sys.executable, "-X", "utf8",
+             str(ROOT / "scripts" / "生成预览.py"), str(spec), tmp, "--no-pdf"],
+            capture_output=True, text=True, encoding="utf-8", timeout=60,
+        )
+        assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+        assert (Path(tmp) / "预览.html").is_file()
+        assert (Path(tmp) / "排布指标.json").is_file()
+        assert not (Path(tmp) / "预览.pdf").exists(), "快速路径不应生成 PDF"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_act_preview_defaults_no_pdf_and_opt_in(monkeypatch):
+    p = os.path.join(ROOT, "src", "aal_ui", "server.py")
+    spec = importlib.util.spec_from_file_location("aal_ui_server_s3r2", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    calls = []
+
+    def fake_run(script, args, timeout=120):
+        calls.append((script, list(args)))
+        return 0, "ok"
+
+    monkeypatch.setattr(mod, "_run", fake_run)
+    base = Path(ROOT) / "outputs" / "_测试临时"
+    base.mkdir(parents=True, exist_ok=True)
+    tmpdir = Path(tempfile.mkdtemp(prefix="ui-s3r2-preview-", dir=str(base)))
+    try:
+        outdir = os.path.relpath(tmpdir, ROOT).replace(os.sep, "/")
+        res = mod.act_preview({"outdir": outdir})
+        assert res["ok"] is True and res["pdf"] is False
+        assert calls[-1][0] == "生成预览.py" and "--no-pdf" in calls[-1][1]
+        res2 = mod.act_preview({"outdir": outdir, "pdf": True})
+        assert res2["pdf"] is True
+        assert "--no-pdf" not in calls[-1][1]
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def test_batch_preview_debounce_and_manual_refresh_wired():
+    html = _html()
+    js = _js()
+    assert 'id="btnRefreshPreview"' in html
+    assert "function schedulePreview(delay)" in js
+    assert "function markPreviewDirty(msg)" in js
+    assert "async function flushPreview(force)" in js
+    assert "$('#btnRefreshPreview').onclick = () => flushPreview(true);" in js
+    drag = js[js.index("function beginDrag("):js.index("/* ============================ 大纲编辑")]
+    assert "markPreviewDirty();" in drag
+    assert "await doPreview();" not in drag
+    assert "S.previewDirty" in js

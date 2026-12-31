@@ -24,6 +24,8 @@ const S = {
   curPage: '',          // 当前预览页（单页显示，S3-R1）
   previewBusy: false,   // 预览生成中（只冻结预览区，S3-R1）
   previewSeq: 0,        // 预览请求序号，防旧响应覆盖新预览
+  previewDirty: false,  // 有改动尚未生成预览（S3-R2 #20 批量刷新）
+  previewTimer: null,   // 防抖计时器
   outline: null,        // 最近一次大纲树（左栏覆盖缺口与编辑共用）
   structMode: 'pages',  // 左栏结构：pages 本规格页面 / outline 全本大纲
   lastReport: '',
@@ -154,7 +156,8 @@ function setPhase(p) {
   const gen = p === 'generate', mod = p === 'modify', mg = p === 'merge';
   [['#secSpec', gen], ['#secPages', gen], ['#secNotesSummary', gen], ['#secNext', gen],
     ['#secEdit', mod], ['#secNotes', mod], ['#secResult', mg],
-    ['#previewArea', !mg], ['#resultArea', mg], ['#tbZoom', !mg], ['#tbPager', !mg]].forEach(([sel, on]) => {
+    ['#previewArea', !mg], ['#resultArea', mg], ['#tbZoom', !mg], ['#tbPager', !mg],
+    ['#btnRefreshPreview', !mg]].forEach(([sel, on]) => {
     const el = $(sel);
     if (el) el.hidden = !on;
   });
@@ -884,14 +887,14 @@ function beginDrag(ev, bi) {
       if (!r.ok) throw new Error(r.error || '拖拽写回失败');
       await loadSpec();
       S.lastReport = '';
-      await doPreview();
       const g = r.grid || {};
       status('已写回 c' + g.col + '+' + g.span + ' r' + g.row + '+' + g.rows
-        + (r.clamped ? '（已夹紧到网格内）' : ''), 'ok');
+        + (r.clamped ? '（已夹紧到网格内）' : '') + '；预览将自动刷新，也可点「刷新预览」', 'ok');
       if ((r.warnings || []).length) {
         showGridAlert('soft', '已写回；版式告警 ' + r.warnings.length + ' 条：'
           + r.warnings.join('；'));
       }
+      markPreviewDirty();
     } catch (e) {
       renderGridBoard();
       status('拖拽写回失败：' + e.message, 'err');
@@ -1272,10 +1275,42 @@ function scrollToPage(pid, block, item) {
   } catch (_) { /* ignore */ }
 }
 
+/* S3-R2 #20：多次改动合并一次预览（防抖）＋手动刷新；#21 预览走服务端快速路径（无 PDF）。 */
+function schedulePreview(delay) {
+  if (S.previewTimer) clearTimeout(S.previewTimer);
+  S.previewTimer = setTimeout(() => {
+    S.previewTimer = null;
+    flushPreview(false);
+  }, delay == null ? 450 : delay);
+}
+
+function markPreviewDirty(msg) {
+  S.previewDirty = true;
+  syncStageUi();
+  if (msg) status(msg, 'busy');
+  schedulePreview(450);
+}
+
+async function flushPreview(force) {
+  if (S.previewTimer) {
+    clearTimeout(S.previewTimer);
+    S.previewTimer = null;
+  }
+  if (S.previewBusy) {
+    schedulePreview(600);
+    return;
+  }
+  if (!S.previewDirty && !force) return;
+  S.previewDirty = false;
+  syncStageUi();
+  await doPreview();
+}
+
 /* ============================ 生成：预览 ============================ */
 async function doPreview() {
   if (S.previewBusy) return;
   const seq = ++S.previewSeq;
+  S.previewDirty = false;
   busyPreview(true, '正在生成预览…');
   try {
     const r = await post('/api/generate/preview', {});
@@ -1317,6 +1352,7 @@ async function doPreview() {
     status('预览已生成 · ' + (S.metrics.pages || []).length + ' 页', 'ok');
   } catch (e) {
     if (seq !== S.previewSeq) return;
+    S.previewDirty = true;
     status('预览失败：' + e.message, 'err');
   } finally {
     if (seq === S.previewSeq) busyPreview(false);
@@ -1933,6 +1969,14 @@ function syncStageUi() {
   }
   const bm = $('#btnToModify');
   if (bm) bm.hidden = !(S.phase === 'generate' && S.hasPreview);
+  const rp = $('#btnRefreshPreview');
+  if (rp) {
+    rp.disabled = !!S.previewBusy;
+    rp.textContent = S.previewDirty ? '刷新预览 •' : '刷新预览';
+    rp.title = S.previewDirty
+      ? '有改动尚未生成预览；点击立即刷新（也会自动刷新）'
+      : '重新生成当前预览（不生成 PDF）';
+  }
   const pb = !!S.previewBusy;
   ['#btnPreview', '#btnOpenSpec', '#btnToModify', '#btnSpecTools',
     '#btnGridDirect', '#btnPagePlan'].forEach((sel) => {
@@ -2265,6 +2309,7 @@ async function openOutputDir() {
 }
 
 $('#btnPreview').onclick = doPreview;
+$('#btnRefreshPreview').onclick = () => flushPreview(true);
 $('#btnToModify').onclick = () => setPhase('modify');
 $('#btnRefreshProposal').onclick = loadProposals;
 $('#btnBatchApprove').onclick = () => decideProposals('approve');

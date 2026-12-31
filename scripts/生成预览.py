@@ -2,7 +2,8 @@
 """生成 M1 预览：页规格 → HTML、PDF、排布指标表。
 
 用法：
-    python 生成预览.py <页规格.json> <输出目录>
+    python 生成预览.py <页规格.json> <输出目录> [--no-pdf]
+    --no-pdf 仅出 HTML＋排布指标（工作台交互预览快速路径）；默认仍出 PDF。
 """
 import json
 import os
@@ -22,7 +23,11 @@ def to_pdf(html_path, pdf_path):
 
 
 def main():
-    spec_path, out_dir = sys.argv[1], sys.argv[2]
+    args = [a for a in sys.argv[1:] if a != "--no-pdf"]
+    no_pdf = "--no-pdf" in sys.argv[1:]
+    if len(args) < 2:
+        raise SystemExit("用法：生成预览.py <页规格.json> <输出目录> [--no-pdf]")
+    spec_path, out_dir = args[0], args[1]
     os.makedirs(out_dir, exist_ok=True)
     tk = theme.Tokens.load()
     spec = pagespec.load(spec_path)
@@ -33,9 +38,12 @@ def main():
                   tokens=tk)
     print("HTML:", html_path)
 
-    pdf_path = os.path.join(out_dir, "预览.pdf")
-    ok, err = to_pdf(html_path, pdf_path)
-    print("PDF:", pdf_path, "ok" if ok else ("跳过/" + err))
+    if no_pdf:
+        print("PDF: 跳过（--no-pdf，工作台交互预览快速路径）")
+    else:
+        pdf_path = os.path.join(out_dir, "预览.pdf")
+        ok, err = to_pdf(html_path, pdf_path)
+        print("PDF:", pdf_path, "ok" if ok else ("跳过/" + err))
 
     pages = pagespec.resolve(spec, tk)
     metrics = []

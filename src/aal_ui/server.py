@@ -282,11 +282,16 @@ def act_preview(body):
     spec_path = _safe(body.get("spec") or STATE.spec, must_exist=True)
     out_dir = _safe(body.get("outdir") or os.path.join(STATE.workdir, "预览B"), write=True)
     os.makedirs(out_dir, exist_ok=True)
-    code, out = _run("生成预览.py", [spec_path, out_dir])
+    # 交互预览默认只出 HTML＋排布指标（快速路径）；PDF 仅在显式 pdf=true 时生成。
+    want_pdf = bool(body.get("pdf"))
+    cmd_args = [spec_path, out_dir]
+    if not want_pdf:
+        cmd_args.append("--no-pdf")
+    code, out = _run("生成预览.py", cmd_args)
     metrics = _read_json(os.path.join(out_dir, "排布指标.json"), {"pages": []})
     return {"ok": code == 0, "code": code, "log": out[-3000:],
             "html": _rel(os.path.join(out_dir, "预览.html")),
-            "metrics": metrics}
+            "metrics": metrics, "pdf": want_pdf}
 
 
 def act_notes_apply(body):

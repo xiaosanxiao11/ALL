@@ -44,7 +44,7 @@ def test_appjs_uses_view_state_and_clean_preview():
     assert "S.view !== 'edit' || !S.notesLoaded" in js
     assert "if (S.cleanPreview)" in js
     # 选择/批注在编辑视图直接可用，不再需要切到“修改”阶段
-    assert "if (S.view !== 'edit' || S.cleanPreview || S.gridEdit) return;" in js
+    assert "if (S.view !== 'edit' || S.cleanPreview) return;" in js
 
 
 def test_css_has_view_and_clean_preview_rules():

@@ -475,6 +475,16 @@ function positionGridHandle(handle, cand, dim) {
   handle.style.top = ((cand.row + cand.rows) * cellH) + 'mm';
 }
 
+/* S3-R6：figure 块由 vband 纵向定位，用渲染后的 top／height 换算网格行，仅作手柄与冲突占用用 */
+function figureGridPos(el, dim) {
+  const cellH = dim.h / GRID_ROWS;
+  const top = parseFloat(el && el.style.top) || 0;
+  const h = parseFloat(el && el.style.height) || cellH;
+  const row = Math.max(0, Math.min(GRID_ROWS - 1, Math.round((top - dim.top) / cellH)));
+  const rows = Math.max(1, Math.min(GRID_ROWS - row, Math.round(h / cellH)));
+  return { row, rows };
+}
+
 function syncGridSelection() {
   const d = previewDoc();
   if (!d) return;
@@ -491,15 +501,20 @@ function syncGridSelection() {
   el.classList.add('aal-grid-selected');
   const sh = currentSheet();
   const b = sh && (sh.blocks || [])[S.selBlock];
-  if (!b || b.role === 'figure' || typeof b.row !== 'number') return;
+  if (!b) return;
   const dim = gridDims();
+  let pos;
+  if (b.role === 'figure') {
+    pos = Object.assign({}, figureGridPos(el, dim), { col: b.col, span: b.span || 1 });
+  } else {
+    if (typeof b.row !== 'number') return;
+    pos = { col: b.col, row: b.row, span: b.span || 1, rows: b.rows || 1 };
+  }
   const handle = d.createElement('div');
   handle.className = 'aal-grid-handle';
   handle.dataset.page = pid;
   handle.dataset.block = String(S.selBlock);
-  positionGridHandle(handle, {
-    col: b.col, row: b.row, span: b.span || 1, rows: b.rows || 1,
-  }, dim);
+  positionGridHandle(handle, pos, dim);
   layer.appendChild(handle);
 }
 
@@ -508,8 +523,9 @@ function applyBlockStyle(el, b, dim) {
   const cellW = dim.w / GRID_COLS;
   const cellH = dim.h / GRID_ROWS;
   el.style.left = (dim.left + b.col * cellW) + 'mm';
-  el.style.top = (dim.top + b.row * cellH) + 'mm';
   el.style.width = ((b.span || 1) * cellW) + 'mm';
+  if (b.role === 'figure') return;   /* 图框纵向由 vband 决定，不随网格行改 top／height */
+  el.style.top = (dim.top + b.row * cellH) + 'mm';
   el.style.height = ((b.rows || 1) * cellH) + 'mm';
 }
 
@@ -608,7 +624,13 @@ function renderGridInfo() {
       + `<dt>选中块</dt><dd>#${S.selBlock} · ${esc(b.role || '')}</dd>`
       + `<dt>网格</dt><dd>${esc(grid)}</dd>`
       + `<dt>尺寸</dt><dd>${esc(bw.toFixed(1) + (bh != null ? ' × ' + bh.toFixed(1) : '') + ' mm')}</dd>`
+      + (b.role === 'figure' ? `<dt>纵向</dt><dd>vband ${esc(b.vband || 'main')}</dd>` : '')
       + '</dl>';
+    if (b.role === 'figure') {
+      html += '<div class="ctx-actions" id="figVbandActions">'
+        + ['top', 'main', 'bottom'].map((v) => `<button class="ant-btn ant-btn-sm${(b.vband || 'main') === v ? ' ant-btn-primary' : ''}" type="button" data-vband="${v}" title="图框纵向区间">${v}</button>`).join('')
+        + '</div><div class="grid-tip">图框按 vband 三档定位纵向；网格拖拽只改横向位置与栏宽。</div>';
+    }
     if (hint) hint.textContent = '#' + S.selBlock;
   } else {
     html += '<div class="grid-tip">' + (S.gridEdit
@@ -617,6 +639,22 @@ function renderGridInfo() {
     if (hint) hint.textContent = '';
   }
   box.innerHTML = html;
+  box.querySelectorAll('[data-vband]').forEach((btn) => {
+    btn.onclick = () => setFigureVband(sh.id, S.selBlock, btn.dataset.vband);
+  });
+}
+
+async function setFigureVband(page, bi, vband) {
+  try {
+    const r = await post('/api/spec/block', { page, block: bi, vband });
+    if (!r.ok) throw new Error(r.error || '切换 vband 失败');
+    status('图框纵向位置：' + vband, 'ok');
+    await loadSpec();
+    ensureGridOverlay();
+    if (S.hasPreview) markPreviewDirty();
+  } catch (e) {
+    status('切换 vband 失败：' + e.message, 'err');
+  }
 }
 
 function hookFrameGrid(doc) {
@@ -662,10 +700,12 @@ function startPreviewGridDrag(doc, pid, bi, isHandle, ev) {
   const cellH = rect.height / GRID_ROWS;
   const startX = ev.clientX;
   const startY = ev.clientY;
+  const isFigure = b.role === 'figure';
+  const figPos = isFigure ? figureGridPos(el, dim) : null;
   const startCol = b.col;
-  const startRow = b.row;
+  const startRow = isFigure ? figPos.row : b.row;
   const startSpan = b.span || 1;
-  const startRows = b.rows || 1;
+  const startRows = isFigure ? figPos.rows : (b.rows || 1);
   let lastCand = null;
   let lastConf = null;
   const move = (e) => {
@@ -677,15 +717,16 @@ function startPreviewGridDrag(doc, pid, bi, isHandle, ev) {
     let rows = startRows;
     if (isHandle) {
       span = Math.max(1, Math.min(GRID_COLS - startCol, Math.round(startSpan + dx / cellW)));
-      rows = Math.max(1, Math.min(GRID_ROWS - startRow, Math.round(startRows + dy / cellH)));
+      if (!isFigure) rows = Math.max(1, Math.min(GRID_ROWS - startRow, Math.round(startRows + dy / cellH)));
     } else {
       col = Math.max(0, Math.min(GRID_COLS - span, Math.round(startCol + dx / cellW)));
-      row = Math.max(0, Math.min(GRID_ROWS - rows, Math.round(startRow + dy / cellH)));
+      if (!isFigure) row = Math.max(0, Math.min(GRID_ROWS - rows, Math.round(startRow + dy / cellH)));
     }
     lastCand = { col, row, span, rows };
     lastConf = gridConflicts(sh, bi, lastCand);
-    applyBlockStyle(el, lastCand, dim);
-    positionGridHandle(doc.querySelector('.aal-grid-handle'), lastCand, dim);
+    applyBlockStyle(el, isFigure ? { col, span, role: 'figure' } : lastCand, dim);
+    const hp = isFigure ? { col, span, row: startRow, rows: startRows } : lastCand;
+    positionGridHandle(doc.querySelector('.aal-grid-handle'), hp, dim);
     paintPreviewGridConflict(lastConf, bi);
     if (lastConf.blocks.length) {
       showPreviewGridAlert('hard', '硬冲突：与块 ' + lastConf.blocks.join('、')
@@ -708,11 +749,17 @@ function startPreviewGridDrag(doc, pid, bi, isHandle, ev) {
       return;
     }
     try {
-      const body = isHandle
-        ? { page: pid, block: bi, x: startCol / GRID_COLS, y: startRow / GRID_ROWS,
-            span: lastCand.span, rows: lastCand.rows }
-        : { page: pid, block: bi, x: lastCand.col / GRID_COLS, y: lastCand.row / GRID_ROWS };
-      const r = await post('/api/spec/drag', body);
+      let r;
+      if (isFigure) {
+        /* 图框不改契约：横向位置与跨栏走既有 spec/block（纵向由 vband 三档控制） */
+        r = await post('/api/spec/block', { page: pid, block: bi, col: lastCand.col, span: lastCand.span });
+      } else {
+        const body = isHandle
+          ? { page: pid, block: bi, x: startCol / GRID_COLS, y: startRow / GRID_ROWS,
+              span: lastCand.span, rows: lastCand.rows }
+          : { page: pid, block: bi, x: lastCand.col / GRID_COLS, y: lastCand.row / GRID_ROWS };
+        r = await post('/api/spec/drag', body);
+      }
       if (!r.ok) throw new Error(r.error || '拖拽写回失败');
       await loadSpec();
       S.lastReport = '';
@@ -729,8 +776,8 @@ function startPreviewGridDrag(doc, pid, bi, isHandle, ev) {
       } else {
         showPreviewGridAlert('', '');
       }
-      status('已写回 c' + g.col + '+' + g.span + ' r' + g.row + '+' + g.rows
-        + '；预览将自动刷新', 'ok');
+      status(isFigure ? ('已写回图框 c' + lastCand.col + '+' + lastCand.span + '；预览将自动刷新')
+        : ('已写回 c' + g.col + '+' + g.span + ' r' + g.row + '+' + g.rows + '；预览将自动刷新'), 'ok');
       markPreviewDirty();
     } catch (e) {
       applyBlockStyle(el, b, dim);
@@ -1904,8 +1951,10 @@ function hookFrameSelection(doc) {
     }, 0);
   }, true);
   doc.addEventListener('click', (e) => {
-    if (S.view !== 'edit' || S.cleanPreview || S.gridEdit) return;
+    if (S.view !== 'edit' || S.cleanPreview) return;
     const it = e.target && e.target.closest ? e.target.closest('.item') : null;
+    /* 网格编辑下块由 hookFrameGrid 处理；只放行图注（figure_caption）便于改图注 */
+    if (S.gridEdit && !(it && it.dataset.role === 'figure_caption')) return;
     const blk = e.target && e.target.closest ? e.target.closest('.blk') : null;
     const host = it || blk;
     if (!host) return;

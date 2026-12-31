@@ -403,12 +403,19 @@ def _history_op(action, page, body, before, after):
             bb = blocks_b[bi] if bi < len(blocks_b) else {}
             ba = blocks_a[bi]
             changed = {}
-            for k in ("col", "span", "row", "rows"):
+            for k in ("col", "span", "row", "rows", "vband"):
                 if bb.get(k) != ba.get(k):
                     changed[k] = [bb.get(k), ba.get(k)]
             detail.update({"block": bi, "role": ba.get("role"), "changed": changed,
                            "changed_fields": sorted(changed)})
-            if changed:
+            if ba.get("role") == "figure":
+                if "vband" in changed and len(changed) == 1:
+                    summary = "改图框 %s·块%s（vband %s→%s）" % (
+                        page, bi, changed["vband"][0], changed["vband"][1])
+                elif changed:
+                    summary = "改图框 %s·块%s（c%s+%s → c%s+%s）" % (
+                        page, bi, bb.get("col"), bb.get("span"), ba.get("col"), ba.get("span"))
+            elif changed:
                 def _fmt(b):
                     g = "c%s+%s" % (b.get("col"), b.get("span"))
                     if b.get("row") is not None:
@@ -1008,10 +1015,14 @@ def act_edit_block(body):
     except (TypeError, ValueError):
         raise ValueError("block 必须是整数下标") from None
     edits = {k: body.get(k) for k in ("col", "span", "row", "rows") if k in body}
-    if not edits:
-        raise ValueError("没有可编辑字段（col／span／row／rows）")
+    vband = body.get("vband") if "vband" in body else None
+    if not edits and vband is None:
+        raise ValueError("没有可编辑字段（col／span／row／rows／vband）")
     if any(not isinstance(v, int) or isinstance(v, bool) for v in edits.values()):
         raise ValueError("col／span／row／rows 必须为整数")
+    if vband is not None:
+        if not isinstance(vband, str) or vband not in ("top", "main", "bottom"):
+            raise ValueError("vband 只支持 top／main／bottom")
     spec = _read_json(STATE.spec, {})
     if not spec:
         raise ValueError("读不到当前页规格：%s" % _rel(STATE.spec))
@@ -1025,6 +1036,10 @@ def act_edit_block(body):
     blk = blocks[block_i]
     if blk.get("role") == "figure" and any(k in edits for k in ("row", "rows")):
         raise ValueError("figure 块不支持修改 row／rows")
+    if vband is not None:
+        if blk.get("role") != "figure":
+            raise ValueError("vband 只属于 figure 块")
+        edits["vband"] = vband
     blk.update(edits)
     tk = tokens_of()
     pagespec.validate(new_spec, tk)

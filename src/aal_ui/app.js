@@ -153,7 +153,7 @@ function setView(v) {
   const exp = S.view === 'export';
   document.body.classList.toggle('view-edit', edit);
   document.body.classList.toggle('view-export', exp);
-  $$('.view-btn').forEach((b) => {
+  $$('#viewSwitch .view-btn').forEach((b) => {
     const on = b.dataset.view === S.view;
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -2910,6 +2910,7 @@ window.addEventListener('resize', () => {
 /* 启动 */
 (async function init() {
   setView('edit');
+  setPreviewMode('edit');
   setStructMode('pages');
   status('就绪');
   await loadSpec();
@@ -2917,5 +2918,6 @@ window.addEventListener('resize', () => {
   await loadStatus();
   await loadProposals();
   syncStageUi();
-  status(viewText(), S.spec ? 'ok' : 'err');
+  if (S.spec) await doPreview();   // 首次进入默认生成预览
+  else status(viewText(), 'err');
 })();

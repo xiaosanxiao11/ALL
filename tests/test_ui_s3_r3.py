@@ -60,7 +60,9 @@ def test_init_loads_notes_and_edit_view_by_default():
     js = _js()
     init = js[js.index("(async function init()"):]
     assert "setView('edit');" in init
+    assert "setPreviewMode('edit');" in init
     assert "await loadNotes({ silent: true });" in init
+    assert "if (S.spec) await doPreview();" in init
 
 
 def test_toolbar_regrouped_and_preview_mode_switch_in_top_bar():

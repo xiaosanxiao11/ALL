@@ -18,8 +18,14 @@ const S = {
   phase: 'generate',
   zoom: 1,
   fitMode: false,       // 适应宽度模式：窗口变化时自动重算
+  fitPageMode: false,   // 整页适配模式（S3-R1）：同时适配宽高
   baseW: 0,             // 预览页 100% 时的像素宽
   baseH: 0,
+  curPage: '',          // 当前预览页（单页显示，S3-R1）
+  previewBusy: false,   // 预览生成中（只冻结预览区，S3-R1）
+  previewSeq: 0,        // 预览请求序号，防旧响应覆盖新预览
+  outline: null,        // 最近一次大纲树（左栏覆盖缺口与编辑共用）
+  structMode: 'pages',  // 左栏结构：pages 本规格页面 / outline 全本大纲
   lastReport: '',
   lastVerifyOk: null,
   context: null,
@@ -50,6 +56,17 @@ function busy(on, text) {
   $('#overlay').hidden = !on;
   if (text) $('#overlayText').textContent = text;
   if (on) status(text || '处理中…', 'busy');
+}
+
+/* S3-R1 #8：生成预览只冻结预览区，不遮挡左右栏与工具条。 */
+function busyPreview(on, text) {
+  S.previewBusy = !!on;
+  const mask = $('#previewMask');
+  if (mask) mask.hidden = !on;
+  const t = $('#previewMaskText');
+  if (t && text) t.textContent = text;
+  if (on) status(text || '正在生成预览…', 'busy');
+  syncStageUi();
 }
 
 function drawer(title, body) {
@@ -137,13 +154,14 @@ function setPhase(p) {
   const gen = p === 'generate', mod = p === 'modify', mg = p === 'merge';
   [['#secSpec', gen], ['#secPages', gen], ['#secNotesSummary', gen], ['#secNext', gen],
     ['#secEdit', mod], ['#secNotes', mod], ['#secResult', mg],
-    ['#previewArea', !mg], ['#resultArea', mg], ['#tbZoom', !mg]].forEach(([sel, on]) => {
+    ['#previewArea', !mg], ['#resultArea', mg], ['#tbZoom', !mg], ['#tbPager', !mg]].forEach(([sel, on]) => {
     const el = $(sel);
     if (el) el.hidden = !on;
   });
   $('#sideTitle').textContent = { generate: '审阅', modify: '审校修改', merge: '结果' }[p] || '属性';
   if (p === 'modify') loadNotes();
   if (p === 'merge') loadStatus();
+  if (p !== 'merge') { updatePager(); renderPagePanel(); }
   syncStageUi();
   status(phaseText(p));
 }
@@ -171,7 +189,7 @@ function applyZoom(z, opts) {
   // 上限 2.5、下限 0.25：超过上限时 WebView2 会接管整页缩放，
   // 表现为整个界面（含标题栏、左右面板）一起变大，必须卡住。
   S.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
-  if (!o.silent) S.fitMode = false;
+  if (!o.silent) { S.fitMode = false; S.fitPageMode = false; }
   $('#zoomVal').textContent = Math.round(S.zoom * 100) + '%';
 
   const stage = $('#previewStage');
@@ -202,13 +220,31 @@ function hookFrameWheel(doc) {
   if (!doc || doc.__aalWheelHooked) return;
   doc.__aalWheelHooked = true;
   doc.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey) return;
+    if (e.ctrlKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      applyZoom(S.zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+      return;
+    }
+    // S3-R1 #1：预览内滚轮翻页（一次手势一页；首尾停住）
+    if (Math.abs(e.deltaY) < 4) return;
     e.preventDefault();
     e.stopPropagation();
-    applyZoom(S.zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+    wheelStep(e.deltaY > 0 ? 1 : -1);
   }, { passive: false, capture: true });
   // 兜底：拦掉 iframe 内的整页缩放快捷键
   doc.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) {
+      if (['PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === 'PageDown') stepPage(1);
+        else if (e.key === 'PageUp') stepPage(-1);
+        else if (e.key === 'Home') goFirstPage();
+        else goLastPage();
+      }
+      return;
+    }
     if (!(e.ctrlKey || e.metaKey)) return;
     if (!['+', '=', '-', '_', '0'].includes(e.key)) return;
     e.preventDefault();
@@ -223,7 +259,7 @@ function measureBase() {
   const f = $('#previewFrame');
   try {
     const d = f.contentDocument;
-    const pg = d && d.querySelector('.page');
+      const pg = d && (d.querySelector('.page.aal-cur') || d.querySelector('.page'));
     if (pg) {
       const r = pg.getBoundingClientRect();
       // 清掉可能残留的 zoom 再量
@@ -252,6 +288,241 @@ function zoomFit() {
 }
 
 /* ============================ 页规格 ============================ */
+/* ============================ S3-R1：单页预览与翻页 ============================ */
+function pageIds() {
+  const sheets = (S.spec && S.spec.sheets) || [];
+  return sheets.map((sh) => sh.id);
+}
+
+function currentSheet() {
+  const sheets = (S.spec && S.spec.sheets) || [];
+  return sheets.find((sh) => sh.id === S.curPage)
+    || sheets.find((sh) => sh.id === S.selPage)
+    || sheets[0] || null;
+}
+
+function applyPageView() {
+  const d = previewDoc();
+  if (!d) return;
+  try {
+    let st = d.getElementById('aalPageStyle');
+    if (!st) {
+      st = d.createElement('style');
+      st.id = 'aalPageStyle';
+      st.textContent = '.page{display:none !important;}'
+        + '.page.aal-cur{display:block !important;margin:0 auto !important;}'
+        + 'html,body{overflow:hidden !important;}';
+      d.head.appendChild(st);
+    }
+    const pages = Array.from(d.querySelectorAll('.page'));
+    let found = false;
+    pages.forEach((p) => {
+      const on = p.id === S.curPage;
+      p.classList.toggle('aal-cur', on);
+      if (on) found = true;
+    });
+    if (!found && pages.length) {
+      pages[0].classList.add('aal-cur');
+      S.curPage = pages[0].id || S.curPage;
+    }
+  } catch (_) { /* iframe 未加载完成 */ }
+}
+
+function updatePager() {
+  const ids = pageIds();
+  const i = ids.indexOf(S.curPage);
+  const ind = $('#pageIndicator');
+  if (ind) ind.textContent = ids.length ? ('第 ' + (i >= 0 ? i + 1 : 1) + '/' + ids.length + ' 页') : '—';
+  const first = $('#btnFirstPage');
+  const prev = $('#btnPrevPage');
+  const next = $('#btnNextPage');
+  if (first) first.disabled = i <= 0;
+  if (prev) prev.disabled = i <= 0;
+  if (next) next.disabled = i < 0 || i >= ids.length - 1;
+}
+
+function pageMetrics(pid) {
+  const pages = (S.metrics && S.metrics.pages) || [];
+  return pages.find((p) => p.id === pid) || null;
+}
+
+function pageNotes(pid) {
+  return (S.notes || []).filter((n) => n.page === pid);
+}
+
+/* 本页告警定位：按告警文本中的角色匹配到块并高亮；匹配不到则高亮整页。 */
+function locateWarning(w, mp) {
+  const d = previewDoc();
+  const pid = S.curPage;
+  clearPreviewHighlight();
+  if (!d) {
+    status('本页告警：' + w, 'busy');
+    return;
+  }
+  const details = (mp && mp.detail) || [];
+  let bi = -1;
+  for (let i = 0; i < details.length; i += 1) {
+    const role = details[i] && details[i].role;
+    if (role && String(w).includes(role)) { bi = i; break; }
+  }
+  let el = null;
+  if (bi >= 0) el = d.querySelector(`.blk[data-page="${pid}"][data-block="${bi}"]`);
+  if (!el) el = d.querySelector(`.page[id="${pid}"]`);
+  if (el) {
+    el.classList.add('aal-target');
+    setTimeout(() => el.classList.remove('aal-target'), 2000);
+    status('已定位告警：' + w, 'busy');
+  } else {
+    status('本页告警：' + w, 'busy');
+  }
+}
+
+/* 右栏按当前页重排（S3-R1 #2）：当前页标题／页码 → 本页块数与告警 → 本页批注 → 折叠规格信息。 */
+function renderPagePanel() {
+  const box = $('#pageInfo');
+  const no = $('#pageNo');
+  if (!box) return;
+  const sh = currentSheet();
+  if (!sh) {
+    box.innerHTML = '<span class="muted">尚未加载页规格</span>';
+    if (no) no.textContent = '';
+    return;
+  }
+  const ids = pageIds();
+  const idx = ids.indexOf(sh.id);
+  const pid = sh.id;
+  if (no) no.textContent = ids.length ? ((idx + 1) + '/' + ids.length) : '';
+  const mp = pageMetrics(pid);
+  const warns = (mp && mp.warn) || [];
+  const notes = pageNotes(pid);
+  const title = [sh.section || '', sh.title || ''].filter(Boolean).join(' ');
+  let html = '<div class="page-info-title">' + esc(title || '（未命名页）') + '</div>';
+  html += '<div class="page-info-meta">' + esc(pid)
+    + ' · ' + ((sh.blocks || []).length) + ' 块'
+    + (mp ? ' · 告警 ' + warns.length + ' 条' : ' · 尚未生成预览')
+    + ' · 批注 ' + notes.length + ' 条</div>';
+  if (warns.length) {
+    html += '<div class="page-warn-list">' + warns.map((w, wi) =>
+      `<button class="page-warn" type="button" data-warn="${wi}" title="${esc(w)}">⚠ ${esc(w)}</button>`
+    ).join('') + '</div>';
+  }
+  if (notes.length) {
+    html += '<div class="page-note-list">' + notes.map((n, ni) =>
+      `<button class="page-note-row" type="button" data-note="${ni}" title="定位本页批注">`
+      + `<span class="note-tag">${esc(ACT_NAME[n.action] || n.action)}</span>`
+      + `<span>${esc((n.value || n.new || n.quote || '') + '').slice(0, 40)}</span></button>`
+    ).join('') + '</div>';
+  }
+  box.innerHTML = html;
+  box.querySelectorAll('.page-warn').forEach((b) => {
+    b.onclick = () => {
+      const w = warns[Number(b.dataset.warn)];
+      locateWarning(w, mp);
+    };
+  });
+  box.querySelectorAll('.page-note-row').forEach((b) => {
+    b.onclick = () => {
+      const n = notes[Number(b.dataset.note)];
+      if (!n) return;
+      scrollToPage(n.page, n.block != null ? n.block : null, n.item != null ? n.item : null);
+    };
+  });
+  // 接下来提示随当前页变化
+  const hint = $('#nextHint');
+  if (hint) {
+    if (!S.hasPreview) {
+      hint.textContent = '点「生成预览」后逐页审阅；生成只冻结预览区，左右栏仍可查看。';
+    } else if (warns.length) {
+      hint.textContent = '当前页有 ' + warns.length + ' 条告警；翻页继续审阅，或进入修改处理。';
+    } else if (notes.length) {
+      hint.textContent = '当前页有 ' + notes.length + ' 条批注；进入修改阶段应用并刷新预览。';
+    } else {
+      hint.textContent = '当前页无告警；可翻页继续审阅，或进入修改进行批注／改字。';
+    }
+  }
+}
+
+function setCurrentPage(pid, opts) {
+  const o = opts || {};
+  const ids = pageIds();
+  if (!ids.length) {
+    S.curPage = '';
+    updatePager();
+    renderPagePanel();
+    return;
+  }
+  let next = pid;
+  if (!ids.includes(next)) next = ids[0];
+  const changed = S.curPage !== next;
+  S.curPage = next;
+  if (changed) {
+    if (S.selPage !== next) {
+      S.selPage = next;
+      S.selBlock = -1;
+      S.selItem = null;
+      S.selRange = null;
+    }
+    applyPageView();
+    renderTree();
+    renderSelectionPanel();
+    closeNoteEditor();
+    if (o.keepHighlight !== true) clearPreviewHighlight();
+  }
+  updatePager();
+  renderPagePanel();
+  renderNotesSummary();
+}
+
+function stepPage(delta) {
+  const ids = pageIds();
+  if (!ids.length) return;
+  const i = ids.indexOf(S.curPage);
+  const next = Math.max(0, Math.min(ids.length - 1, (i < 0 ? 0 : i) + delta));
+  if (next === i) {
+    status(delta > 0 ? '已是最后一页' : '已是第一页', 'busy');
+    return;
+  }
+  setCurrentPage(ids[next]);
+  const sh = currentSheet();
+  status('第 ' + (next + 1) + '/' + ids.length + ' 页'
+    + (sh ? ' · ' + [sh.section || '', sh.title || ''].filter(Boolean).join(' ') : ''), 'ok');
+}
+
+let pageWheelLock = 0;
+function wheelStep(delta) {
+  const now = Date.now();
+  if (now - pageWheelLock < 320) return;
+  pageWheelLock = now;
+  stepPage(delta);
+}
+
+function goFirstPage() {
+  const ids = pageIds();
+  if (!ids.length) return;
+  setCurrentPage(ids[0]);
+  status('已回到开头（第 1/' + ids.length + ' 页）', 'ok');
+}
+
+function goLastPage() {
+  const ids = pageIds();
+  if (!ids.length) return;
+  setCurrentPage(ids[ids.length - 1]);
+  status('已到最后一页（第 ' + ids.length + '/' + ids.length + ' 页）', 'ok');
+}
+
+/* 整页适配：同时按预览区宽高缩放；与既有按宽适配 zoomFit 分开保留。 */
+function zoomFitPage() {
+  const area = $('#previewScroll');
+  if (!area || !S.baseW || !S.baseH) return;
+  S.fitMode = true;
+  S.fitPageMode = true;
+  const availW = area.clientWidth - 40;
+  const availH = (area.clientHeight || 0) - 40;
+  const z = availH > 0 ? Math.min(availW / S.baseW, availH / S.baseH) : availW / S.baseW;
+  applyZoom(z, { silent: true });
+  status('整页适配 ' + Math.round(S.zoom * 100) + '%');
+}
+
 async function loadSpec() {
   try {
     S.spec = await api('/api/spec');
@@ -262,6 +533,9 @@ async function loadSpec() {
     renderSpec();
     renderTree();
     renderGridBoard();
+    if (!S.curPage || !pageIds().includes(S.curPage)) S.curPage = pageIds()[0] || '';
+    updatePager();
+    renderPagePanel();
     loadOutline();
     renderSelectionPanel();
     renderNotesSummary();
@@ -284,6 +558,7 @@ function renderSpec() {
   $('#specInfo').innerHTML = '<dl class="kv">' + kv.map(
     ([k, v]) => `<dt>${esc(k)}</dt><dd title="${esc(v)}">${esc(v)}</dd>`).join('') + '</dl>';
   $('#docName').textContent = m['版本'] ? m['版本'] + '.json' : 'spec.json';
+  renderPagePanel();
 }
 
 function renderTree() {
@@ -330,12 +605,7 @@ function renderTree() {
       S.selBlock = -1;
       S.selItem = null;
       S.selRange = null;
-      clearPreviewHighlight();
-      renderSelectionPanel();
       closeNoteEditor();
-      pg.classList.toggle('open');
-      box.querySelectorAll('.tree-head').forEach((x) => x.classList.remove('sel'));
-      h.classList.add('sel');
       scrollToPage(pg.dataset.page);
     };
   });
@@ -346,11 +616,8 @@ function renderTree() {
       S.selBlock = Number(b.dataset.block);
       S.selItem = null;
       S.selRange = null;
-      clearPreviewHighlight();
-      renderSelectionPanel();
       closeNoteEditor();
-      box.querySelectorAll('.tree-blk').forEach((x) => x.classList.remove('sel'));
-      b.classList.add('sel');
+      renderTree();
       scrollToPage(b.dataset.page, b.dataset.block);
     };
     b.ondblclick = (e) => {
@@ -537,6 +804,8 @@ function beginDrag(ev, bi) {
 function renderOutline(data) {
   const sec = $('#secOutline');
   const box = $('#outlineTree');
+  S.outline = data || null;
+  renderLeftOutline(data);
   if (!sec || !box) return;
   if (!data || !data.chapters) {
     box.innerHTML = '<span class="muted">暂无大纲</span>';
@@ -567,6 +836,80 @@ function renderOutline(data) {
     </div>`;
   }).join('');
   bindOutline(box);
+}
+
+/* S3-R1 #7：左栏全本大纲导航；按节号匹配页规格，标出有／无页规格的覆盖缺口。 */
+function sectionPageMap() {
+  const map = {};
+  ((S.spec && S.spec.sheets) || []).forEach((sh) => {
+    const key = String(sh.section || '').trim();
+    if (key && !map[key]) map[key] = sh.id;
+  });
+  return map;
+}
+
+function renderLeftOutline(data) {
+  const box = $('#leftOutline');
+  const cov = $('#outlineCoverage');
+  if (!box) return;
+  if (!data || !data.chapters) {
+    box.innerHTML = '<div class="ant-empty-simple">暂无大纲</div>';
+    if (cov) cov.textContent = '';
+    return;
+  }
+  const map = sectionPageMap();
+  let total = 0;
+  let covered = 0;
+  const html = data.chapters.map((ch) => {
+    const secs = (ch.sections || []).map((sc) => {
+      total += 1;
+      const pid = map[String(sc.no || '').trim()] || '';
+      if (pid) covered += 1;
+      const cls = pid ? 'has-spec' : 'gap';
+      const tag = pid ? pid : '尚无页规格';
+      return `<div class="lo-sec ${cls}" data-section="${esc(sc.no)}" data-page="${esc(pid)}" title="${pid ? '点击跳到预览' : '尚无页规格（覆盖缺口）'}">`
+        + `<span class="lo-no">${esc(sc.no)}</span>`
+        + `<span class="lo-name">${esc(sc.name)}</span>`
+        + `<span class="lo-tag">${esc(tag)}</span></div>`;
+    }).join('');
+    return `<div class="lo-ch"><div class="lo-ch-head"><span class="lo-no">${esc(ch.no)}</span>`
+      + `<span class="lo-name">${esc(ch.name)}</span></div>${secs}</div>`;
+  }).join('');
+  box.innerHTML = html;
+  if (cov) cov.textContent = '有页规格 ' + covered + '/' + total + ' 节';
+  const tc = $('#treeCount');
+  if (tc && S.structMode === 'outline') tc.textContent = covered + '/' + total;
+  box.querySelectorAll('.lo-sec').forEach((el) => {
+    el.onclick = () => {
+      const pid = el.dataset.page;
+      if (pid) {
+        setCurrentPage(pid);
+        const sh = currentSheet();
+        status('已跳到 ' + pid + (sh ? ' · ' + [sh.section || '', sh.title || ''].filter(Boolean).join(' ') : ''), 'ok');
+      } else {
+        status('节 ' + (el.dataset.section || '') + ' 尚无页规格（S4 覆盖缺口）', 'busy');
+      }
+    };
+  });
+}
+
+function setStructMode(mode) {
+  S.structMode = mode === 'outline' ? 'outline' : 'pages';
+  $$('.struct-tab').forEach((b) => {
+    const on = b.dataset.struct === S.structMode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const pages = $('#treePages');
+  const outline = $('#leftOutlinePane');
+  if (pages) pages.hidden = S.structMode !== 'pages';
+  if (outline) outline.hidden = S.structMode !== 'outline';
+  if (S.structMode === 'outline') renderLeftOutline(S.outline);
+  else {
+    const tc = $('#treeCount');
+    const sheets = (S.spec && S.spec.sheets) || [];
+    if (tc) tc.textContent = sheets.length ? sheets.length + ' 页' : '';
+  }
 }
 
 function bindOutline(box) {
@@ -605,6 +948,7 @@ async function postOutline(body) {
   try {
     const r = await post('/api/outline', body);
     if (!r.ok) throw new Error(r.error || '大纲编辑失败');
+    S.outline = r.outline || S.outline;
     renderOutline(r.outline);
     status('大纲已更新 r' + r.revision + '（副本）', 'ok');
   } catch (e) {
@@ -615,6 +959,7 @@ async function postOutline(body) {
 async function loadOutline() {
   try {
     const r = await api('/api/outline/tree');
+    S.outline = r;
     renderOutline(r);
   } catch (e) {
     const box = $('#outlineTree');
@@ -797,6 +1142,14 @@ async function showSpecDiff() {
 }
 
 function scrollToPage(pid, block, item) {
+  if (!pid) return;
+  if (S.selPage !== pid) {
+    S.selPage = pid;
+    S.selBlock = -1;
+    S.selItem = null;
+    S.selRange = null;
+  }
+  setCurrentPage(pid, { keepHighlight: true });
   const f = $('#previewFrame');
   if (!f || $('#previewScroll').hidden) return;
   try {
@@ -819,9 +1172,12 @@ function scrollToPage(pid, block, item) {
 
 /* ============================ 生成：预览 ============================ */
 async function doPreview() {
-  busy(true, '正在生成预览…');
+  if (S.previewBusy) return;
+  const seq = ++S.previewSeq;
+  busyPreview(true, '正在生成预览…');
   try {
     const r = await post('/api/generate/preview', {});
+    if (seq !== S.previewSeq) return;   // 旧响应不覆盖新预览
     S.metrics = r.metrics || { pages: [] };
     if (!r.ok) {
       drawer('预览失败', r.log);
@@ -837,11 +1193,15 @@ async function doPreview() {
       f.src = '/api/preview-file?t=' + Date.now();
       setTimeout(res, 4000);          // 兜底
     });
+    if (seq !== S.previewSeq) return;
+    const ids = pageIds();
+    if (!S.curPage || !ids.includes(S.curPage)) S.curPage = S.selPage && ids.includes(S.selPage) ? S.selPage : (ids[0] || '');
+    applyPageView();
     measureBase();
     // iframe 加载完成后立刻挂钩，避免首次滚轮漏拦
     try { hookFrameWheel(f.contentDocument); } catch (_) { /* ignore */ }
     try { hookFrameSelection(f.contentDocument); } catch (_) { /* ignore */ }
-    if (S.fitMode) zoomFit();
+    if (S.fitMode) { if (S.fitPageMode) zoomFitPage(); else zoomFit(); }
     else applyZoom(1, { silent: true });
     S.hasPreview = true;
     S.selItem = null;
@@ -849,12 +1209,15 @@ async function doPreview() {
     renderSelectionPanel();
     closeNoteEditor();
     renderMetrics();
+    updatePager();
+    renderPagePanel();
     syncStageUi();
     status('预览已生成 · ' + (S.metrics.pages || []).length + ' 页', 'ok');
   } catch (e) {
+    if (seq !== S.previewSeq) return;
     status('预览失败：' + e.message, 'err');
   } finally {
-    busy(false);
+    if (seq === S.previewSeq) busyPreview(false);
   }
 }
 
@@ -871,13 +1234,17 @@ function renderMetrics() {
   if (sum) sum.textContent = pages.length + ' 页 · ' + warns + ' 条告警';
   $('#metricsList').innerHTML = pages.map((p) => {
     const n = (p.warn || []).length;
-    return `<div class="metric-row">
+    return `<div class="metric-row" data-page="${esc(p.id)}" title="点击跳到该页">
       <span class="mid">${esc(p.id)}</span>
       <span class="mtitle" title="${esc(p.title || '')}">${esc(p.title || '')}</span>
       ${n ? `<span class="warn-tag" title="${esc((p.warn || []).join('\n'))}">⚠${n}</span>` : ''}
       <span class="mval">${p.blocks} 块</span>
     </div>`;
   }).join('');
+  $('#metricsList').querySelectorAll('.metric-row').forEach((row) => {
+    row.onclick = () => setCurrentPage(row.dataset.page);
+  });
+  renderPagePanel();
 }
 
 /* ============================ 修改：批注 ============================ */
@@ -962,6 +1329,13 @@ function hookFrameSelection(doc) {
     S.selRole = blkRef ? (blkRef.dataset.role || '') : '';
     S.selItemRole = it ? (it.dataset.role || '') : '';
     S.selRange = readPreviewRange(it);
+    if (S.curPage !== page) {
+      S.curPage = page;
+      applyPageView();
+      updatePager();
+    }
+    renderPagePanel();
+    renderNotesSummary();
     doc.querySelectorAll('.aal-target').forEach((n) => n.classList.remove('aal-target'));
     host.classList.add('aal-target');
     renderTree();
@@ -1078,17 +1452,25 @@ function renderNotesSummary() {
     box.innerHTML = '<span class="muted">加载中…</span>';
     return;
   }
-  if (!S.notes.length) {
-    box.innerHTML = '<span class="muted">暂无已保存批注</span>';
+  const pid = S.curPage || S.selPage;
+  const list = S.notes.filter((n) => !pid || n.page === pid);
+  if (!list.length) {
+    box.innerHTML = '<span class="muted">本页暂无已保存批注'
+      + (S.notes.length ? '（全书 ' + S.notes.length + ' 条）' : '') + '</span>';
     return;
   }
-  const perPage = {};
-  S.notes.forEach((n) => { perPage[n.page] = (perPage[n.page] || 0) + 1; });
-  const parts = Object.keys(perPage).map((k) => k + ' ' + perPage[k] + ' 条').join('、');
   const state = S.notesApplied ? '已应用' : '已保存、尚未应用';
-  box.innerHTML = `<div class="grid-tip" style="margin-top:0">${esc(S.notes.length + ' 条' + state + '：' + parts)}。`
-    + (S.notesApplied ? '可继续在修改阶段新增批注并重新应用。' : '尚未应用不影响当前预览；应用会写入副本并重预览。')
-    + '</div>';
+  box.innerHTML = `<div class="grid-tip" style="margin-top:0">本页 ${esc(list.length + ' 条' + state)}`
+    + (S.notes.length > list.length ? '（全书 ' + S.notes.length + ' 条）' : '') + '。</div>'
+    + list.map((n, i) => `<button class="page-note-row" type="button" data-note="${i}">`
+      + `<span class="note-tag">${esc(ACT_NAME[n.action] || n.action)}</span>`
+      + `<span>${esc(String(n.value || n.new || n.quote || '').slice(0, 40))}</span></button>`).join('');
+  box.querySelectorAll('.page-note-row').forEach((b) => {
+    b.onclick = () => {
+      const n = list[Number(b.dataset.note)];
+      if (n) scrollToPage(n.page, n.block != null ? n.block : null, n.item != null ? n.item : null);
+    };
+  });
 }
 
 function renderNotes() {
@@ -1101,7 +1483,10 @@ function renderNotes() {
     box.innerHTML = '<div class="grid-tip" style="margin-top:0">暂无批注。在左侧预览中点选页、块或文字项后，用上方动作加入。</div>';
     return;
   }
-  box.innerHTML = S.notes.map((n, i) => {
+  // 修改阶段仍以当前页优先：本页批注排前，其余保持原顺序。
+  const ordered = S.notes.map((n, i) => ({ n, i }))
+    .sort((a, b) => ((a.n.page === S.curPage ? 0 : 1) - (b.n.page === S.curPage ? 0 : 1)) || (a.i - b.i));
+  box.innerHTML = ordered.map(({ n, i }) => {
     const isAp = n.action === 'approve';
     let body;
     if (isAp) body = '（批准通过）';
@@ -1109,7 +1494,8 @@ function renderNotes() {
     else if (n.action === 'replace_range') body = `${esc(n.quote || '')} → ${esc(n.new)}`;
     else body = esc(n.value || '');
     const pos = [n.page, n.block != null ? '块' + n.block : '',
-                 n.item != null ? '项' + n.item : ''].filter(Boolean).join(' · ');
+                 n.item != null ? '项' + n.item : ''].filter(Boolean).join(' · ')
+      + (S.curPage && n.page === S.curPage ? ' · 本页' : '');
     return `<div class="note-item ${isAp ? 'is-approve' : ''}">
       <div class="note-meta">
         <span class="note-tag">${esc(ACT_NAME[n.action] || n.action)}</span>
@@ -1445,13 +1831,23 @@ function syncStageUi() {
   }
   const bm = $('#btnToModify');
   if (bm) bm.hidden = !(S.phase === 'generate' && S.hasPreview);
+  const pb = !!S.previewBusy;
+  ['#btnPreview', '#btnOpenSpec', '#btnToModify', '#btnSpecTools',
+    '#btnGridDirect', '#btnPagePlan'].forEach((sel) => {
+    const el = $(sel);
+    if (!el) return;
+    if (!el.dataset.baseTitle) el.dataset.baseTitle = el.title || '';
+    el.disabled = pb;
+    el.title = pb ? '正在生成预览，稍后再操作' : (el.dataset.baseTitle || '');
+  });
 
   const apply = $('#btnApplyNotes');
   if (apply) {
     const canApply = S.phase === 'modify' && S.notesLoaded && S.notes.length > 0 && !S.notesApplied;
-    apply.disabled = !canApply;
-    apply.title = S.notesApplied ? '这些批注已应用；新增或修改批注后可再次应用'
-      : (!S.notes.length ? '先在预览中点选对象并加入批注' : '应用已保存的批注并刷新预览');
+    apply.disabled = !canApply || pb;
+    apply.title = pb ? '正在生成预览，稍后再操作'
+      : (S.notesApplied ? '这些批注已应用；新增或修改批注后可再次应用'
+        : (!S.notes.length ? '先在预览中点选对象并加入批注' : '应用已保存的批注并刷新预览'));
   }
   const build = $('#btnBuild');
   const verify = $('#btnVerify');
@@ -1731,14 +2127,15 @@ function showToolTab(name) {
 
 let toolsOpener = null;
 
-function openToolsDrawer() {
+function openToolsDrawer(tab) {
   const menu = $('#moreMenu');
   if (menu) menu.open = false;
   toolsOpener = document.activeElement && document.activeElement !== document.body
     ? document.activeElement : null;
   $('#toolsMask').hidden = false;
   $('#toolsDrawer').hidden = false;
-  showToolTab('plan');
+  const name = typeof tab === 'string' ? tab : 'plan';
+  showToolTab(name);
   const close = $('#toolsClose');
   if (close) close.focus();
 }
@@ -1806,7 +2203,14 @@ $('#propMask').onclick = closeProposalDrawer;
 $('#toolsClose').onclick = closeToolsDrawer;
 $('#toolsMask').onclick = closeToolsDrawer;
 $$('.tool-tab').forEach((b) => { b.onclick = () => showToolTab(b.dataset.tool); });
-$$('.js-open-tools').forEach((b) => { b.onclick = openToolsDrawer; });
+$$('.js-open-tools').forEach((b) => { b.onclick = () => openToolsDrawer(); });
+$('#btnGridDirect').onclick = () => openToolsDrawer('grid');
+$('#btnPagePlan').onclick = () => openToolsDrawer('plan');
+$('#btnOutlineEdit').onclick = () => openToolsDrawer('outline');
+$$('.struct-tab').forEach((b) => { b.onclick = () => setStructMode(b.dataset.struct); });
+$('#btnPrevPage').onclick = () => stepPage(-1);
+$('#btnNextPage').onclick = () => stepPage(1);
+$('#btnFirstPage').onclick = goFirstPage;
 
 /* 键盘：Esc 关闭当前打开的抽屉，并把焦点还给触发按钮 */
 document.addEventListener('keydown', (e) => {
@@ -1832,6 +2236,7 @@ $('#btnNoteCancel').onclick = closeNoteEditor;
 $('#btnZoomIn').onclick = () => applyZoom(S.zoom + 0.1);
 $('#btnZoomOut').onclick = () => applyZoom(S.zoom - 0.1);
 $('#btnZoomFit').onclick = zoomFit;
+$('#btnZoomFitPage').onclick = zoomFitPage;
 $('#zoomVal').onclick = () => applyZoom(1);
 
 $('#drawerClose').onclick = closeDrawer;
@@ -1872,6 +2277,28 @@ window.addEventListener('wheel', (e) => {
   }
 }, { passive: false, capture: true });
 
+/* S3-R1 #1：预览区滚轮翻页（父文档内滚动区；iframe 内由 hookFrameWheel 处理）。 */
+$('#previewScroll').addEventListener('wheel', (e) => {
+  if (e.ctrlKey) return;
+  if (Math.abs(e.deltaY) < 4) return;
+  e.preventDefault();
+  wheelStep(e.deltaY > 0 ? 1 : -1);
+}, { passive: false });
+
+/* S3-R1 #1：键盘翻页（PageUp／PageDown／Home／End）；输入框内不拦截。 */
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (S.phase === 'merge') return;
+  if (!['PageDown', 'PageUp', 'Home', 'End'].includes(e.key)) return;
+  e.preventDefault();
+  if (e.key === 'PageDown') stepPage(1);
+  else if (e.key === 'PageUp') stepPage(-1);
+  else if (e.key === 'Home') goFirstPage();
+  else goLastPage();
+});
+
 /* 兜底：部分输入法/触控板会发 ctrl+wheel 之外的组合键 */
 window.addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey)) return;
@@ -1905,12 +2332,13 @@ let rzTimer = null;
 window.addEventListener('resize', () => {
   if (!S.fitMode) return;
   clearTimeout(rzTimer);
-  rzTimer = setTimeout(zoomFit, 120);
+  rzTimer = setTimeout(() => { if (S.fitPageMode) zoomFitPage(); else zoomFit(); }, 120);
 });
 
 /* 启动 */
 (async function init() {
   setPhase('generate');
+  setStructMode('pages');
   status('就绪');
   await loadSpec();
   await loadNotes({ silent: true });

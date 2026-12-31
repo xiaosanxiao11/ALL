@@ -673,3 +673,78 @@ html, body {
   outline: var(--ui-stroke-medium) solid var(--ui-color-accent);
   outline-offset: 2px;
 }
+
+/* ============================================================
+   S3-R1 审阅主链路（2026-12-31）
+   左栏结构切换、单页翻页、当前页面板、只冻结预览区；
+   全部复用既有语义令牌，不新增令牌。
+   ============================================================ */
+.struct-tabs { flex: none; display: flex; gap: var(--ui-space-4); padding: 0 var(--ui-space-8) var(--ui-space-6); }
+.struct-tab {
+  flex: 1; border: var(--ui-stroke-thin) solid var(--border-1);
+  background: var(--bg-1); color: var(--text-2);
+  border-radius: var(--ui-radius-sm);
+  padding: var(--ui-space-5) var(--ui-space-6);
+  font-family: inherit; font-size: var(--ui-font-size-base); cursor: pointer;
+}
+.struct-tab:hover { background: var(--bg-3); }
+.struct-tab.active { background: var(--ui-color-accent-subtle); color: var(--primary); border-color: var(--primary); font-weight: 600; }
+.struct-tab:focus-visible { outline: var(--ui-stroke-medium) solid var(--ui-color-accent); outline-offset: 2px; }
+.outline-left-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-6); padding: var(--ui-space-4) var(--ui-space-4) var(--ui-space-8); }
+.lo-ch { margin-bottom: var(--ui-space-8); }
+.lo-ch-head { display: flex; align-items: center; gap: var(--ui-space-6); padding: var(--ui-space-4) var(--ui-space-6); font-size: var(--ui-font-size-base); font-weight: 600; color: var(--text-2); }
+.lo-sec {
+  display: flex; align-items: center; gap: var(--ui-space-6);
+  padding: var(--ui-space-5) var(--ui-space-8) var(--ui-space-5) var(--ui-space-16);
+  border-left: var(--ui-stroke-medium) solid var(--ui-color-transparent);
+  border-radius: var(--radius-sm); cursor: pointer; font-size: var(--ui-font-size-base);
+}
+.lo-sec:hover { background: var(--bg-3); }
+.lo-sec.has-spec { border-left-color: var(--primary); }
+.lo-sec.gap { color: var(--text-4); }
+.lo-no { font-family: var(--font-mono); font-size: var(--ui-font-size-xs); color: var(--text-3); }
+.lo-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-tag { font-size: var(--ui-font-size-xs); color: var(--text-4); white-space: nowrap; }
+.lo-sec.has-spec .lo-tag { color: var(--primary); font-family: var(--font-mono); }
+
+.tb-pager {
+  display: flex; align-items: center; gap: var(--ui-space-2);
+  padding: var(--ui-space-2); border-radius: var(--radius);
+  background: var(--bg-3);
+}
+.page-ind {
+  min-width: 76px; text-align: center; font-size: var(--ui-font-size-base);
+  color: var(--text-2); font-variant-numeric: tabular-nums;
+}
+
+.spec-meta { margin-top: var(--ui-space-8); }
+.spec-meta > summary { cursor: pointer; font-size: var(--ui-font-size-base); color: var(--text-3); }
+.spec-meta[open] > summary { margin-bottom: var(--ui-space-8); }
+.page-info-title { font-size: var(--ui-font-size-md); font-weight: 600; color: var(--text-1); margin-bottom: var(--ui-space-4); }
+.page-info-meta { font-size: var(--ui-font-size-base); color: var(--text-3); margin-bottom: var(--ui-space-8); }
+.page-warn-list, .page-note-list { display: flex; flex-direction: column; gap: var(--ui-space-4); margin-bottom: var(--ui-space-8); }
+.page-warn {
+  display: flex; align-items: flex-start; gap: var(--ui-space-6); text-align: left;
+  padding: var(--ui-space-4) var(--ui-space-6); border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-warning-subtle); color: var(--ui-color-warning-text);
+  border: var(--ui-stroke-thin) solid var(--ui-color-warning-border);
+  font-family: inherit; font-size: var(--ui-font-size-base); cursor: pointer;
+}
+.page-warn:hover { background: var(--ui-color-surface-subtle); }
+.page-warn:focus-visible, .page-note-row:focus-visible { outline: var(--ui-stroke-medium) solid var(--ui-color-accent); outline-offset: 2px; }
+.page-note-row {
+  display: flex; align-items: center; gap: var(--ui-space-6); text-align: left;
+  padding: var(--ui-space-4) var(--ui-space-6); border-radius: var(--ui-radius-sm);
+  background: var(--bg-1); color: var(--text-2);
+  border: var(--ui-stroke-thin) solid var(--border-1);
+  font-family: inherit; font-size: var(--ui-font-size-base); cursor: pointer;
+}
+.page-note-row:hover { background: var(--bg-3); }
+
+.preview-mask {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--ui-space-16);
+  background: var(--ui-color-overlay-loading);
+  backdrop-filter: blur(2px);
+}

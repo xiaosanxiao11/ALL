@@ -51,9 +51,21 @@
         </li>
       </ol>
 
-      <div class="sider-label sider-tree-label"><span>页面结构</span><span id="treeCount"></span></div>
+      <div class="sider-label sider-tree-label"><span>结构</span><span id="treeCount"></span></div>
+      <div class="struct-tabs" id="structTabs">
+        <button class="struct-tab active" data-struct="pages" type="button">本规格页面</button>
+        <button class="struct-tab" data-struct="outline" type="button">全本大纲</button>
+      </div>
       <div class="tree-wrap" id="treePages">
         <div class="ant-empty-simple">尚未加载</div>
+      </div>
+      <div class="tree-wrap" id="leftOutlinePane" hidden>
+        <div class="outline-left-head">
+          <span class="sb-cnt" id="outlineCoverage"></span>
+          <button class="ant-btn ant-btn-sm" id="btnOutlineEdit" type="button" title="打开大纲编辑抽屉">编辑大纲…</button>
+        </div>
+        <div id="leftOutline" class="ol-tree"></div>
+        <div class="grid-tip">点击有页规格的节跳到预览；尚无页规格的节标为覆盖缺口。</div>
       </div>
     </aside>
 
@@ -65,6 +77,8 @@
           <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
           <button class="ant-btn ant-btn-primary" id="btnToModify" hidden>进入修改 →</button>
           <button class="ant-btn js-open-tools" id="btnSpecTools" title="页计划、网格、大纲等高级编辑">页规格工具 ▾</button>
+          <button class="ant-btn" id="btnGridDirect" title="直接打开网格拖拽">网格拖拽</button>
+          <button class="ant-btn" id="btnPagePlan" title="直接打开页计划">页计划</button>
         </div>
         <div class="tb-group" data-panel="modify" hidden>
           <button class="ant-btn ant-btn-primary" id="btnApplyNotes" title="应用已保存的批注并刷新预览">应用批注并刷新预览</button>
@@ -87,11 +101,19 @@
 
         <div class="tb-spacer"></div>
 
+        <div class="tb-pager" id="tbPager">
+          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnFirstPage" title="回到开头">⏮</button>
+          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnPrevPage" title="上一页">上一页</button>
+          <span class="page-ind" id="pageIndicator">—</span>
+          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnNextPage" title="下一页">下一页</button>
+        </div>
+
         <div class="tb-zoom" id="tbZoom">
           <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomOut" title="缩小">−</button>
           <button class="zoom-val" id="zoomVal" title="点击恢复 100%">100%</button>
           <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomIn" title="放大">＋</button>
           <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFit" title="适应宽度">⤢</button>
+          <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFitPage" title="整页适配">⛶</button>
         </div>
       </div>
 
@@ -107,6 +129,10 @@
             <div class="preview-stage" id="previewStage">
               <iframe id="previewFrame" title="版面预览"></iframe>
             </div>
+          </div>
+          <div class="preview-mask" id="previewMask" hidden>
+            <div class="ant-spin"></div>
+            <div class="load-text" id="previewMaskText">正在生成预览…</div>
           </div>
         </div>
 
@@ -138,17 +164,23 @@
       <div class="side-body">
 
         <div class="side-block" id="secSpec">
-          <div class="sb-title">当前页规格</div>
-          <div id="specInfo"><span class="muted">未加载</span></div>
+          <div class="sb-title">当前页 <span class="sb-cnt" id="pageNo"></span></div>
+          <div id="pageInfo"><span class="muted">尚未加载页规格</span></div>
+          <details class="spec-meta" id="specMetaBox">
+            <summary>规格信息</summary>
+            <div id="specInfo"><span class="muted">未加载</span></div>
+          </details>
         </div>
 
         <div class="side-block" id="secPages">
-          <div class="sb-title">排布告警 <span class="sb-cnt" id="metricsSummary"></span></div>
-          <div id="metricsList"><span class="muted">生成预览后显示</span></div>
+          <details class="spec-meta" id="allWarnBox">
+            <summary>全部页告警 <span class="sb-cnt" id="metricsSummary"></span></summary>
+            <div id="metricsList"><span class="muted">生成预览后显示</span></div>
+          </details>
         </div>
 
         <div class="side-block" id="secNotesSummary">
-          <div class="sb-title">已保存批注</div>
+          <div class="sb-title">本页批注</div>
           <div id="notesSummary"><span class="muted">加载中…</span></div>
         </div>
 

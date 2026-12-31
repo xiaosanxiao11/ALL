@@ -87,3 +87,15 @@ def test_edit_preview_shows_block_borders_and_info_in_frame():
     assert ".aal-edit-overlay .blk{" in js
     assert ".aal-edit-overlay .blk::after{" in js
     assert "outline:0.35mm dashed" in js
+
+
+def test_toolbar_is_full_width_and_panel_boundaries_aligned():
+    html = _html()
+    assert html.index('</header>') < html.index('class="toolbar"') < html.index('class="app-body"')
+    css = _css()
+    # 左栏旧步骤菜单的顶部残留线已移除，改为与右栏头同高的栏头
+    assert "border-top: var(--ui-stroke-thin) solid var(--border-1); margin-top: var(--ui-space-2); padding-top: var(--ui-space-10);" not in css
+    assert "height: 44px; padding: 0 var(--ui-space-16);" in css
+    # 顶栏与面板分隔线统一使用同一细线令牌
+    assert ".doc-bar { gap: var(--ui-space-10); padding: 0 var(--ui-space-14); background: var(--bg-1); border-bottom: var(--ui-stroke-thin) solid var(--border-1); }" in css
+    assert "border-bottom: var(--ui-stroke-thin) solid var(--ui-color-surface-sunken);" in css

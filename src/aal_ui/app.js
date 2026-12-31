@@ -17,6 +17,7 @@ const S = {
   metrics: null,
   view: 'edit',         // S3-R3：edit 编辑 / export 导出与并入
   cleanPreview: false,  // 干净预览：隐藏编辑叠层
+  gridEdit: false,      // 网格编辑预览（S3-R2 重做）
   zoom: 1,
   fitMode: false,       // 适应宽度模式：窗口变化时自动重算
   fitPageMode: false,   // 整页适配模式（S3-R1）：同时适配宽高
@@ -152,26 +153,27 @@ function setView(v) {
   const exp = S.view === 'export';
   document.body.classList.toggle('view-edit', edit);
   document.body.classList.toggle('view-export', exp);
-  $$('.view-btn').forEach((b) => {
+  $$('#viewSwitch .view-btn').forEach((b) => {
     const on = b.dataset.view === S.view;
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   $$('.tb-group').forEach((g) => { g.hidden = g.dataset.panel !== S.view; });
-  [['#secSpec', edit], ['#secPages', edit], ['#secEdit', edit], ['#secNotes', edit],
+  [['#secSpec', edit], ['#secGridInfo', edit], ['#secPages', edit], ['#secEdit', edit], ['#secNotes', edit],
     ['#secNotesSummary', false], ['#secNext', false], ['#secResult', exp],
     ['#previewArea', edit], ['#resultArea', exp], ['#tbZoom', edit], ['#tbPager', edit],
     ['#btnRefreshPreview', edit], ['#btnCleanPreview', edit],
-    ['#btnPreviewEdit', edit]].forEach(([sel, on]) => {
+    ['#btnPreviewEdit', edit], ['#btnPreviewGrid', edit]].forEach(([sel, on]) => {
     const el = $(sel);
     if (el) el.hidden = !on;
   });
   $('#sideTitle').textContent = edit ? '编辑' : '导出与并入';
   if (edit) {
-    if (S.cleanPreview) setCleanPreview(false);
+    if (S.cleanPreview) setPreviewMode('edit');
     syncPreviewChrome();
     updatePager();
     renderPagePanel();
+    if (S.gridEdit) ensureGridOverlay();
   } else {
     loadStatus();
   }
@@ -179,17 +181,27 @@ function setView(v) {
   status(viewText());
 }
 
-function setCleanPreview(on) {
-  S.cleanPreview = !!on;
+function setPreviewMode(mode) {
+  const m = mode === 'grid' ? 'grid' : (mode === 'clean' ? 'clean' : 'edit');
+  S.cleanPreview = m === 'clean';
+  S.gridEdit = m === 'grid';
   document.body.classList.toggle('clean-preview', S.cleanPreview);
   const exit = $('#btnExitClean');
   if (exit) exit.hidden = !S.cleanPreview;
-  const clean = $('#btnCleanPreview');
-  const editBtn = $('#btnPreviewEdit');
-  if (clean) clean.classList.toggle('active', S.cleanPreview);
-  if (editBtn) editBtn.classList.toggle('active', !S.cleanPreview);
+  [['#btnPreviewEdit', 'edit'], ['#btnPreviewGrid', 'grid'], ['#btnCleanPreview', 'clean']].forEach(([sel, key]) => {
+    const b = $(sel);
+    if (b) b.classList.toggle('active', key === m);
+  });
   syncPreviewChrome();
-  status(S.cleanPreview ? '干净预览：已隐藏编辑叠层（Esc 退出）' : viewText());
+  if (S.gridEdit) ensureGridOverlay();
+  else clearGridOverlay();
+  renderGridInfo();
+  status(S.cleanPreview ? '干净预览：已隐藏编辑叠层（Esc 退出）'
+    : (S.gridEdit ? '网格编辑：点击块选中，拖动块移动，拖右下角改尺寸' : viewText()));
+}
+
+function setCleanPreview(on) {
+  setPreviewMode(on ? 'clean' : (S.gridEdit ? 'grid' : 'edit'));
 }
 
 $$('.view-btn').forEach((b) => {
@@ -329,6 +341,8 @@ function applyPageView() {
     const accent = rootStyle.getPropertyValue('--ui-color-accent').trim() || '#0958d9';
     const onAccent = rootStyle.getPropertyValue('--ui-color-on-accent').trim() || '#ffffff';
     const mono = rootStyle.getPropertyValue('--ui-font-family-mono').trim() || 'monospace';
+    const danger = rootStyle.getPropertyValue('--ui-color-danger').trim() || '#cf1322';
+    const gridLine = rootStyle.getPropertyValue('--ui-color-grid-line').trim() || 'rgba(0,0,0,.45)';
     let st = d.getElementById('aalPageStyle');
     if (!st) {
       st = d.createElement('style');
@@ -344,7 +358,21 @@ function applyPageView() {
         + 'font-family:' + mono + ';font-size:6pt;line-height:1.35;white-space:nowrap;overflow:hidden;'
         + 'text-overflow:ellipsis;pointer-events:none;}'
         + '.aal-clean .blk{outline:none !important;}'
-        + '.aal-clean .blk::after{display:none !important;}';
+        + '.aal-clean .blk::after{display:none !important;}'
+        + '.aal-grid-edit .blk{cursor:pointer;}'
+        + '.aal-grid-edit .blk.aal-grid-selected{cursor:move;}'
+        + '.aal-grid-layer{position:absolute;z-index:4;pointer-events:none;box-sizing:border-box;'
+        + 'border:0.3mm solid ' + accent + ';background-image:'
+        + 'linear-gradient(to right,' + gridLine + ' 0.2mm,transparent 0.2mm),'
+        + 'linear-gradient(to bottom,' + gridLine + ' 0.2mm,transparent 0.2mm);'
+        + 'background-size:calc(100% / 12) calc(100% / 4);}'
+        + '.aal-grid-handle{position:absolute;z-index:8;width:4.2mm;height:4.2mm;margin-left:-2.1mm;'
+        + 'margin-top:-2.1mm;background:' + accent + ';border:0.3mm solid ' + onAccent + ';'
+        + 'border-radius:0.8mm;cursor:nwse-resize;pointer-events:auto;touch-action:none;}'
+        + '.aal-grid-conflict{outline:0.5mm solid ' + danger + ' !important;}'
+        + '.aal-grid-conflict-cell{position:absolute;z-index:5;pointer-events:none;'
+        + 'background:' + danger + ';opacity:.22;}'
+        + '.aal-clean .aal-grid-layer,.aal-clean .aal-grid-handle{display:none !important;}';
       d.head.appendChild(st);
     }
     syncPreviewBlockInfo();
@@ -389,6 +417,329 @@ function syncPreviewChrome() {
   if (!d || !d.body) return;
   d.body.classList.toggle('aal-clean', !!S.cleanPreview);
   d.body.classList.toggle('aal-edit-overlay', S.view === 'edit' && !S.cleanPreview);
+  d.body.classList.toggle('aal-grid-edit', S.view === 'edit' && S.gridEdit && !S.cleanPreview);
+}
+
+/* ============================ S3-R2 重做：预览内网格编辑 ============================ */
+function gridDims() {
+  const pg = (S.spec && S.spec.page) || {};
+  const size = pg.size_mm || [420, 297];
+  const mg = pg.margin_mm || { top: 15, bottom: 15, left: 20, right: 15 };
+  return {
+    left: mg.left, top: mg.top,
+    w: size[0] - mg.left - mg.right,
+    h: size[1] - mg.top - mg.bottom,
+  };
+}
+
+function gridPageEl(d) {
+  return d.querySelector('.page.aal-cur') || d.querySelector('.page');
+}
+
+function ensureGridOverlay() {
+  const d = previewDoc();
+  if (!d) return;
+  d.querySelectorAll('.aal-grid-layer').forEach((el) => el.remove());
+  if (!S.gridEdit || S.cleanPreview || S.view !== 'edit') return;
+  const page = gridPageEl(d);
+  if (!page) return;
+  const dim = gridDims();
+  const layer = d.createElement('div');
+  layer.className = 'aal-grid-layer';
+  layer.style.left = dim.left + 'mm';
+  layer.style.top = dim.top + 'mm';
+  layer.style.width = dim.w + 'mm';
+  layer.style.height = dim.h + 'mm';
+  page.appendChild(layer);
+  syncGridSelection();
+}
+
+function clearGridOverlay() {
+  const d = previewDoc();
+  if (!d) return;
+  d.querySelectorAll('.aal-grid-layer,.aal-grid-handle,.aal-grid-conflict-cell').forEach((el) => el.remove());
+  d.querySelectorAll('.blk.aal-grid-selected,.blk.aal-grid-conflict').forEach((el) => {
+    el.classList.remove('aal-grid-selected', 'aal-grid-conflict');
+  });
+  showPreviewGridAlert('', '');
+}
+
+function positionGridHandle(handle, cand, dim) {
+  if (!handle) return;
+  const cellW = dim.w / GRID_COLS;
+  const cellH = dim.h / GRID_ROWS;
+  handle.style.left = ((cand.col + cand.span) * cellW) + 'mm';
+  handle.style.top = ((cand.row + cand.rows) * cellH) + 'mm';
+}
+
+function syncGridSelection() {
+  const d = previewDoc();
+  if (!d) return;
+  d.querySelectorAll('.aal-grid-handle').forEach((el) => el.remove());
+  d.querySelectorAll('.blk.aal-grid-selected').forEach((el) => el.classList.remove('aal-grid-selected'));
+  if (!S.gridEdit || S.cleanPreview || S.selBlock < 0) return;
+  const layer = d.querySelector('.aal-grid-layer');
+  if (!layer) return;
+  const page = gridPageEl(d);
+  const pid = page && page.id;
+  if (!pid || pid !== S.curPage) return;
+  const el = d.querySelector(`.blk[data-page="${pid}"][data-block="${S.selBlock}"]`);
+  if (!el) return;
+  el.classList.add('aal-grid-selected');
+  const sh = currentSheet();
+  const b = sh && (sh.blocks || [])[S.selBlock];
+  if (!b || b.role === 'figure' || typeof b.row !== 'number') return;
+  const dim = gridDims();
+  const handle = d.createElement('div');
+  handle.className = 'aal-grid-handle';
+  handle.dataset.page = pid;
+  handle.dataset.block = String(S.selBlock);
+  positionGridHandle(handle, {
+    col: b.col, row: b.row, span: b.span || 1, rows: b.rows || 1,
+  }, dim);
+  layer.appendChild(handle);
+}
+
+function applyBlockStyle(el, b, dim) {
+  if (!el || !b) return;
+  const cellW = dim.w / GRID_COLS;
+  const cellH = dim.h / GRID_ROWS;
+  el.style.left = (dim.left + b.col * cellW) + 'mm';
+  el.style.top = (dim.top + b.row * cellH) + 'mm';
+  el.style.width = ((b.span || 1) * cellW) + 'mm';
+  el.style.height = ((b.rows || 1) * cellH) + 'mm';
+}
+
+function showPreviewGridAlert(kind, msg) {
+  const el = $('#previewGridAlert');
+  if (!el) return;
+  el.className = 'grid-alert preview-grid-alert' + (kind ? ' ' + kind : '');
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+function clearPreviewGridConflict() {
+  const d = previewDoc();
+  if (!d) return;
+  d.querySelectorAll('.blk.aal-grid-conflict').forEach((el) => el.classList.remove('aal-grid-conflict'));
+  d.querySelectorAll('.aal-grid-conflict-cell').forEach((el) => el.remove());
+}
+
+function paintPreviewGridConflict(conf, bi) {
+  const d = previewDoc();
+  if (!d) return;
+  clearPreviewGridConflict();
+  if (!conf || !conf.blocks.length) return;
+  conf.blocks.forEach((j) => {
+    const el = d.querySelector(`.blk[data-page="${S.curPage}"][data-block="${j}"]`);
+    if (el) el.classList.add('aal-grid-conflict');
+  });
+  const dragEl = d.querySelector(`.blk[data-page="${S.curPage}"][data-block="${bi}"]`);
+  if (dragEl) dragEl.classList.add('aal-grid-conflict');
+  const layer = d.querySelector('.aal-grid-layer');
+  if (!layer) return;
+  const cellW = 100 / GRID_COLS;
+  const cellH = 100 / GRID_ROWS;
+  conf.cells.forEach(([c, r]) => {
+    const cell = d.createElement('div');
+    cell.className = 'aal-grid-conflict-cell';
+    cell.style.left = (c * cellW) + '%';
+    cell.style.top = (r * cellH) + '%';
+    cell.style.width = cellW + '%';
+    cell.style.height = cellH + '%';
+    layer.appendChild(cell);
+  });
+}
+
+function selectPreviewBlock(pid, bi) {
+  const sh = ((S.spec && S.spec.sheets) || []).find((x) => x.id === pid);
+  const b = sh && (sh.blocks || [])[bi];
+  S.curPage = pid;
+  S.selPage = pid;
+  S.selBlock = bi;
+  S.selItem = null;
+  S.selRange = null;
+  S.selRole = b ? (b.role || '') : '';
+  S.selItemRole = '';
+  const d = previewDoc();
+  if (d) {
+    d.querySelectorAll('.aal-target').forEach((n) => n.classList.remove('aal-target'));
+    const el = d.querySelector(`.blk[data-page="${pid}"][data-block="${bi}"]`);
+    if (el) el.classList.add('aal-target');
+  }
+  renderTree();
+  renderSelectionPanel();
+  renderPagePanel();
+  renderNotesSummary();
+  renderGridInfo();
+  syncGridSelection();
+  status('已选中 ' + pid + ' · 块' + bi, 'ok');
+}
+
+function renderGridInfo() {
+  const box = $('#gridInfo');
+  const hint = $('#gridInfoHint');
+  if (!box) return;
+  const sh = currentSheet();
+  if (!sh) {
+    box.innerHTML = '<span class="muted">尚未加载页规格</span>';
+    if (hint) hint.textContent = '';
+    return;
+  }
+  const pg = (S.spec && S.spec.page) || {};
+  const size = pg.size_mm || [420, 297];
+  const dim = gridDims();
+  const b = (sh.blocks || [])[S.selBlock];
+  let html = '<dl class="kv">'
+    + `<dt>网格</dt><dd>${GRID_COLS} × ${GRID_ROWS} 格</dd>`
+    + `<dt>开本</dt><dd>${esc(size[0] + ' × ' + size[1] + ' mm')}</dd>`
+    + `<dt>内容区</dt><dd>${esc(dim.w.toFixed(1) + ' × ' + dim.h.toFixed(1) + ' mm')}</dd>`
+    + '</dl>';
+  if (b) {
+    const grid = b.role === 'figure'
+      ? `c${b.col}+${b.span}`
+      : `c${b.col}+${b.span} r${b.row}+${b.rows || 1}`;
+    const bw = (b.span || 1) * dim.w / GRID_COLS;
+    const bh = b.role === 'figure' ? null : (b.rows || 1) * dim.h / GRID_ROWS;
+    html += '<dl class="kv">'
+      + `<dt>选中块</dt><dd>#${S.selBlock} · ${esc(b.role || '')}</dd>`
+      + `<dt>网格</dt><dd>${esc(grid)}</dd>`
+      + `<dt>尺寸</dt><dd>${esc(bw.toFixed(1) + (bh != null ? ' × ' + bh.toFixed(1) : '') + ' mm')}</dd>`
+      + '</dl>';
+    if (hint) hint.textContent = '#' + S.selBlock;
+  } else {
+    html += '<div class="grid-tip">' + (S.gridEdit
+      ? '在预览中点击块选中；选中后拖动块移动，或拖右下角圆点改尺寸；松开写回副本。'
+      : '在预览中点击块可查看网格与块信息；切到「网格编辑」可直接拖动调整。') + '</div>';
+    if (hint) hint.textContent = '';
+  }
+  box.innerHTML = html;
+}
+
+function hookFrameGrid(doc) {
+  if (!doc || doc.__aalGridHooked) return;
+  doc.__aalGridHooked = true;
+  doc.addEventListener('pointerdown', (e) => {
+    if (!S.gridEdit || S.cleanPreview || S.view !== 'edit') return;
+    if (!e.target || !e.target.closest) return;
+    const handle = e.target.closest('.aal-grid-handle');
+    const blk = e.target.closest('.blk');
+    if (handle) {
+      e.preventDefault();
+      e.stopPropagation();
+      startPreviewGridDrag(doc, handle.dataset.page, Number(handle.dataset.block), true, e);
+      return;
+    }
+    if (!blk) return;
+    const pid = blk.dataset.page;
+    const bi = Number(blk.dataset.block);
+    if (!(S.selPage === pid && S.selBlock === bi)) {
+      e.preventDefault();
+      e.stopPropagation();
+      selectPreviewBlock(pid, bi);
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    startPreviewGridDrag(doc, pid, bi, false, e);
+  }, true);
+}
+
+function startPreviewGridDrag(doc, pid, bi, isHandle, ev) {
+  const sh = ((S.spec && S.spec.sheets) || []).find((x) => x.id === pid);
+  const b = sh && (sh.blocks || [])[bi];
+  const pageEl = gridPageEl(doc);
+  const layer = doc.querySelector('.aal-grid-layer');
+  const el = doc.querySelector(`.blk[data-page="${pid}"][data-block="${bi}"]`);
+  if (!sh || !b || !pageEl || !layer || !el) return;
+  const rect = layer.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dim = gridDims();
+  const cellW = rect.width / GRID_COLS;
+  const cellH = rect.height / GRID_ROWS;
+  const startX = ev.clientX;
+  const startY = ev.clientY;
+  const startCol = b.col;
+  const startRow = b.row;
+  const startSpan = b.span || 1;
+  const startRows = b.rows || 1;
+  let lastCand = null;
+  let lastConf = null;
+  const move = (e) => {
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    let col = startCol;
+    let row = startRow;
+    let span = startSpan;
+    let rows = startRows;
+    if (isHandle) {
+      span = Math.max(1, Math.min(GRID_COLS - startCol, Math.round(startSpan + dx / cellW)));
+      rows = Math.max(1, Math.min(GRID_ROWS - startRow, Math.round(startRows + dy / cellH)));
+    } else {
+      col = Math.max(0, Math.min(GRID_COLS - span, Math.round(startCol + dx / cellW)));
+      row = Math.max(0, Math.min(GRID_ROWS - rows, Math.round(startRow + dy / cellH)));
+    }
+    lastCand = { col, row, span, rows };
+    lastConf = gridConflicts(sh, bi, lastCand);
+    applyBlockStyle(el, lastCand, dim);
+    positionGridHandle(doc.querySelector('.aal-grid-handle'), lastCand, dim);
+    paintPreviewGridConflict(lastConf, bi);
+    if (lastConf.blocks.length) {
+      showPreviewGridAlert('hard', '硬冲突：与块 ' + lastConf.blocks.join('、')
+        + ' 在 ' + lastConf.cells.length + ' 格重叠；松手不会写回。');
+    } else {
+      showPreviewGridAlert('', '');
+    }
+  };
+  const up = async () => {
+    doc.removeEventListener('pointermove', move);
+    doc.removeEventListener('pointerup', up);
+    doc.removeEventListener('pointercancel', up);
+    if (!lastCand) return;
+    if (lastConf && lastConf.blocks.length) {
+      applyBlockStyle(el, b, dim);
+      clearPreviewGridConflict();
+      syncGridSelection();
+      showPreviewGridAlert('hard', '硬冲突，未写回：原布局保持不变。');
+      status('硬冲突，未写回；原布局保持不变', 'err');
+      return;
+    }
+    try {
+      const body = isHandle
+        ? { page: pid, block: bi, x: startCol / GRID_COLS, y: startRow / GRID_ROWS,
+            span: lastCand.span, rows: lastCand.rows }
+        : { page: pid, block: bi, x: lastCand.col / GRID_COLS, y: lastCand.row / GRID_ROWS };
+      const r = await post('/api/spec/drag', body);
+      if (!r.ok) throw new Error(r.error || '拖拽写回失败');
+      await loadSpec();
+      S.lastReport = '';
+      S.selPage = pid;
+      S.selBlock = bi;
+      syncPreviewBlockInfo();
+      ensureGridOverlay();
+      renderGridInfo();
+      renderSelectionPanel();
+      const g = r.grid || {};
+      if ((r.warnings || []).length) {
+        showPreviewGridAlert('soft', '已写回；版式告警 ' + r.warnings.length + ' 条：'
+          + r.warnings.join('；'));
+      } else {
+        showPreviewGridAlert('', '');
+      }
+      status('已写回 c' + g.col + '+' + g.span + ' r' + g.row + '+' + g.rows
+        + '；预览将自动刷新', 'ok');
+      markPreviewDirty();
+    } catch (e) {
+      applyBlockStyle(el, b, dim);
+      clearPreviewGridConflict();
+      syncGridSelection();
+      showPreviewGridAlert('hard', '拖拽写回失败：' + e.message);
+      status('拖拽写回失败：' + e.message, 'err');
+    }
+  };
+  doc.addEventListener('pointermove', move);
+  doc.addEventListener('pointerup', up);
+  doc.addEventListener('pointercancel', up);
 }
 
 function updatePager() {
@@ -503,6 +854,7 @@ function renderPagePanel() {
       hint.textContent = '当前页无告警；可翻页继续审阅，或进入修改进行批注／改字。';
     }
   }
+  renderGridInfo();
 }
 
 function setCurrentPage(pid, opts) {
@@ -1398,9 +1750,11 @@ async function doPreview() {
     // iframe 加载完成后立刻挂钩，避免首次滚轮漏拦
     try { hookFrameWheel(f.contentDocument); } catch (_) { /* ignore */ }
     try { hookFrameSelection(f.contentDocument); } catch (_) { /* ignore */ }
+    try { hookFrameGrid(f.contentDocument); } catch (_) { /* ignore */ }
     if (S.fitMode) { if (S.fitPageMode) zoomFitPage(); else zoomFit(); }
     else applyZoom(1, { silent: true });
     S.hasPreview = true;
+    if (S.gridEdit && !S.cleanPreview) ensureGridOverlay();
     S.selItem = null;
     S.selRange = null;
     renderSelectionPanel();
@@ -1513,7 +1867,7 @@ function hookFrameSelection(doc) {
     }, 0);
   }, true);
   doc.addEventListener('click', (e) => {
-    if (S.view !== 'edit' || S.cleanPreview) return;
+    if (S.view !== 'edit' || S.cleanPreview || S.gridEdit) return;
     const it = e.target && e.target.closest ? e.target.closest('.item') : null;
     const blk = e.target && e.target.closest ? e.target.closest('.blk') : null;
     const host = it || blk;
@@ -1534,6 +1888,8 @@ function hookFrameSelection(doc) {
     }
     renderPagePanel();
     renderNotesSummary();
+    renderGridInfo();
+    syncGridSelection();
     doc.querySelectorAll('.aal-target').forEach((n) => n.classList.remove('aal-target'));
     host.classList.add('aal-target');
     renderTree();
@@ -2041,8 +2397,7 @@ function syncStageUi() {
     cp.title = S.hasPreview ? '隐藏编辑叠层，只看干净页面' : '先生成预览';
   }
   const pb = !!S.previewBusy;
-  ['#btnPreview', '#btnOpenSpec', '#btnSpecTools',
-    '#btnGridDirect', '#btnPagePlan'].forEach((sel) => {
+  ['#btnPreview', '#btnOpenSpec', '#btnSpecTools', '#btnPagePlan'].forEach((sel) => {
     const el = $(sel);
     if (!el) return;
     if (!el.dataset.baseTitle) el.dataset.baseTitle = el.title || '';
@@ -2373,9 +2728,10 @@ async function openOutputDir() {
 
 $('#btnPreview').onclick = doPreview;
 $('#btnRefreshPreview').onclick = () => flushPreview(true);
-$('#btnCleanPreview').onclick = () => setCleanPreview(true);
-$('#btnPreviewEdit').onclick = () => setCleanPreview(false);
-$('#btnExitClean').onclick = () => setCleanPreview(false);
+$('#btnCleanPreview').onclick = () => setPreviewMode('clean');
+$('#btnPreviewEdit').onclick = () => setPreviewMode('edit');
+$('#btnPreviewGrid').onclick = () => setPreviewMode('grid');
+$('#btnExitClean').onclick = () => setPreviewMode('edit');
 $('#btnRefreshProposal').onclick = loadProposals;
 $('#btnBatchApprove').onclick = () => decideProposals('approve');
 $('#btnBatchReject').onclick = () => decideProposals('reject');
@@ -2416,7 +2772,6 @@ $('#toolsClose').onclick = closeToolsDrawer;
 $('#toolsMask').onclick = closeToolsDrawer;
 $$('.tool-tab').forEach((b) => { b.onclick = () => showToolTab(b.dataset.tool); });
 $$('.js-open-tools').forEach((b) => { b.onclick = () => openToolsDrawer(); });
-$('#btnGridDirect').onclick = () => openToolsDrawer('grid');
 $('#btnPagePlan').onclick = () => openToolsDrawer('plan');
 $('#btnOutlineEdit').onclick = () => openToolsDrawer('outline');
 $$('.struct-tab').forEach((b) => { b.onclick = () => setStructMode(b.dataset.struct); });
@@ -2555,6 +2910,7 @@ window.addEventListener('resize', () => {
 /* 启动 */
 (async function init() {
   setView('edit');
+  setPreviewMode('edit');
   setStructMode('pages');
   status('就绪');
   await loadSpec();
@@ -2562,5 +2918,6 @@ window.addEventListener('resize', () => {
   await loadStatus();
   await loadProposals();
   syncStageUi();
-  status(viewText(), S.spec ? 'ok' : 'err');
+  if (S.spec) await doPreview();   // 首次进入默认生成预览
+  else status(viewText(), 'err');
 })();

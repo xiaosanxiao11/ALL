@@ -2602,6 +2602,8 @@ function syncStageUi() {
     open.disabled = !hasArts;
     open.classList.toggle('ant-btn-primary', mg && hasArts && S.lastVerifyOk === true);
   }
+  const pc = $('#previewControls');
+  if (pc) pc.hidden = !(S.hasPreview && S.view === 'edit');
   renderResultView();
   if (typeof updateTopStats === 'function') updateTopStats();
 }
@@ -3121,6 +3123,7 @@ $('#btnCleanPreview').onclick = () => setPreviewMode('clean');
 $('#btnPreviewEdit').onclick = () => setPreviewMode('edit');
 $('#btnPreviewGrid').onclick = () => setPreviewMode('grid');
 $('#btnExitClean').onclick = () => setPreviewMode('edit');
+$('#btnBackEdit').onclick = () => setView('edit');
 $('#btnRefreshProposal').onclick = loadProposals;
 $('#btnBatchApprove').onclick = () => decideProposals('approve');
 $('#btnBatchReject').onclick = () => decideProposals('reject');

@@ -894,6 +894,19 @@ body.view-export .app-side { display: flex; }
 .alert-chip b { color: var(--text-1); font-weight: 600; }
 .alert-mode { margin-left: auto; color: var(--text-3); }
 body.clean-preview .preview-alertbar, body.clean-preview .panel-resizer { display: none; }
+body.clean-preview .preview-controls { display: none; }
+.tb-modes { padding-right: var(--ui-space-10); border-right: var(--ui-stroke-thin) solid var(--border-1); }
+.preview-controls {
+  position: absolute; left: 50%; bottom: var(--ui-space-12); transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--ui-space-8);
+  padding: var(--ui-space-4) var(--ui-space-8);
+  background: var(--bg-1);
+  border: var(--ui-stroke-thin) solid var(--border-1);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  z-index: 12;
+}
+.preview-controls .tb-zoom { background: var(--bg-3); }
 .sb-actions { display: flex; gap: var(--ui-space-6); margin-bottom: var(--ui-space-8); }
 .ol-edit-box {
   margin-top: var(--ui-space-10); padding-top: var(--ui-space-10);

@@ -31,13 +31,13 @@
 
   <!-- 工具条：顶栏之下，承载全部操作（模式、预览、撤销重做、页面、布局、更多、翻页、缩放） -->
   <div class="toolbar">
+    <div class="tb-cluster tb-modes">
+      <span class="view-switch" id="viewSwitch" role="tablist" aria-label="工作区视图">
+        <button class="view-btn active" id="btnViewEdit" data-view="edit" type="button" role="tab" aria-selected="true">编辑</button>
+        <button class="view-btn" id="btnViewExport" data-view="export" type="button" role="tab" aria-selected="false">导出与并入</button>
+      </span>
+    </div>
     <div class="tb-group" data-panel="edit">
-      <div class="tb-cluster">
-        <span class="view-switch" id="viewSwitch" role="tablist" aria-label="工作区视图">
-          <button class="view-btn active" id="btnViewEdit" data-view="edit" type="button" role="tab" aria-selected="true">编辑</button>
-          <button class="view-btn" id="btnViewExport" data-view="export" type="button" role="tab" aria-selected="false">导出与并入</button>
-        </span>
-      </div>
       <div class="tb-cluster">
         <button class="ant-btn ant-btn-primary" id="btnPreview"><span class="ico">▶</span> <span id="btnPreviewLabel">生成预览</span></button>
         <span class="view-switch" id="previewSwitch" role="group" aria-label="预览模式">
@@ -88,26 +88,10 @@
       </div>
     </div>
     <div class="tb-group" data-panel="export" hidden>
+      <button class="ant-btn" id="btnBackEdit" type="button" title="返回编辑视图">← 返回编辑</button>
       <button class="ant-btn ant-btn-primary" id="btnBuild" title="按当前生效规格生成出件数据并调用 InDesign">出件</button>
       <button class="ant-btn" id="btnVerify" title="校验已有出件产物与回读">校验</button>
       <button class="ant-btn" id="btnOpenOut" title="在文件管理器中打开产物目录">打开产物目录</button>
-    </div>
-
-    <div class="tb-spacer"></div>
-
-    <div class="tb-pager" id="tbPager">
-      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnFirstPage" title="回到开头">⏮</button>
-      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnPrevPage" title="上一页">上一页</button>
-      <span class="page-ind" id="pageIndicator">—</span>
-      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnNextPage" title="下一页">下一页</button>
-    </div>
-
-    <div class="tb-zoom" id="tbZoom">
-      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomOut" title="缩小">−</button>
-      <button class="zoom-val" id="zoomVal" title="点击恢复 100%">100%</button>
-      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomIn" title="放大">＋</button>
-      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFit" title="适应宽度">⤢</button>
-      <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFitPage" title="整页适配">⛶</button>
     </div>
   </div>
 
@@ -168,6 +152,21 @@
           </div>
           <button class="ant-btn ant-btn-sm clean-exit" id="btnExitClean" type="button" hidden>退出干净预览</button>
           <div class="grid-alert preview-grid-alert" id="previewGridAlert" hidden></div>
+          <div class="preview-controls" id="previewControls" hidden>
+            <div class="tb-pager" id="tbPager">
+              <button class="ant-btn ant-btn-text ant-btn-sm" id="btnFirstPage" title="回到开头">⏮</button>
+              <button class="ant-btn ant-btn-text ant-btn-sm" id="btnPrevPage" title="上一页">上一页</button>
+              <span class="page-ind" id="pageIndicator">—</span>
+              <button class="ant-btn ant-btn-text ant-btn-sm" id="btnNextPage" title="下一页">下一页</button>
+            </div>
+            <div class="tb-zoom" id="tbZoom">
+              <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomOut" title="缩小">−</button>
+              <button class="zoom-val" id="zoomVal" title="点击恢复 100%">100%</button>
+              <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomIn" title="放大">＋</button>
+              <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFit" title="适应宽度">⤢</button>
+              <button class="ant-btn ant-btn-text ant-btn-sm" id="btnZoomFitPage" title="整页适配">⛶</button>
+            </div>
+          </div>
         </div>
 
         <!-- 导出与并入：结果视图 -->

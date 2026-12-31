@@ -54,8 +54,30 @@ def test_toolbar_holds_all_actions():
                    'id="btnUndo"', 'id="btnRedo"', 'id="pageMenu"', 'id="layoutMenu"',
                    'id="moreMenu"', 'id="btnDupPage"', 'id="btnPageType"', 'id="btnBlockText"',
                    'id="btnOpenSpec"', 'id="btnSpecDiff"', 'id="btnResetSpec"',
-                   'id="tbPager"', 'id="tbZoom"'):
+                   'id="btnBackEdit"'):
         assert needle in tb, needle
+    assert 'id="tbPager"' not in tb and 'id="tbZoom"' not in tb, "翻页与缩放移入预览窗口"
+
+
+def test_preview_controls_in_preview_and_export_return():
+    html = _html()
+    prev = html[html.index('id="previewArea"'):html.index('id="resultArea"')]
+    for needle in ('id="previewControls"', 'id="tbPager"', 'id="tbZoom"',
+                   'id="btnPrevPage"', 'id="btnNextPage"', 'id="btnZoomFitPage"'):
+        assert needle in prev, needle
+    # 模式切换常驻工具条；导出态也有显式返回按钮
+    edit = html[html.index('data-panel="edit"'):html.index('data-panel="export"')]
+    assert 'id="viewSwitch"' not in edit, "视图切换不能只属于编辑组，否则导出态无法返回"
+    assert html.index('id="viewSwitch"') < html.index('data-panel="edit"')
+    export = html[html.index('data-panel="export"'):html.index('id="appBody"')]
+    assert 'id="btnBackEdit"' in export
+    js = _js()
+    assert "$('#btnBackEdit').onclick = () => setView('edit');" in js
+    assert "if (pc) pc.hidden = !(S.hasPreview && S.view === 'edit');" in js
+    css = _css()
+    assert ".preview-controls {" in css
+    assert "position: absolute; left: 50%; bottom:" in css
+    assert "body.clean-preview .preview-controls { display: none; }" in css
 
 
 def test_drawers_removed_and_right_panel_tabs():

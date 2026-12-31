@@ -16,16 +16,15 @@ def _css():
     return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 
 
-def test_step_items_activate_on_enter_and_space():
+def test_view_buttons_switch_edit_and_export():
     js = _js()
-    assert "// 键盘：Enter／Space 激活步骤（role=button 的可操作语义）" in js
-    assert "if (e.key !== 'Enter' && e.key !== ' ') return;" in js
-    # 键盘处理位于 step-item 的绑定块内，并调用 setPhase
-    m = re.search(r"\$\$\('\.step-item'\)\.forEach\(\(b\) => \{(.*?)\n\}\);", js, re.S)
-    assert m, "step-item binding block not found"
-    block = m.group(1)
-    assert "b.addEventListener('keydown'" in block
-    assert "setPhase(b.dataset.tab);" in block
+    assert "function setView(v)" in js
+    assert "function setCleanPreview(on)" in js
+    assert "$$('.view-btn').forEach((b) => {" in js
+    assert "b.onclick = () => setView(b.dataset.view);" in js
+    html = (UI / "index.html").read_text(encoding="utf-8")
+    assert 'data-view="edit"' in html and 'data-view="export"' in html
+    assert 'id="btnCleanPreview"' in html and 'id="btnExitClean"' in html
 
 
 def test_drawers_focus_management_and_escape_close():

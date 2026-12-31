@@ -774,3 +774,34 @@ html, body {
   background: var(--ui-color-overlay-loading);
   backdrop-filter: blur(2px);
 }
+
+/* ============================================================
+   S3-R3 工作流与阶段模型：编辑／导出与并入＋干净预览
+   取消 1-2-3 强制阶段；导出为独立视图；干净预览隐藏编辑叠层。
+   ============================================================ */
+.view-switch {
+  display: inline-flex; align-items: center; gap: var(--ui-space-2);
+  padding: var(--ui-space-2); border-radius: var(--radius); background: var(--bg-3);
+}
+.view-btn {
+  height: 28px; padding: 0 var(--ui-space-10);
+  border: var(--ui-stroke-thin) solid var(--ui-color-transparent);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-transparent); color: var(--text-2);
+  font-family: inherit; font-size: var(--ui-font-size-base);
+  cursor: pointer; white-space: nowrap;
+}
+.view-btn:hover { background: var(--bg-1); color: var(--text-1); }
+.view-btn.active {
+  background: var(--ui-color-accent-subtle); color: var(--primary);
+  border-color: var(--primary); font-weight: 600;
+}
+.view-btn:focus-visible { outline: var(--ui-stroke-medium) solid var(--ui-color-accent); outline-offset: 2px; }
+body.view-export .app-sider, body.view-export .app-side { display: none; }
+body.clean-preview .doc-bar,
+body.clean-preview .app-sider,
+body.clean-preview .app-side,
+body.clean-preview .toolbar,
+body.clean-preview .app-footer { display: none; }
+body.clean-preview .preview-scroll { padding: var(--ui-space-12); }
+.clean-exit { position: absolute; top: var(--ui-space-12); right: var(--ui-space-12); z-index: 30; }

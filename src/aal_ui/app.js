@@ -2350,23 +2350,109 @@ function renderProposals(items) {
            <button class="ant-btn ant-btn-primary ant-btn-sm" data-prop-act="approve" data-id="${esc(x.id)}">批准</button>
            <button class="ant-btn ant-btn-default ant-btn-dangerous ant-btn-sm" data-prop-act="reject" data-id="${esc(x.id)}">拒绝</button>
          </div>` : '';
+    const pages = proposalAffectedPages(x);
+    const affected = pages.length
+      ? `<div class="prop-affected">受影响：${pages.map((pg) => `<button class="ant-btn ant-btn-sm" type="button" data-goto-page="${esc(pg)}" title="切到该页">页 ${esc(pg)}</button>`).join('')}</div>`
+      : '';
+    const notes = (Array.isArray(x.review_notes) ? x.review_notes : []).map((n) =>
+      `<div class="prop-note"><div class="prop-meta">${esc(n.ts || '')} · ${esc(n.actor || '')}</div><div class="prop-note-txt">${esc(n.text || '')}</div></div>`).join('');
+    const noteInput = `<div class="prop-note-box">
+        <input class="ant-input ant-input-sm" id="propNote-${esc(x.id)}" type="text" placeholder="审阅意见（最多 500 字，只追加）" maxlength="500">
+        <button class="ant-btn ant-btn-sm" type="button" data-prop-note="${esc(x.id)}">加意见</button>
+      </div>`;
     return `<div class="prop-item prop-${esc(st)}">
       <div class="prop-head">${chk}<span class="prop-tag">${esc(PROPOSAL_STATUS[st] || st)}</span>
         <span class="prop-id">${esc(x.id)}</span></div>
-      <div class="prop-meta">${esc(x.author || '')} · ${esc(x.created_at || '')} · 基线修订号 ${esc(x.base_revision)}</div>
+      <div class="prop-meta">协作提案 · ${esc(x.author || '')} · ${esc(x.created_at || '')} · 基线修订号 ${esc(x.base_revision)}</div>
       <div class="prop-reason">${esc(x.reason || '（无理由）')}</div>
+      ${affected}
       <div class="prop-ops">${ops || '（无动作）'}</div>
+      <div class="ol-actions">
+        <button class="ant-btn ant-btn-sm" type="button" data-prop-diff="${esc(x.id)}">查看差异</button>
+      </div>
+      <div class="prop-diff" id="propDiff-${esc(x.id)}" hidden></div>
+      ${notes}
+      ${noteInput}
       ${btns}
     </div>`;
   }).join('');
   box.querySelectorAll('[data-prop-act]').forEach((b) => {
     b.onclick = () => decideProposal(b.dataset.id, b.dataset.propAct);
   });
+  box.querySelectorAll('[data-prop-diff]').forEach((b) => {
+    b.onclick = () => loadProposalDiff(b.dataset.propDiff);
+  });
+  box.querySelectorAll('[data-prop-note]').forEach((b) => {
+    b.onclick = () => addProposalNote(b.dataset.propNote);
+  });
+  box.querySelectorAll('[data-goto-page]').forEach((b) => {
+    b.onclick = () => locateProposalPage(b.dataset.gotoPage);
+  });
   box.querySelectorAll('.prop-chk').forEach((c) => {
     c.onchange = updatePropSelCount;
   });
   if (typeof document !== 'undefined') updatePropSelCount();
   if (typeof updateTopStats === 'function') updateTopStats();
+}
+
+/* S3-R7 协作可审性：受影响页、差异与审阅意见（只读／只追加，不改审批流） */
+function proposalAffectedPages(x) {
+  const pages = [];
+  (x && Array.isArray(x.ops) ? x.ops : []).forEach((o) => {
+    const p = (o && o.payload) || {};
+    if (p.page) pages.push(String(p.page));
+    if (p.with_page) pages.push(String(p.with_page));
+  });
+  return Array.from(new Set(pages));
+}
+
+async function loadProposalDiff(id) {
+  const box = document.getElementById('propDiff-' + id);
+  if (!box) return;
+  try {
+    const r = await api('/api/proposal/diff?id=' + encodeURIComponent(id));
+    const items = r.items || [];
+    box.hidden = false;
+    box.innerHTML = items.length ? items.map((it) => {
+      const bits = [];
+      if (it.page) bits.push('页 ' + esc(it.page));
+      if (it.block != null) bits.push('块' + esc(it.block));
+      if (it.item != null) bits.push('项' + esc(it.item));
+      if (it.from != null && it.to != null) {
+        bits.push(esc(JSON.stringify(it.from)) + ' → ' + esc(JSON.stringify(it.to)));
+      } else if (it.before != null || it.after != null) {
+        const f = typeof it.before === 'object' ? JSON.stringify(it.before) : it.before;
+        const t = typeof it.after === 'object' ? JSON.stringify(it.after) : it.after;
+        bits.push(esc(f == null ? '' : f) + ' → ' + esc(t == null ? '' : t));
+      }
+      (it.warnings || []).forEach((w) => bits.push('⚠ ' + esc(w)));
+      return `<div class="prop-op">${esc(it.action || '')}${bits.length ? '：' + bits.join('；') : ''}</div>`;
+    }).join('') : '<span class="block-muted">无动作</span>';
+  } catch (e) {
+    box.hidden = false;
+    box.innerHTML = '<span class="block-muted">读取差异失败：' + esc(e.message) + '</span>';
+  }
+}
+
+function locateProposalPage(page) {
+  if (!page) return;
+  setRightTab('current');
+  setCurrentPage(page);
+  scrollToPage(page);
+}
+
+async function addProposalNote(id) {
+  const input = document.getElementById('propNote-' + id);
+  const text = input ? input.value.trim() : '';
+  if (!text) { status('请先填写审阅意见', 'err'); return; }
+  try {
+    const r = await post('/api/proposal/note', { id, text, actor: 'workbench' });
+    if (!r.ok) throw new Error(r.error || '保存意见失败');
+    status('已添加审阅意见', 'ok');
+    await loadProposals();
+  } catch (e) {
+    status('添加意见失败：' + e.message, 'err');
+  }
 }
 
 function selectedProposalIds() {

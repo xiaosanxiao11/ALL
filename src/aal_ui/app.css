@@ -904,3 +904,26 @@ details.side-block > summary::-webkit-details-marker { display: none; }
 details.side-block > summary.sb-title { margin-bottom: 0; }
 details.side-block[open] > summary.sb-title { margin-bottom: var(--ui-space-10); }
 .history-item.is-undone { opacity: .55; }
+
+/* S3-R7 协作可审性：受影响页、差异、审阅意见 */
+.prop-affected {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-4);
+  margin: var(--ui-space-4) 0;
+  font-size: var(--ui-font-size-sm); color: var(--text-3);
+}
+.prop-diff {
+  margin: var(--ui-space-6) 0;
+  padding: var(--ui-space-6) var(--ui-space-8);
+  border: var(--ui-stroke-thin) solid var(--border-1);
+  border-radius: var(--ui-radius-sm);
+  background: var(--bg-3);
+}
+.prop-note {
+  margin: var(--ui-space-6) 0;
+  padding: var(--ui-space-6) var(--ui-space-8);
+  border-left: var(--ui-stroke-thick) solid var(--primary);
+  background: var(--bg-3);
+}
+.prop-note-txt { font-size: var(--ui-font-size-sm); color: var(--text-1); }
+.prop-note-box { display: flex; gap: var(--ui-space-4); margin: var(--ui-space-6) 0; }
+.prop-note-box input { flex: 1; min-width: 0; }

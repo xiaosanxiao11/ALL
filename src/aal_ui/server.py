@@ -1852,6 +1852,161 @@ def act_proposal_get(body):
             "path": _rel(proposal_mod.proposal_path(STATE.workdir, pid))}
 
 
+def _proposal_load(pid):
+    try:
+        return proposal_mod.load(STATE.workdir, pid)
+    except proposal_mod.ProposalError as e:
+        raise ValueError(str(e)) from None
+
+
+def act_proposal_diff(params):
+    """只读：逐动作给出「当前规格／大纲 → 提案载荷」的差异；不写任何文件。"""
+    if params is not None and not isinstance(params, dict):
+        raise ValueError("参数必须是对象")
+    params = params or {}
+    pid = str(params.get("id") or "").strip()
+    if not pid:
+        raise ValueError("缺 id")
+    prop = _proposal_load(pid)
+    spec = _read_json(STATE.spec, {})
+    outline = get_outline()
+    items = []
+    for i, op in enumerate(prop.get("ops") or []):
+        action = str(op.get("action") or "")
+        p = op.get("payload") if isinstance(op.get("payload"), dict) else {}
+        row = {"index": i, "action": action, "kind": _HISTORY_KIND.get(action, "other"),
+               "warnings": []}
+        if action in ("spec/block", "spec/drag", "spec/text", "spec/page_type",
+                      "spec/split", "spec/merge", "spec/section", "spec/page"):
+            page = str(p.get("page") or "")
+            row["page"] = page
+            sh = _hs_sheet(spec, page)
+            if sh is None:
+                row["warnings"].append("当前规格无此页：%s" % page)
+                items.append(row)
+                continue
+            blocks = sh.get("blocks") or []
+            if action == "spec/block":
+                bi = p.get("block")
+                if isinstance(bi, int) and 0 <= bi < len(blocks):
+                    b = blocks[bi]
+                    row.update({"block": bi, "role": b.get("role")})
+                    keys = ("col", "span", "row", "rows", "vband")
+                    row["from"] = {k: b.get(k) for k in keys if k in p}
+                    row["to"] = {k: p.get(k) for k in keys if k in p}
+                    if b.get("role") == "figure" and any(k in row["to"] for k in ("row", "rows")):
+                        row["warnings"].append("figure 不支持 row／rows")
+                else:
+                    row["warnings"].append("当前规格无块：%s" % bi)
+            elif action == "spec/drag":
+                bi = p.get("block")
+                if isinstance(bi, int) and 0 <= bi < len(blocks):
+                    b = blocks[bi]
+                    row.update({"block": bi, "role": b.get("role")})
+                    row["from"] = {"col": b.get("col"), "row": b.get("row"),
+                                   "span": b.get("span"), "rows": b.get("rows")}
+                    try:
+                        col, rr = ratio_to_grid(p.get("x"), p.get("y"))
+                        row["to"] = {"col": col, "row": rr,
+                                     "span": int(p["span"]) if p.get("span") is not None else b.get("span"),
+                                     "rows": int(p["rows"]) if p.get("rows") is not None else b.get("rows")}
+                    except (TypeError, ValueError):
+                        row["warnings"].append("x／y 或 span／rows 非法")
+                    if b.get("role") == "figure":
+                        row["warnings"].append("figure 不支持网格拖拽（请走 spec/block 的 col／span／vband）")
+                else:
+                    row["warnings"].append("当前规格无块：%s" % bi)
+            elif action == "spec/text":
+                bi = p.get("block")
+                if isinstance(bi, int) and 0 <= bi < len(blocks):
+                    b = blocks[bi]
+                    row.update({"block": bi, "role": b.get("role")})
+                    item = p.get("item") if isinstance(p.get("item"), int) else None
+                    if item is not None:
+                        row["item"] = item
+                    row["before"] = _hs_cut(_hs_text_of_block(b, item), 120)
+                    row["after"] = _hs_cut(p.get("text"), 120)
+                else:
+                    row["warnings"].append("当前规格无块：%s" % bi)
+            elif action == "spec/page_type":
+                row["before"] = sh.get("page_type") or "A"
+                row["after"] = str(p.get("page_type") or "").upper()
+            elif action == "spec/split":
+                row["at_row"] = p.get("at_row")
+                rs = [b.get("row") for b in blocks if isinstance(b.get("row"), int)]
+                if rs and isinstance(p.get("at_row"), int) and not (min(rs) < p.get("at_row") <= max(rs)):
+                    row["warnings"].append("at_row 不在可拆分范围")
+            elif action == "spec/merge":
+                row["with_page"] = p.get("with_page")
+                if _hs_sheet(spec, str(p.get("with_page") or "")) is None:
+                    row["warnings"].append("当前规格无并入页：%s" % p.get("with_page"))
+            elif action == "spec/section":
+                row["before"] = {"section": sh.get("section"), "section_id": sh.get("section_id")}
+                row["after"] = {"section": p.get("section"), "section_id": p.get("section_id")}
+            elif action == "spec/page":
+                pa = str(p.get("action") or "")
+                row["page_action"] = pa
+                if pa == "move":
+                    row["direction"] = p.get("direction")
+                if pa == "remove" and len(spec.get("sheets") or []) <= 1:
+                    row["warnings"].append("至少保留一页，删除将失败")
+        elif action == "outline":
+            sub = str(p.get("action") or "")
+            row["action"] = sub
+            row["kind"] = "outline"
+            if sub in ("rename_chapter", "move_chapter", "rename_section", "move_section"):
+                key = "chapter_id" if sub.endswith("chapter") else "section_id"
+                oid = str(p.get(key) or "")
+                found = None
+                if oid:
+                    for ch in (outline.get("chapters") or []):
+                        if sub.endswith("chapter") and ch.get("id") == oid:
+                            found = ch
+                        for sec in ch.get("sections") or []:
+                            if sub.endswith("section") and sec.get("id") == oid:
+                                found = sec
+                if found is None:
+                    row["warnings"].append("当前大纲无此%s：%s"
+                                           % ("章" if sub.endswith("chapter") else "节", oid))
+                else:
+                    row["id"] = oid
+                    if sub.startswith("rename"):
+                        row["before"] = found.get("name")
+                        row["after"] = p.get("name")
+                    else:
+                        row["before"] = found.get("no")
+                        row["after"] = p.get("to_index")
+        items.append(row)
+    return {"ok": True, "id": prop.get("id"), "status": prop.get("status"),
+            "base_revision": prop.get("base_revision"), "items": items}
+
+
+def act_proposal_note(body):
+    """给提案追加审阅意见（只追加、不改状态、不写规格）；审计 proposal/note。"""
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是对象")
+    pid = str(body.get("id") or "").strip()
+    if not pid:
+        raise ValueError("缺 id")
+    text = str(body.get("text") or "").strip()
+    if not text:
+        raise ValueError("意见不能为空")
+    if len(text) > 500:
+        raise ValueError("意见过长（最多 500 字）")
+    actor = str(body.get("actor") or "workbench").strip() or "workbench"
+    prop = _proposal_load(pid)
+    path = proposal_mod.proposal_path(STATE.workdir, pid)
+    notes = prop.get("review_notes")
+    if not isinstance(notes, list):
+        notes = []
+    note = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "actor": actor, "text": text}
+    notes.append(note)
+    prop["review_notes"] = notes
+    _write_json(path, prop)
+    _audit("proposal/note", target=_rel(path), proposal_id=pid, phase="review_note", actor=actor)
+    return {"ok": True, "id": pid, "note": note, "notes": notes, "proposal": prop}
+
+
 def _edited_copies():
     """提案可能改到的副本，含其修订号侧车——侧车不回滚，修订号就会停在
     失败那次的数值，下次审批会拿错误的基线去比对。"""
@@ -2090,6 +2245,7 @@ ROUTES = {
     "/api/proposal": act_proposal_save,
     "/api/proposal/get": act_proposal_get,
     "/api/proposal/list": act_proposal_list,
+    "/api/proposal/note": act_proposal_note,
     "/api/proposal/decide": act_proposal_decide,
     "/api/proposal/batch": act_proposal_batch,
     "/api/projects/create": act_create_project,
@@ -2178,6 +2334,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/proposal/list":
                 self._json(200, act_proposal_list({}))
+                return
+            if path == "/api/proposal/diff":
+                qs = {k: v[-1] for k, v in parse_qs(urlsplit(self.path).query).items()}
+                try:
+                    self._json(200, act_proposal_diff(qs))
+                except ValueError as e:
+                    self._json(400, {"ok": False, "error": str(e)})
                 return
             if path == "/api/status":
                 self._json(200, act_status({}))

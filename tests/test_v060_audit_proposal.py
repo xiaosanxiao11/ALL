@@ -228,4 +228,6 @@ def test_non_proposal_audit_has_no_extra_keys(srv):
         assert "proposal_id" not in r
         assert "phase" not in r
         assert set(r) <= {"ts", "actor", "action", "target", "revision_before",
-                          "revision_after", "ok", "error"}
+                          "revision_after", "ok", "error", "page"}
+    # S3-R4-A 追加的可选 page 字段：页规格编辑按页可定位
+    assert recs[-1].get("page") == "B-01"

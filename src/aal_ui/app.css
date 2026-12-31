@@ -300,6 +300,15 @@ html, body {
 .prop-ops { margin-bottom: var(--ui-space-4); }
 .block-muted { color: var(--text-4); font-size: var(--ui-font-size-base); }
 
+/* 操作日志抽屉（S3-R4-A，只读） */
+.audit-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ui-space-8); margin-bottom: var(--ui-space-10); }
+.audit-field { display: flex; flex-direction: column; gap: var(--ui-space-3); font-size: var(--ui-font-size-sm); color: var(--text-3); }
+.audit-field select { min-width: 96px; height: 28px; padding: 0 var(--ui-space-6); border: var(--ui-stroke-thin) solid var(--border-1); border-radius: var(--ui-radius-sm); background: var(--bg-1); color: var(--text-1); font-family: inherit; font-size: var(--ui-font-size-sm); }
+.audit-action { font-weight: 600; color: var(--text-1); }
+.audit-item.audit-ok { border-left: var(--ui-stroke-thick) solid var(--success); }
+.audit-item.audit-fail { border-left: var(--ui-stroke-thick) solid var(--error); }
+.audit-error { margin-top: var(--ui-space-3); color: var(--error); font-size: var(--ui-font-size-sm); word-break: break-all; }
+
 .vtable { width: 100%; border-collapse: collapse; font-size: var(--ui-font-size-base); }
 .vtable th {
   text-align: left; padding: var(--ui-space-6) var(--ui-space-8);

@@ -14,6 +14,7 @@ r"""AAL 工作台后端：为独立窗口提供「生成 → 修改 → 并入�
     并入  POST /api/build            出件（复用 aal.py build）
           POST /api/verify           校验（复用 aal.py verify）
           GET  /api/status           产物与日志状态
+    操作日志 GET /api/audit/log        只读读取 outputs\_运行日志\审计.jsonl（S3-R4-A）
     上下文 默认读工作区根 `project.json`（AAL_PROJECT 可覆盖）；POST /api/context
           {"manifest": "工作区相对路径"} 可切换项目上下文。
 
@@ -40,6 +41,7 @@ import time
 import traceback
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 # 本文件位于 src\aal_ui\，向上两级才是工作区根（只上一级会得到 src）。
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -218,11 +220,13 @@ def _proposal_unscope(old):
 
 
 def _audit(action, target=None, rev_before=None, rev_after=None,
-           ok=True, error=None, actor=None, proposal_id=None, phase=None):
+           ok=True, error=None, actor=None, proposal_id=None, phase=None,
+           page=None):
     """追加一行审计记录；审计自身失败只告警，不反转已完成的写入。
 
     `proposal_id` 显式给出时用它，否则取当前线程的提案作用域；
     两者都没有则该字段不出现（普通编辑不挂提案）。
+    `page` 给出时写入页号（S3-R4-A，仅页规格编辑等可按页定位的操作带）。
     """
     pid = proposal_id or getattr(_AUDIT_CTX, "proposal_id", None)
     rec = {
@@ -238,6 +242,8 @@ def _audit(action, target=None, rev_before=None, rev_after=None,
         rec["proposal_id"] = pid
     if phase:
         rec["phase"] = phase
+    if page:
+        rec["page"] = str(page)
     if error:
         rec["error"] = str(error)[:500]
     try:
@@ -265,14 +271,16 @@ def _save_spec_copy(new_spec, action, body=None, page=None):
         try:
             _guard_revision(body, src, cur)
         except (Conflict, ValueError) as e:
-            _audit(action, target=_rel(src), rev_before=cur, ok=False, error=e)
+            _audit(action, target=_rel(src), rev_before=cur, ok=False, error=e,
+                   page=page)
             raise
     out_path = _spec_copy_path()
     before = _rev_state(out_path)["revision"] if os.path.exists(out_path) else 0
     _write_json(out_path, new_spec)
     after = _rev_bump(out_path)
     STATE = replace(STATE, spec=out_path)
-    _audit(action, target=_rel(out_path), rev_before=before, rev_after=after)
+    _audit(action, target=_rel(out_path), rev_before=before, rev_after=after,
+           page=page)
     return out_path, after
 
 
@@ -289,6 +297,9 @@ def act_preview(body):
         cmd_args.append("--no-pdf")
     code, out = _run("生成预览.py", cmd_args)
     metrics = _read_json(os.path.join(out_dir, "排布指标.json"), {"pages": []})
+    ok = code == 0
+    _audit("preview/generate", target=_rel(out_dir), ok=ok,
+           error=None if ok else "生成预览失败（退出码 %s）" % code)
     return {"ok": code == 0, "code": code, "log": out[-3000:],
             "html": _rel(os.path.join(out_dir, "预览.html")),
             "metrics": metrics, "pdf": want_pdf}
@@ -304,6 +315,8 @@ def act_notes_apply(body):
     diff_md = _safe(os.path.join(STATE.workdir, "批注差异.md"), write=True)
     code, out = _run("批注写回.py", [spec_path, notes_path, out_spec, diff_md])
     if code != 0:
+        _audit("notes/apply", target=_rel(out_spec), ok=False,
+               error="批注写回失败（退出码 %s）" % code)
         return {"ok": False, "code": code, "log": out[-3000:],
                 "spec": _rel(out_spec), "applied": False,
                 "diff": _read_text(diff_md) if os.path.exists(diff_md) else ""}
@@ -313,6 +326,8 @@ def act_notes_apply(body):
             raise ValueError("批注写回未生成有效页规格")
         pagespec.validate(applied, tokens_of())
     except Exception as e:  # noqa: BLE001
+        _audit("notes/apply", target=_rel(out_spec), ok=False,
+               error="批注写回结果校验失败：%s" % e)
         return {"ok": False, "code": 1, "log": (out[-2500:] + "\n" + str(e)).strip(),
                 "spec": _rel(out_spec), "applied": False,
                 "diff": _read_text(diff_md) if os.path.exists(diff_md) else ""}
@@ -368,9 +383,14 @@ def act_build(body):
     # 先由页规格生成出件数据
     c1, o1 = _run("生成M4出件数据.py", [spec_path, outline, data])
     if c1 != 0:
+        _audit("build", target=_rel(outdir), ok=False,
+               error="生成出件数据失败（退出码 %s）" % c1)
         return {"ok": False, "stage": "data", "code": c1, "log": o1[-3000:]}
     c2, o2 = _run("aal.py", ["build", data, outdir, name], timeout=900)
-    return {"ok": c2 == 0, "stage": "build", "code": c2,
+    ok = c2 == 0
+    _audit("build", target=_rel(outdir), ok=ok,
+           error=None if ok else "InDesign 出件失败（退出码 %s）" % c2)
+    return {"ok": ok, "stage": "build", "code": c2,
             "log": (o1[-800:] + "\n" + o2[-3000:]).strip(),
             "data": _rel(data), "outdir": _rel(outdir)}
 
@@ -386,7 +406,10 @@ def act_verify(body):
     pdf = _safe(os.path.join(outdir, name + ".pdf"), write=True)
     report = _safe(os.path.join(outdir, "校验报告.md"), write=True)
     code, out = _run("aal.py", ["verify", data, readback, outline, pdf, report])
-    return {"ok": code == 0, "code": code, "log": out[-4000:],
+    ok = code == 0
+    _audit("verify", target=_rel(outdir), ok=ok,
+           error=None if ok else "校验失败（退出码 %s）" % code)
+    return {"ok": ok, "code": code, "log": out[-4000:],
             "report": _read_text(report) if os.path.exists(report) else ""}
 
 
@@ -401,6 +424,75 @@ def _guess_name(outdir):
             if t > best_t:
                 best, best_t = n[:-4], t
     return best or "AAL_出件"
+
+
+def act_audit_log(params):
+    """只读：读取审计.jsonl 并按页／来源／动作前缀／结果／关键词筛选。
+
+    不写任何文件。返回 {ok, log, total, scanned, skipped, items, facets}；
+    items 为最近 limit 条（新的在前），坏行跳过并计入 skipped。
+    """
+    if params is not None and not isinstance(params, dict):
+        raise ValueError("参数必须是对象")
+    params = params or {}
+    try:
+        limit = int(params.get("limit", 100))
+    except (TypeError, ValueError):
+        raise ValueError("limit 必须是整数") from None
+    if limit < 1 or limit > 500:
+        raise ValueError("limit 须在 1～500 之间")
+    page = str(params.get("page") or "").strip()
+    actor = str(params.get("actor") or "").strip()
+    action = str(params.get("action") or "").strip()
+    keyword = str(params.get("q") or "").strip().lower()
+    ok_raw = str(params.get("ok") or "").strip().lower()
+    ok_filter = None
+    if ok_raw in ("true", "1", "yes"):
+        ok_filter = True
+    elif ok_raw in ("false", "0", "no"):
+        ok_filter = False
+    recs, skipped = [], 0
+    try:
+        with open(AUDIT_LOG, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    skipped += 1
+                    continue
+                if isinstance(rec, dict):
+                    recs.append(rec)
+                else:
+                    skipped += 1
+    except OSError:
+        pass
+    pages = sorted({str(r["page"]) for r in recs if r.get("page")})
+    actors = sorted({str(r["actor"]) for r in recs if r.get("actor")})
+    actions = sorted({str(r["action"]) for r in recs if r.get("action")})
+    matched = []
+    for r in recs:
+        if page and str(r.get("page") or "") != page:
+            continue
+        if actor and str(r.get("actor") or "") != actor:
+            continue
+        if action and not str(r.get("action") or "").startswith(action):
+            continue
+        if ok_filter is not None and bool(r.get("ok")) is not ok_filter:
+            continue
+        if keyword:
+            hay = " ".join(str(r.get(k) or "") for k in
+                           ("ts", "actor", "action", "target", "page",
+                            "proposal_id", "phase", "error")).lower()
+            if keyword not in hay:
+                continue
+        matched.append(r)
+    return {"ok": True, "log": _rel(AUDIT_LOG), "total": len(matched),
+            "scanned": len(recs), "skipped": skipped,
+            "items": matched[-limit:][::-1],
+            "facets": {"pages": pages, "actors": actors, "actions": actions}}
 
 
 def act_status(_body):
@@ -509,7 +601,7 @@ def act_edit_block(body):
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
     before_spec = STATE.spec
-    out_path, rev = _save_spec_copy(new_spec, "spec/block", body)
+    out_path, rev = _save_spec_copy(new_spec, "spec/block", body, page=page_id)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "spec": _rel(out_path), "revision": rev, "page": page_id,
@@ -655,7 +747,7 @@ def act_set_section(body):
     sheet["title"] = str(hit.get("name") or sheet.get("title") or "")
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path, rev = _save_spec_copy(new_spec, "spec/section", body)
+    out_path, rev = _save_spec_copy(new_spec, "spec/section", body, page=page_id)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "section_id": hit["id"],
@@ -753,7 +845,7 @@ def act_page_edit(body):
         result_page = None
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path, rev = _save_spec_copy(new_spec, "spec/page", body)
+    out_path, rev = _save_spec_copy(new_spec, "spec/page", body, page=page_id)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "action": action, "page": result_page if action == "duplicate" else page_id,
@@ -912,7 +1004,7 @@ def act_drag_block(body):
     blk["col"], blk["row"], blk["span"], blk["rows"] = col, row, span, rows
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path, rev = _save_spec_copy(new_spec, "spec/drag", body)
+    out_path, rev = _save_spec_copy(new_spec, "spec/drag", body, page=page_id)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "block": bi, "clamped": clamped,
@@ -985,7 +1077,7 @@ def act_page_split(body):
     sheets.insert(idx + 1, tail_sheet)
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path, rev = _save_spec_copy(new_spec, "spec/split", body)
+    out_path, rev = _save_spec_copy(new_spec, "spec/split", body, page=page_id)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": page_id, "new_page": new_id, "at_row": at_row,
@@ -1046,7 +1138,7 @@ def act_page_merge(body):
     sheets.pop(drop)
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path, rev = _save_spec_copy(new_spec, "spec/merge", body)
+    out_path, rev = _save_spec_copy(new_spec, "spec/merge", body, page=page_id)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "page": a.get("id"), "removed": b.get("id"),
@@ -1084,7 +1176,7 @@ def act_page_type(body):
     sheet["page_type"] = target
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path, rev = _save_spec_copy(new_spec, "spec/page_type", body)
+    out_path, rev = _save_spec_copy(new_spec, "spec/page_type", body, page=page_id)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "changed": True, "page": page_id, "page_type": target,
@@ -1143,7 +1235,7 @@ def act_edit_block_text(body):
             raise ValueError("该块没有可编辑的文字字段")
     tk = tokens_of()
     pagespec.validate(new_spec, tk)
-    out_path, rev = _save_spec_copy(new_spec, "spec/text", body)
+    out_path, rev = _save_spec_copy(new_spec, "spec/text", body, page=page_id)
     resolved = pagespec.resolve(new_spec, tk)
     warns = [w for pg in resolved for w in pg.get("warn", [])]
     return {"ok": True, "spec": _rel(out_path), "revision": rev, "page": page_id,
@@ -1656,6 +1748,14 @@ class Handler(BaseHTTPRequestHandler):
                           must_exist=True)
                 with open(p, encoding="utf-8") as f:
                     self._send(200, f.read(), "text/html; charset=utf-8")
+                return
+            if path == "/api/audit/log":
+                # 只读操作日志：按页／来源／动作前缀／结果／关键词筛选
+                qs = {k: v[-1] for k, v in parse_qs(urlsplit(self.path).query).items()}
+                try:
+                    self._json(200, act_audit_log(qs))
+                except ValueError as e:
+                    self._json(400, {"ok": False, "error": str(e)})
                 return
             self._send(404, "not found", "text/plain; charset=utf-8")
         except Exception as e:                                  # noqa: BLE001

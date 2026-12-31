@@ -33,6 +33,7 @@
     <button class="top-btn" id="btnProposals" title="查看协作提案">
       协作提案 <span class="top-badge" id="proposalBadge">0</span>
     </button>
+    <button class="top-btn" id="btnAuditLog" title="查看操作日志（只读）">操作日志</button>
     <button class="top-btn" id="btnProject" title="项目与建档">项目</button>
     <button class="top-btn top-icon" id="btnStatus" title="刷新规格与状态" aria-label="刷新规格与状态">⟳</button>
   </header>
@@ -254,6 +255,48 @@
     </div>
     <div id="proposalList"><span class="muted">加载中…</span></div>
     <div class="grid-tip">提案来自协作方；批准后写回页规格副本并重预览，原件不动。请核对动作摘要后批准。</div>
+  </div>
+</aside>
+
+<!-- 操作日志抽屉：只读，读 outputs\_运行日志\审计.jsonl -->
+<div class="drawer-mask" id="auditMask" hidden></div>
+<aside class="side-drawer audit-drawer" id="auditDrawer" hidden aria-label="操作日志">
+  <div class="drawer-head">
+    <span>操作日志</span>
+    <span class="sb-cnt" id="auditCount"></span>
+    <button class="ant-btn ant-btn-text ant-btn-sm" id="auditClose" title="关闭">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="audit-filters">
+      <label class="audit-field">页
+        <select class="ant-input ant-input-sm" id="auditPage"><option value="">全部</option></select>
+      </label>
+      <label class="audit-field">来源
+        <select class="ant-input ant-input-sm" id="auditActor"><option value="">全部</option></select>
+      </label>
+      <label class="audit-field">类别
+        <select class="ant-input ant-input-sm" id="auditAction">
+          <option value="">全部</option>
+          <option value="spec/">页规格</option>
+          <option value="notes/">批注</option>
+          <option value="outline/">大纲</option>
+          <option value="proposal/">提案</option>
+          <option value="preview/">预览</option>
+          <option value="build">出件</option>
+          <option value="verify">校验</option>
+        </select>
+      </label>
+      <label class="audit-field">结果
+        <select class="ant-input ant-input-sm" id="auditResult">
+          <option value="">全部</option>
+          <option value="true">成功</option>
+          <option value="false">失败</option>
+        </select>
+      </label>
+      <button class="ant-btn ant-btn-sm" id="btnAuditRefresh" type="button">刷新</button>
+    </div>
+    <div id="auditList"><span class="muted">加载中…</span></div>
+    <div class="grid-tip">只读：数据来自 outputs\_运行日志\审计.jsonl，按时间倒序显示最近 100 条；本面板不写任何文件。</div>
   </div>
 </aside>
 

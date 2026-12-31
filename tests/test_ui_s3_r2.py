@@ -124,6 +124,7 @@ def test_act_preview_defaults_no_pdf_and_opt_in(monkeypatch):
     base.mkdir(parents=True, exist_ok=True)
     tmpdir = Path(tempfile.mkdtemp(prefix="ui-s3r2-preview-", dir=str(base)))
     try:
+        monkeypatch.setattr(mod, "AUDIT_LOG", str(tmpdir / "审计.jsonl"))
         outdir = os.path.relpath(tmpdir, ROOT).replace(os.sep, "/")
         res = mod.act_preview({"outdir": outdir})
         assert res["ok"] is True and res["pdf"] is False

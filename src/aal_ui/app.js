@@ -2661,6 +2661,112 @@ function renderReport(md) {
   </table>`;
 }
 
+/* ============================ 操作日志（只读，S3-R4-A） ============================ */
+const AUDIT_ACTIONS = {
+  'spec/block': '块网格编辑', 'spec/page': '页计划', 'spec/text': '块文字',
+  'spec/page_type': '换页型', 'spec/split': '拆页', 'spec/merge': '并页',
+  'spec/drag': '网格拖拽', 'spec/section': '改节', 'spec/reset': '恢复原规格',
+  'spec/save': '保存规格', 'notes/apply': '应用批注', 'notes/save': '保存批注',
+  'proposal/save': '提交提案', 'proposal/approve': '批准提案',
+  'proposal/reject': '拒绝提案', 'proposal/stale': '提案过期',
+  'proposal/apply': '提案写回', 'proposal/batch': '批量审批',
+  'preview/generate': '生成预览', 'build': '出件', 'verify': '校验',
+};
+
+function auditActionLabel(action) {
+  const a = String(action || '');
+  if (AUDIT_ACTIONS[a]) return AUDIT_ACTIONS[a];
+  if (a.startsWith('outline/')) return '大纲修改';
+  return a;
+}
+
+function auditTime(ts) {
+  return String(ts || '').replace('T', ' ').slice(0, 19);
+}
+
+function auditItemHtml(r) {
+  const ok = !r || r.ok !== false;
+  const page = r && r.page ? ` · 页 ${esc(r.page)}` : '';
+  const prop = r && r.proposal_id ? ` · 提案 ${esc(r.proposal_id)}` : '';
+  const rb = r && r.revision_before != null ? r.revision_before : '—';
+  const ra = r && r.revision_after != null ? r.revision_after : '—';
+  const rev = (rb === '—' && ra === '—') ? '' : ` · 修订 ${esc(rb)} → ${esc(ra)}`;
+  const err = r && r.error ? `<div class="audit-error">${esc(r.error)}</div>` : '';
+  return `<div class="prop-item audit-item ${ok ? 'audit-ok' : 'audit-fail'}">
+    <div class="prop-head"><span class="prop-tag">${ok ? '成功' : '失败'}</span>
+      <span class="audit-action">${esc(auditActionLabel(r && r.action))}</span>
+      <span class="prop-id">${esc((r && r.action) || '')}</span></div>
+    <div class="prop-meta">${esc(auditTime(r && r.ts))} · ${esc((r && r.actor) || '')}${page}${prop}${rev}</div>
+    <div class="prop-op">${esc((r && r.target) || '')}</div>
+    ${err}
+  </div>`;
+}
+
+function fillAuditSelect(sel, values) {
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">全部</option>'
+    + (values || []).map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  if (cur && (values || []).includes(cur)) sel.value = cur;
+}
+
+function renderAuditFacets(facets) {
+  fillAuditSelect($('#auditPage'), (facets && facets.pages) || []);
+  fillAuditSelect($('#auditActor'), (facets && facets.actors) || []);
+}
+
+function renderAuditLog(data) {
+  const box = $('#auditList');
+  if (!box) return;
+  const items = (data && data.items) || [];
+  const cnt = $('#auditCount');
+  if (cnt) {
+    const total = data && typeof data.total === 'number' ? data.total : items.length;
+    cnt.textContent = total ? `(${items.length} / ${total})` : '';
+  }
+  renderAuditFacets((data && data.facets) || {});
+  if (!items.length) {
+    box.innerHTML = '<span class="block-muted">暂无操作记录</span>';
+    return;
+  }
+  box.innerHTML = items.map(auditItemHtml).join('');
+}
+
+async function loadAuditLog() {
+  const q = new URLSearchParams();
+  const page = $('#auditPage') ? $('#auditPage').value : '';
+  const actor = $('#auditActor') ? $('#auditActor').value : '';
+  const action = $('#auditAction') ? $('#auditAction').value : '';
+  const ok = $('#auditResult') ? $('#auditResult').value : '';
+  if (page) q.set('page', page);
+  if (actor) q.set('actor', actor);
+  if (action) q.set('action', action);
+  if (ok) q.set('ok', ok);
+  q.set('limit', '100');
+  try {
+    const data = await api('/api/audit/log?' + q.toString());
+    renderAuditLog(data);
+  } catch (e) {
+    const box = $('#auditList');
+    if (box) box.innerHTML = `<span class="block-muted">读取操作日志失败：${esc(e.message)}</span>`;
+  }
+}
+
+function openAuditDrawer() {
+  $('#auditMask').hidden = false;
+  $('#auditDrawer').hidden = false;
+  loadAuditLog();
+  const close = $('#auditClose');
+  if (close) close.focus();
+}
+
+function closeAuditDrawer() {
+  $('#auditMask').hidden = true;
+  $('#auditDrawer').hidden = true;
+  const opener = $('#btnAuditLog');
+  if (opener) opener.focus();
+}
+
 /* ============================ 事件绑定 ============================ */
 function openProposalDrawer() {
   $('#propMask').hidden = false;
@@ -2768,6 +2874,14 @@ $('#btnOpenOut').onclick = openOutputDir;
 $('#btnProposals').onclick = openProposalDrawer;
 $('#propClose').onclick = closeProposalDrawer;
 $('#propMask').onclick = closeProposalDrawer;
+$('#btnAuditLog').onclick = openAuditDrawer;
+$('#auditClose').onclick = closeAuditDrawer;
+$('#auditMask').onclick = closeAuditDrawer;
+$('#btnAuditRefresh').onclick = loadAuditLog;
+['#auditPage', '#auditActor', '#auditAction', '#auditResult'].forEach((s) => {
+  const el = $(s);
+  if (el) el.onchange = loadAuditLog;
+});
 $('#toolsClose').onclick = closeToolsDrawer;
 $('#toolsMask').onclick = closeToolsDrawer;
 $$('.tool-tab').forEach((b) => { b.onclick = () => showToolTab(b.dataset.tool); });
@@ -2785,6 +2899,11 @@ document.addEventListener('keydown', (e) => {
   if (S.cleanPreview) {
     e.preventDefault();
     setCleanPreview(false);
+    return;
+  }
+  if (!$('#auditDrawer').hidden) {
+    e.preventDefault();
+    closeAuditDrawer();
     return;
   }
   if (!$('#propDrawer').hidden) {

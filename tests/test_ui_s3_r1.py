@@ -29,7 +29,7 @@ def test_index_has_pager_structure_and_preview_only_mask():
         'id="structTabs"', 'data-struct="pages"', 'data-struct="outline"',
         'id="leftOutlinePane"', 'id="leftOutline"', 'id="outlineCoverage"',
         'id="btnOutlineEdit"', 'id="pageInfo"', 'id="specMetaBox"',
-        'id="btnGridDirect"', 'id="btnPagePlan"',
+        'id="btnPreviewGrid"', 'id="btnPagePlan"',
     ):
         assert needle in html, needle
 
@@ -69,8 +69,8 @@ def test_right_panel_follows_current_page_and_outline_gaps():
     block = js[js.index("function setCurrentPage("):js.index("function stepPage(")]
     assert "renderPagePanel();" in block
     assert "renderNotesSummary();" in block
-    # 高级入口直达网格与页计划
-    assert "$('#btnGridDirect').onclick = () => openToolsDrawer('grid');" in js
+    # 网格编辑入口改到预览模式切换；页计划仍直达抽屉
+    assert "$('#btnPreviewGrid').onclick = () => setPreviewMode('grid');" in js
     assert "$('#btnPagePlan').onclick = () => openToolsDrawer('plan');" in js
     assert "$('#btnOutlineEdit').onclick = () => openToolsDrawer('outline');" in js
     assert "function locateWarning(w, mp)" in js

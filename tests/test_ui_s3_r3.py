@@ -44,7 +44,7 @@ def test_appjs_uses_view_state_and_clean_preview():
     assert "S.view !== 'edit' || !S.notesLoaded" in js
     assert "if (S.cleanPreview)" in js
     # 选择/批注在编辑视图直接可用，不再需要切到“修改”阶段
-    assert "if (S.view !== 'edit' || S.cleanPreview) return;" in js
+    assert "if (S.view !== 'edit' || S.cleanPreview || S.gridEdit) return;" in js
 
 
 def test_css_has_view_and_clean_preview_rules():
@@ -73,9 +73,11 @@ def test_toolbar_regrouped_and_preview_mode_switch_in_top_bar():
     edit = html[html.index('data-panel="edit"'):html.index('data-panel="export"')]
     assert 'id="btnRefreshPreview"' in edit
     assert 'id="btnPreview"' in edit and 'id="btnApplyNotes"' in edit
-    assert 'id="btnGridDirect"' in edit and 'id="btnPagePlan"' in edit
+    assert 'id="btnPagePlan"' in edit
+    assert 'id="btnPreviewGrid"' in top
     js = _js()
-    assert "$('#btnPreviewEdit').onclick = () => setCleanPreview(false);" in js
+    assert "$('#btnPreviewEdit').onclick = () => setPreviewMode('edit');" in js
+    assert "$('#btnPreviewGrid').onclick = () => setPreviewMode('grid');" in js
 
 
 def test_edit_preview_shows_block_borders_and_info_in_frame():

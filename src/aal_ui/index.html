@@ -26,6 +26,7 @@
     </span>
     <span class="view-switch" id="previewSwitch" role="group" aria-label="预览模式">
       <button class="view-btn active" id="btnPreviewEdit" type="button">编辑预览</button>
+      <button class="view-btn" id="btnPreviewGrid" type="button">网格编辑</button>
       <button class="view-btn" id="btnCleanPreview" type="button">干净预览</button>
     </span>
     <span class="db-sp"></span>
@@ -59,7 +60,6 @@
       </div>
       <div class="tb-cluster">
         <button class="ant-btn js-open-tools" id="btnSpecTools" title="页计划、网格、大纲等高级编辑">页规格工具 ▾</button>
-        <button class="ant-btn" id="btnGridDirect" title="直接打开网格拖拽">网格拖拽</button>
         <button class="ant-btn" id="btnPagePlan" title="直接打开页计划">页计划</button>
       </div>
     </div>
@@ -128,6 +128,7 @@
             <div class="load-text" id="previewMaskText">正在生成预览…</div>
           </div>
           <button class="ant-btn ant-btn-sm clean-exit" id="btnExitClean" type="button" hidden>退出干净预览</button>
+          <div class="grid-alert preview-grid-alert" id="previewGridAlert" hidden></div>
         </div>
 
         <!-- 并入阶段：结果视图，不在结果页重复摆预览 -->
@@ -164,6 +165,11 @@
             <summary>规格信息</summary>
             <div id="specInfo"><span class="muted">未加载</span></div>
           </details>
+        </div>
+
+        <div class="side-block" id="secGridInfo">
+          <div class="sb-title">网格与选中块 <span class="sb-cnt" id="gridInfoHint"></span></div>
+          <div id="gridInfo"><span class="muted">尚未加载页规格</span></div>
         </div>
 
         <div class="side-block" id="secPages">
@@ -259,10 +265,9 @@
     <span class="sb-cnt">高级编辑 · 写副本</span>
     <button class="ant-btn ant-btn-text ant-btn-sm" id="toolsClose" title="关闭">✕</button>
   </div>
-  <div class="tool-tabs" id="toolTabs">
-    <button class="tool-tab active" data-tool="plan" type="button">页计划</button>
-    <button class="tool-tab" data-tool="grid" type="button">网格拖拽</button>
-    <button class="tool-tab" data-tool="outline" type="button">大纲编辑</button>
+    <div class="tool-tabs" id="toolTabs">
+      <button class="tool-tab active" data-tool="plan" type="button">页计划</button>
+      <button class="tool-tab" data-tool="outline" type="button">大纲编辑</button>
   </div>
   <div class="drawer-body">
     <div class="tool-pane" id="toolPlan">
@@ -290,13 +295,6 @@
           <button class="ant-btn ant-btn-default" id="btnBlockText" title="直接改写选中块的文字项并写副本">直接改字…</button>
         </div>
       </div>
-    </div>
-
-    <div class="tool-pane" id="secGrid" hidden>
-      <div class="sb-title">网格拖拽 <span class="sb-cnt" id="gridHint"></span></div>
-      <div class="grid-alert" id="gridAlert" hidden></div>
-      <div id="gridBoard" class="grid-board"></div>
-      <div class="grid-tip">拖动块移动位置，拖右下角改尺寸；硬冲突（块—块占同一格）实时标红并禁止写回；软告警写回后在顶部提示，不遮挡界面。图框按纵向分带定位，不参与网格拖拽。</div>
     </div>
 
     <div class="tool-pane" id="secOutline" hidden>

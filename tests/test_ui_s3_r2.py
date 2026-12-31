@@ -26,25 +26,36 @@ def _css():
 
 def test_index_has_grid_alert_and_nonblocking_hint():
     html = _html()
-    assert 'id="gridAlert"' in html
-    assert "硬冲突（块—块占同一格）实时标红并禁止写回" in html
+    assert 'id="previewGridAlert"' in html
+    assert 'id="secGridInfo"' in html
+    assert 'id="btnPreviewGrid"' in html
+    assert 'id="secGrid"' not in html
+    assert 'data-tool="grid"' not in html
 
 
 def test_drag_hard_conflict_blocks_write_and_avoids_drawer():
     js = _js()
     assert "function gridCellsOf(b)" in js
     assert "function gridConflicts(sh, bi, cand)" in js
-    assert "function paintGridConflict(bi, conf)" in js
-    assert "function moveGridBlockEl(bi, cand)" in js
-    assert "function showGridAlert(kind, msg)" in js
-    drag = js[js.index("function beginDrag("):js.index("/* ============================ 大纲编辑")]
+    assert "function paintPreviewGridConflict(conf, bi)" in js
+    assert "function showPreviewGridAlert(kind, msg)" in js
+    assert "function ensureGridOverlay()" in js
+    assert "function syncGridSelection()" in js
+    assert "function hookFrameGrid(doc)" in js
+    assert "function startPreviewGridDrag(doc, pid, bi, isHandle, ev)" in js
+    assert "function selectPreviewBlock(pid, bi)" in js
+    assert "function renderGridInfo()" in js
+    drag = js[js.index("function startPreviewGridDrag("):js.index("/* ============================ 大纲编辑")]
     # 命中硬冲突时直接返回，不调用写接口
     conflict_branch = drag[drag.index("if (lastConf && lastConf.blocks.length)"):]
     assert "return;" in conflict_branch
     assert "/api/spec/drag" in drag
     assert "drawer('拖拽告警'" not in drag
-    assert "showGridAlert('soft'" in drag
-    assert "grid-alert" in drag or "showGridAlert" in drag
+    assert "showPreviewGridAlert('soft'" in drag
+    # 选中—调整—松开：未选中的块先选中，不直接进入拖动
+    hook = js[js.index("function hookFrameGrid(doc)"):js.index("function startPreviewGridDrag(")]
+    assert "if (!(S.selPage === pid && S.selBlock === bi))" in hook
+    assert "selectPreviewBlock(pid, bi);" in hook
 
 
 def test_grid_board_uses_real_page_aspect_ratio():

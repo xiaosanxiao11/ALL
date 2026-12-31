@@ -445,6 +445,11 @@ html, body {
   border-color: var(--ui-color-danger);
   color: var(--ui-color-danger);
 }
+.preview-grid-alert {
+  position: absolute; top: var(--ui-space-12); left: 50%;
+  transform: translateX(-50%); z-index: 25;
+  max-width: 80%; margin: 0;
+}
 .grid-cell-conflict {
   position: absolute;
   z-index: 1;
